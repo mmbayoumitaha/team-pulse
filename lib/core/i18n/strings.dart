@@ -1,0 +1,677 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Every user-facing string in the app, in English and Arabic.
+///
+/// Widgets never hold text: they read `context.strings`, which comes from the
+/// locale the member picked in Settings (or the device locale on first run).
+abstract class AppStrings {
+  const AppStrings();
+
+  Locale get locale;
+  TextDirection get direction;
+  String get languageName;
+
+  // Login
+  String get tagline;
+  String get nameLabel;
+  String get nameHint;
+  String get pinLabel;
+  String get pinHelper;
+  String get pinTooShort;
+  String get nameRequired;
+  String get signIn;
+  String get firstSignInNote;
+  String get showPin;
+  String get hidePin;
+
+  // Shell
+  String get channels;
+  String get tasks;
+  String get profile;
+  String get settings;
+  String get signOut;
+
+  // Channels
+  String get channelsSection;
+  String branchesCount(int count);
+  String get noBranches;
+  String get unassigned;
+  String get channelsExplainer;
+  String get statChannels;
+  String get statBranches;
+  String get statLeads;
+  String get noChannelsTitle;
+  String get noChannelsMessage;
+
+  // Channel detail
+  String get tabAll;
+  String get tabVoice;
+  String get tabKnowledge;
+  String get nothingHereTitle;
+  String get nothingHereMessage;
+  String wordsOf(int count, int required);
+  String wordsCount(int count);
+  String get approve;
+  String get reject;
+  String get rejectTitle;
+  String get reasonLabel;
+  String get cancel;
+  String get couldNotLoad;
+  String get tryAgain;
+
+  // Tasks
+  String get noTasksTitle;
+  String get noTasksMessage;
+  String get createFirstTask;
+  String get newTask;
+  String get start;
+  String get report;
+  String get blocker;
+  String get blocked;
+  String dueDate(String date);
+  String taskMeta(String assignee, String milestone, String date);
+  String get reportBlockerTitle;
+  String get blockerQuestion;
+  String get audienceChannelAndLeader;
+  String get audienceWholeTeam;
+  String get sendAlert;
+  String get titleLabel;
+  String get descriptionLabel;
+  String get milestoneLabel;
+  String get assigneeLabel;
+  String get core;
+  String get side;
+  String get create;
+  String get change;
+
+  // Reports
+  String reportFor(String task);
+  String get whatYouDid;
+  String get whatYouLearned;
+  String get blockersOptional;
+  String get tagsOptional;
+  String get proofOptional;
+  String get voiceOptional;
+  String get submitForReview;
+  String get required;
+
+  // Profile
+  String get history;
+  String get noReportsTitle;
+  String get noReportsMessage;
+  String reportsApproved(int approved, int total);
+  String learned(String text);
+  String rejected(String reason);
+
+  // Settings
+  String get teamSettings;
+  String get minWordsLabel;
+  String get timezoneLabel;
+  String alertHour(int hour);
+  String get blockerAudienceLabel;
+  String get overdueModeLabel;
+  String get overdueBroadcast;
+  String get overdueDirect;
+  String get channelLeadReview;
+  String get save;
+  String get saving;
+  String get teamSettingsSaved;
+  String get members;
+  String get addMember;
+  String get addMemberTitle;
+  String get nameLatinLabel;
+  String get roleLabel;
+  String get subTeamLabel;
+  String get notifications;
+  String get eventBlockers;
+  String get eventOverdue;
+  String get eventReportSubmitted;
+  String get eventReportRejected;
+  String get push;
+  String get popup;
+  String get sound;
+  String get notificationsSaved;
+  String memberAdded(String name);
+  String couldNotAdd(String error);
+
+  // Roles, statuses, sub-teams
+  String role(String value);
+  String status(String value);
+  String subTeam(String value);
+}
+
+class StringsEn extends AppStrings {
+  const StringsEn();
+
+  @override
+  Locale get locale => const Locale('en');
+  @override
+  TextDirection get direction => TextDirection.ltr;
+  @override
+  String get languageName => 'English';
+
+  @override
+  String get tagline => 'Daily reports, tasks and channels for the team.';
+  @override
+  String get nameLabel => 'Name';
+  @override
+  String get nameHint => 'Ahmed Ali';
+  @override
+  String get pinLabel => 'PIN';
+  @override
+  String get pinHelper => 'At least 6 digits.';
+  @override
+  String get pinTooShort => 'The PIN must be at least 6 digits.';
+  @override
+  String get nameRequired => 'Enter your name.';
+  @override
+  String get signIn => 'Sign in';
+  @override
+  String get firstSignInNote =>
+      'Your first sign-in creates the account. Ask the team leader to add you '
+      'first.';
+  @override
+  String get showPin => 'Show PIN';
+  @override
+  String get hidePin => 'Hide PIN';
+
+  @override
+  String get channels => 'Channels';
+  @override
+  String get tasks => 'Tasks';
+  @override
+  String get profile => 'Profile';
+  @override
+  String get settings => 'Settings';
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get channelsSection => 'CHANNELS';
+  @override
+  String branchesCount(int count) =>
+      count == 1 ? '1 branch' : '$count branches';
+  @override
+  String get noBranches => 'No branches';
+  @override
+  String get unassigned => 'Unassigned';
+  @override
+  String get channelsExplainer =>
+      'Each channel holds the reports of one sub-track. Opening one shows '
+      'every report and voice note underneath it, with All, Voice and '
+      'Knowledge tabs.';
+  @override
+  String get statChannels => 'channels';
+  @override
+  String get statBranches => 'branches';
+  @override
+  String get statLeads => 'leads';
+  @override
+  String get noChannelsTitle => 'No channels yet';
+  @override
+  String get noChannelsMessage =>
+      'Channels appear here once the team leader creates them. Each channel '
+      'holds the reports of one sub-track.';
+
+  @override
+  String get tabAll => 'All';
+  @override
+  String get tabVoice => 'Voice';
+  @override
+  String get tabKnowledge => 'Knowledge';
+  @override
+  String get nothingHereTitle => 'Nothing here yet';
+  @override
+  String get nothingHereMessage =>
+      'Reports and messages for this channel show up here.';
+  @override
+  String wordsOf(int count, int required) => '$count / $required words';
+  @override
+  String wordsCount(int count) => count == 1 ? '1 word' : '$count words';
+  @override
+  String get approve => 'Approve';
+  @override
+  String get reject => 'Reject';
+  @override
+  String get rejectTitle => 'Reject report';
+  @override
+  String get reasonLabel => 'Reason';
+  @override
+  String get cancel => 'Cancel';
+  @override
+  String get couldNotLoad => 'Could not load this';
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get noTasksTitle => 'No tasks yet';
+  @override
+  String get noTasksMessage =>
+      'Tasks for the whole team appear here, newest deadline first.';
+  @override
+  String get createFirstTask => 'Create the first task';
+  @override
+  String get newTask => 'New task';
+  @override
+  String get start => 'Start';
+  @override
+  String get report => 'Report';
+  @override
+  String get blocker => 'Blocker';
+  @override
+  String get blocked => 'Blocked';
+  @override
+  String dueDate(String date) => 'due $date';
+  @override
+  String taskMeta(String assignee, String milestone, String date) =>
+      '$assignee · $milestone · due $date';
+  @override
+  String get reportBlockerTitle => 'Report a blocker';
+  @override
+  String get blockerQuestion => 'What is blocking you?';
+  @override
+  String get audienceChannelAndLeader => 'Channel and leader';
+  @override
+  String get audienceWholeTeam => 'Whole team';
+  @override
+  String get sendAlert => 'Send alert';
+  @override
+  String get titleLabel => 'Title';
+  @override
+  String get descriptionLabel => 'Description';
+  @override
+  String get milestoneLabel => 'Milestone';
+  @override
+  String get assigneeLabel => 'Assignee';
+  @override
+  String get core => 'Core';
+  @override
+  String get side => 'Side';
+  @override
+  String get create => 'Create';
+  @override
+  String get change => 'Change';
+
+  @override
+  String reportFor(String task) => 'Report · $task';
+  @override
+  String get whatYouDid => 'What you did';
+  @override
+  String get whatYouLearned => 'What you learned';
+  @override
+  String get blockersOptional => 'Blockers and solutions (optional)';
+  @override
+  String get tagsOptional => 'Tags, separated by commas (optional)';
+  @override
+  String get proofOptional => 'Proof link (optional)';
+  @override
+  String get voiceOptional => 'Voice note link (optional)';
+  @override
+  String get submitForReview => 'Submit for review';
+  @override
+  String get required => 'Required.';
+
+  @override
+  String get history => 'HISTORY';
+  @override
+  String get noReportsTitle => 'No reports yet';
+  @override
+  String get noReportsMessage =>
+      'Reports you submit show up here with their review status.';
+  @override
+  String reportsApproved(int approved, int total) =>
+      '$approved of $total reports approved';
+  @override
+  String learned(String text) => 'Learned: $text';
+  @override
+  String rejected(String reason) => 'Rejected: $reason';
+
+  @override
+  String get teamSettings => 'TEAM SETTINGS';
+  @override
+  String get minWordsLabel => 'Minimum report words';
+  @override
+  String get timezoneLabel => 'Time zone offset in hours';
+  @override
+  String alertHour(int hour) => 'Daily alert hour: $hour:00';
+  @override
+  String get blockerAudienceLabel => 'Blocker alerts go to';
+  @override
+  String get overdueModeLabel => 'Overdue alerts';
+  @override
+  String get overdueBroadcast => 'Broadcast the names';
+  @override
+  String get overdueDirect => 'Private message + leader';
+  @override
+  String get channelLeadReview => 'Channel leads can review their channel';
+  @override
+  String get save => 'Save';
+  @override
+  String get saving => 'Saving…';
+  @override
+  String get teamSettingsSaved => 'Team settings saved.';
+  @override
+  String get members => 'MEMBERS';
+  @override
+  String get addMember => 'Add member';
+  @override
+  String get addMemberTitle => 'Add member';
+  @override
+  String get nameLatinLabel => 'Name in Latin letters';
+  @override
+  String get roleLabel => 'Role';
+  @override
+  String get subTeamLabel => 'Sub-team';
+  @override
+  String get notifications => 'NOTIFICATIONS';
+  @override
+  String get eventBlockers => 'Blockers';
+  @override
+  String get eventOverdue => 'Overdue tasks';
+  @override
+  String get eventReportSubmitted => 'Report submitted';
+  @override
+  String get eventReportRejected => 'Report rejected';
+  @override
+  String get push => 'Push';
+  @override
+  String get popup => 'Popup';
+  @override
+  String get sound => 'Sound';
+  @override
+  String get notificationsSaved => 'Notification settings saved.';
+  @override
+  String memberAdded(String name) => '$name added.';
+  @override
+  String couldNotAdd(String error) => 'Could not add: $error';
+
+  @override
+  String role(String value) => switch (value) {
+    'leader' => 'Leader',
+    'subLead' => 'Sub-lead',
+    _ => 'Member',
+  };
+  @override
+  String status(String value) => switch (value) {
+    'todo' => 'To do',
+    'inProgress' => 'In progress',
+    'pendingReview' => 'In review',
+    'approved' => 'Approved',
+    'rejected' => 'Rejected',
+    'overdue' => 'Overdue',
+    _ => value,
+  };
+  @override
+  String subTeam(String value) => switch (value) {
+    'software' => 'Software',
+    'hardware' => 'Hardware',
+    'mechanical' => 'Mechanical',
+    _ => value,
+  };
+}
+
+class StringsAr extends AppStrings {
+  const StringsAr();
+
+  @override
+  Locale get locale => const Locale('ar');
+  @override
+  TextDirection get direction => TextDirection.rtl;
+  @override
+  String get languageName => 'العربية';
+
+  @override
+  String get tagline => 'تقارير يومية ومهام وقنوات للفريق.';
+  @override
+  String get nameLabel => 'الاسم';
+  @override
+  String get nameHint => 'أحمد علي';
+  @override
+  String get pinLabel => 'الرقم السري';
+  @override
+  String get pinHelper => '6 أرقام على الأقل.';
+  @override
+  String get pinTooShort => 'الرقم السري لازم 6 أرقام على الأقل.';
+  @override
+  String get nameRequired => 'اكتب اسمك.';
+  @override
+  String get signIn => 'دخول';
+  @override
+  String get firstSignInNote =>
+      'أول دخول هيعمل الحساب. اطلب من قائد الفريق يضيفك الأول.';
+  @override
+  String get showPin => 'إظهار الرقم';
+  @override
+  String get hidePin => 'إخفاء الرقم';
+
+  @override
+  String get channels => 'القنوات';
+  @override
+  String get tasks => 'المهام';
+  @override
+  String get profile => 'حسابي';
+  @override
+  String get settings => 'الإعدادات';
+  @override
+  String get signOut => 'خروج';
+
+  @override
+  String get channelsSection => 'القنوات';
+  @override
+  String branchesCount(int count) => count == 1 ? 'فرع واحد' : '$count فروع';
+  @override
+  String get noBranches => 'من غير فروع';
+  @override
+  String get unassigned => 'من غير مسؤول';
+  @override
+  String get channelsExplainer =>
+      'كل قناة فيها تقارير تراك واحد. لما تفتحها تشوف كل التقارير '
+      'والفويسات اللي تحتها، في تابات الكل والصوت والمعرفة.';
+  @override
+  String get statChannels => 'قنوات';
+  @override
+  String get statBranches => 'فروع';
+  @override
+  String get statLeads => 'مسؤولين';
+  @override
+  String get noChannelsTitle => 'مفيش قنوات لسه';
+  @override
+  String get noChannelsMessage =>
+      'القنوات هتظهر هنا لما قائد الفريق يعملها. كل قناة فيها تقارير '
+      'تراك واحد.';
+
+  @override
+  String get tabAll => 'الكل';
+  @override
+  String get tabVoice => 'الصوت';
+  @override
+  String get tabKnowledge => 'المعرفة';
+  @override
+  String get nothingHereTitle => 'مفيش حاجة هنا لسه';
+  @override
+  String get nothingHereMessage => 'تقارير ورسايل القناة دي هتظهر هنا.';
+  @override
+  String wordsOf(int count, int required) => '$count / $required كلمة';
+  @override
+  String wordsCount(int count) => '$count كلمة';
+  @override
+  String get approve => 'قبول';
+  @override
+  String get reject => 'رفض';
+  @override
+  String get rejectTitle => 'رفض التقرير';
+  @override
+  String get reasonLabel => 'السبب';
+  @override
+  String get cancel => 'إلغاء';
+  @override
+  String get couldNotLoad => 'مش قادرين نحمّل ده';
+  @override
+  String get tryAgain => 'جرّب تاني';
+
+  @override
+  String get noTasksTitle => 'مفيش مهام لسه';
+  @override
+  String get noTasksMessage =>
+      'مهام الفريق كلها هتظهر هنا، الأقرب تسليمًا الأول.';
+  @override
+  String get createFirstTask => 'اعمل أول مهمة';
+  @override
+  String get newTask => 'مهمة جديدة';
+  @override
+  String get start => 'ابدأ';
+  @override
+  String get report => 'تقرير';
+  @override
+  String get blocker => 'عقبة';
+  @override
+  String get blocked => 'متوقف';
+  @override
+  String dueDate(String date) => 'التسليم $date';
+  @override
+  String taskMeta(String assignee, String milestone, String date) =>
+      '$assignee · $milestone · التسليم $date';
+  @override
+  String get reportBlockerTitle => 'بلّغ عن عقبة';
+  @override
+  String get blockerQuestion => 'إيه اللي واقف في طريقك؟';
+  @override
+  String get audienceChannelAndLeader => 'القناة والمسؤول';
+  @override
+  String get audienceWholeTeam => 'الفريق كله';
+  @override
+  String get sendAlert => 'ابعت التنبيه';
+  @override
+  String get titleLabel => 'العنوان';
+  @override
+  String get descriptionLabel => 'الوصف';
+  @override
+  String get milestoneLabel => 'المرحلة';
+  @override
+  String get assigneeLabel => 'المسؤول';
+  @override
+  String get core => 'أساسية';
+  @override
+  String get side => 'جانبية';
+  @override
+  String get create => 'إنشاء';
+  @override
+  String get change => 'تغيير';
+
+  @override
+  String reportFor(String task) => 'تقرير · $task';
+  @override
+  String get whatYouDid => 'عملت إيه';
+  @override
+  String get whatYouLearned => 'اتعلمت إيه';
+  @override
+  String get blockersOptional => 'العقبات والحلول (اختياري)';
+  @override
+  String get tagsOptional => 'تاجات بينهم فاصلة (اختياري)';
+  @override
+  String get proofOptional => 'لينك الإثبات (اختياري)';
+  @override
+  String get voiceOptional => 'لينك الفويس (اختياري)';
+  @override
+  String get submitForReview => 'ابعت للمراجعة';
+  @override
+  String get required => 'مطلوب.';
+
+  @override
+  String get history => 'السجل';
+  @override
+  String get noReportsTitle => 'مفيش تقارير لسه';
+  @override
+  String get noReportsMessage =>
+      'التقارير اللي تبعتاها هتظهر هنا مع حالة المراجعة.';
+  @override
+  String reportsApproved(int approved, int total) =>
+      '$approved من $total تقارير مقبولة';
+  @override
+  String learned(String text) => 'اتعلمت: $text';
+  @override
+  String rejected(String reason) => 'مرفوض: $reason';
+
+  @override
+  String get teamSettings => 'إعدادات الفريق';
+  @override
+  String get minWordsLabel => 'أقل عدد كلمات للتقرير';
+  @override
+  String get timezoneLabel => 'فرق التوقيت بالساعات';
+  @override
+  String alertHour(int hour) => 'ساعة التنبيه اليومي: $hour';
+  @override
+  String get blockerAudienceLabel => 'تنبيهات العقبات تروح لمين';
+  @override
+  String get overdueModeLabel => 'تنبيهات التأخير';
+  @override
+  String get overdueBroadcast => 'أسماء المتأخرين للكل';
+  @override
+  String get overdueDirect => 'رسالة خاصة + القائد';
+  @override
+  String get channelLeadReview => 'مسؤول القناة يراجع قناته';
+  @override
+  String get save => 'حفظ';
+  @override
+  String get saving => 'بيتحفظ…';
+  @override
+  String get teamSettingsSaved => 'إعدادات الفريق اتحفظت.';
+  @override
+  String get members => 'الأعضاء';
+  @override
+  String get addMember => 'إضافة عضو';
+  @override
+  String get addMemberTitle => 'إضافة عضو';
+  @override
+  String get nameLatinLabel => 'الاسم بحروف إنجليزي';
+  @override
+  String get roleLabel => 'الدور';
+  @override
+  String get subTeamLabel => 'التراك';
+  @override
+  String get notifications => 'الإشعارات';
+  @override
+  String get eventBlockers => 'العقبات';
+  @override
+  String get eventOverdue => 'المهام المتأخرة';
+  @override
+  String get eventReportSubmitted => 'تقرير اتبعت';
+  @override
+  String get eventReportRejected => 'تقرير اترفض';
+  @override
+  String get push => 'إشعار';
+  @override
+  String get popup => 'منبثق';
+  @override
+  String get sound => 'صوت';
+  @override
+  String get notificationsSaved => 'إعدادات الإشعارات اتحفظت.';
+  @override
+  String memberAdded(String name) => '$name اتضاف.';
+  @override
+  String couldNotAdd(String error) => 'مش قادرين نضيف: $error';
+
+  @override
+  String role(String value) => switch (value) {
+    'leader' => 'قائد',
+    'subLead' => 'قائد مساعد',
+    _ => 'عضو',
+  };
+  @override
+  String status(String value) => switch (value) {
+    'todo' => 'للتنفيذ',
+    'inProgress' => 'قيد العمل',
+    'pendingReview' => 'قيد المراجعة',
+    'approved' => 'مقبول',
+    'rejected' => 'مرفوض',
+    'overdue' => 'متأخر',
+    _ => value,
+  };
+  @override
+  String subTeam(String value) => switch (value) {
+    'software' => 'سوفت وير',
+    'hardware' => 'هارد وير',
+    'mechanical' => 'ميكانيكا',
+    _ => value,
+  };
+}

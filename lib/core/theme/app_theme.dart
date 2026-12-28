@@ -1,33 +1,36 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'palette.dart';
 import 'tokens.dart';
 
 class AppTheme {
   const AppTheme._();
 
-  static ThemeData dark() {
-    const scheme = ColorScheme(
-      brightness: Brightness.dark,
-      primary: AppColors.accent,
-      onPrimary: AppColors.onAccent,
-      secondary: AppColors.sage,
-      onSecondary: AppColors.onAccent,
-      error: AppColors.clay,
-      onError: AppColors.text,
-      surface: AppColors.surface,
-      onSurface: AppColors.text,
-      surfaceContainerHighest: AppColors.surfaceRaised,
-      onSurfaceVariant: AppColors.textMuted,
-      outline: AppColors.border,
-      outlineVariant: AppColors.borderStrong,
+  /// Builds the theme for one palette. Every colour comes from the palette, so
+  /// switching palette or brightness changes the whole app at once.
+  static ThemeData of(AppPalette palette) {
+    final scheme = ColorScheme(
+      brightness: palette.brightness,
+      primary: palette.accent,
+      onPrimary: palette.onAccent,
+      secondary: palette.approved,
+      onSecondary: palette.onAccent,
+      error: palette.rejected,
+      onError: palette.text,
+      surface: palette.surface,
+      onSurface: palette.text,
+      surfaceContainerHighest: palette.surfaceRaised,
+      onSurfaceVariant: palette.textMuted,
+      outline: palette.border,
+      outlineVariant: palette.borderStrong,
     );
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: palette.brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.background,
-      canvasColor: AppColors.background,
+      scaffoldBackgroundColor: palette.background,
+      canvasColor: palette.background,
       fontFamily: TypeScale.family,
       splashFactory: InkSparkle.splashFactory,
       textTheme: const TextTheme(
@@ -40,34 +43,34 @@ class AppTheme {
         labelLarge: TypeScale.label,
         labelMedium: TypeScale.label,
         labelSmall: TypeScale.label,
-      ),
-      dividerColor: AppColors.border,
-      iconTheme: const IconThemeData(color: AppColors.textMuted, size: 20),
-      snackBarTheme: const SnackBarThemeData(
-        backgroundColor: AppColors.surfaceRaised,
-        contentTextStyle: TypeScale.bodySmall,
+      ).apply(bodyColor: palette.text, displayColor: palette.text),
+      dividerColor: palette.border,
+      iconTheme: IconThemeData(color: palette.textMuted, size: 20),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: palette.surfaceRaised,
+        contentTextStyle: TypeScale.bodySmall.copyWith(color: palette.text),
         behavior: SnackBarBehavior.floating,
       ),
-      dialogTheme: const DialogThemeData(
-        backgroundColor: AppColors.surfaceRaised,
+      dialogTheme: DialogThemeData(
+        backgroundColor: palette.surfaceRaised,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: TypeScale.title,
-        contentTextStyle: TypeScale.bodySmall,
+        titleTextStyle: TypeScale.title.copyWith(color: palette.text),
+        contentTextStyle: TypeScale.bodySmall.copyWith(color: palette.text),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.surfaceRaised,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: palette.surfaceRaised,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        dragHandleColor: AppColors.borderStrong,
+        dragHandleColor: palette.borderStrong,
       ),
-      popupMenuTheme: const PopupMenuThemeData(
-        color: AppColors.surfaceRaised,
+      popupMenuTheme: PopupMenuThemeData(
+        color: palette.surfaceRaised,
         surfaceTintColor: Colors.transparent,
-        textStyle: TypeScale.bodySmall,
+        textStyle: TypeScale.bodySmall.copyWith(color: palette.text),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.onAccent,
+        backgroundColor: palette.accent,
+        foregroundColor: palette.onAccent,
         elevation: 0,
         focusElevation: 0,
         hoverElevation: 0,
@@ -77,9 +80,9 @@ class AppTheme {
         ),
         extendedTextStyle: TypeScale.label.copyWith(fontSize: 14),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.accent,
-        linearTrackColor: AppColors.border,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: palette.accent,
+        linearTrackColor: palette.border,
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
@@ -92,4 +95,6 @@ class AppTheme {
       ),
     );
   }
+
+  static ThemeData dark() => of(Palettes.warmSandDark);
 }

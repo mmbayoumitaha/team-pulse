@@ -39,7 +39,7 @@ class AppTopBar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.background,
             border: Border(bottom: BorderSide(color: AppColors.border)),
           ),
@@ -101,7 +101,7 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.background,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
@@ -376,7 +376,7 @@ class AppButtons {
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.md),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: AppColors.border),
         ),
       ),
       child: Text(label),
@@ -569,7 +569,7 @@ class AppField extends StatelessWidget {
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
@@ -683,7 +683,7 @@ class AppSelect<T> extends StatelessWidget {
           isExpanded: true,
           dropdownColor: AppColors.surfaceRaised,
           borderRadius: BorderRadius.circular(Radii.md),
-          icon: const Icon(
+          icon: Icon(
             Icons.keyboard_arrow_down,
             color: AppColors.textFaint,
             size: 20,
@@ -699,15 +699,15 @@ class AppSelect<T> extends StatelessWidget {
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
-              borderSide: const BorderSide(color: AppColors.accent),
+              borderSide: BorderSide(color: AppColors.accent),
             ),
           ),
           items: items,

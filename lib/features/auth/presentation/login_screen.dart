@@ -69,7 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: AppColors.accent.withValues(alpha: 0.4),
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.timeline,
                         color: AppColors.accent,
                         size: 24,

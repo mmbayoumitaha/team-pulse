@@ -38,7 +38,8 @@ Everything else is as written in the PDF.
 
 All styling comes from `lib/core/theme/tokens.dart` (colours, spacing, radii, motion, type scale) and `lib/core/ui/app_ui.dart` (top bar, bottom nav, cards, status chips, word meter, buttons in three weights, fields, selects, empty, error and skeleton states). Screens use those and nothing else.
 
-- Dark, warm neutral surfaces with a single amber accent; status colours are sage, clay and sand.
+- Three palettes, each with a light and a dark set, in `lib/core/theme/palette.dart`: Warm Sand (charcoal / bronze-amber, paper / burnt sienna), Forest Sage (green-black / sage, paper / deep moss) and Plum Clay (aubergine-black / dusty clay, warm white / deep plum). No blue anywhere.
+- The palette and the mode (System / Light / Dark) are picked in Settings, stored on the device with `shared_preferences`, and applied through `AppColors`, so every screen follows them. Mode defaults to System.
 - IBM Plex Sans Arabic for both scripts, so the Arabic pass shares the Latin family.
 - One motion constant (240ms, ease out) for the nav indicator, meters and chips.
 - Borders and surface tints instead of shadows.

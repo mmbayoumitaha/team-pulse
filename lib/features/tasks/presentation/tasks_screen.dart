@@ -165,7 +165,7 @@ class _TaskCard extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.report_problem_outlined,
                   size: 16,
                   color: AppColors.clay,
@@ -217,7 +217,7 @@ class _TaskCard extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.report_problem,
                           size: 14,
                           color: AppColors.clay,

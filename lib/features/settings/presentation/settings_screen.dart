@@ -2,6 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config_model.dart';
+import '../../../core/theme/palette.dart';
+import '../../../core/theme/theme_cubit.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../auth/data/models/user_model.dart';
@@ -18,6 +20,8 @@ class SettingsScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
+        const _AppearanceCard(),
+        const SizedBox(height: Space.lg),
         if (user.isLeader) ...[
           const _TeamSettingsCard(),
           const SizedBox(height: 16),
@@ -517,6 +521,102 @@ class _NotificationsCardState extends State<_NotificationsCard> {
             child: AppButtons.primary('Save', _save),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.watch<ThemeCubit>();
+    final prefs = theme.state;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader(title: 'APPEARANCE'),
+          Text(
+            'Mode',
+            style: TypeScale.label.copyWith(color: AppColors.textMuted),
+          ),
+          const SizedBox(height: Space.sm),
+          Wrap(
+            spacing: Space.sm,
+            children: [
+              for (final entry in const {
+                ThemeMode.system: 'System',
+                ThemeMode.light: 'Light',
+                ThemeMode.dark: 'Dark',
+              }.entries)
+                _Pill(
+                  label: entry.value,
+                  selected: prefs.mode == entry.key,
+                  onTap: () => theme.setMode(entry.key),
+                ),
+            ],
+          ),
+          const SizedBox(height: Space.lg),
+          Text(
+            'Palette',
+            style: TypeScale.label.copyWith(color: AppColors.textMuted),
+          ),
+          const SizedBox(height: Space.sm),
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.sm,
+            children: [
+              for (final id in Palettes.ids)
+                _Pill(
+                  label: Palettes.labels[id] ?? id,
+                  selected: prefs.paletteId == id,
+                  onTap: () => theme.setPalette(id),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: Motion.fast,
+        curve: Motion.curve,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.md,
+          vertical: Space.sm,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.accentSoft : AppColors.surfaceRaised,
+          borderRadius: BorderRadius.circular(Radii.pill),
+          border: Border.all(
+            color: selected ? AppColors.accent : AppColors.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TypeScale.label.copyWith(
+            color: selected ? AppColors.accent : AppColors.textMuted,
+          ),
+        ),
       ),
     );
   }

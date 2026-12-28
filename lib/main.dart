@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_cubit.dart';
+import 'core/theme/tokens.dart';
 import 'features/auth/cubit/auth_cubit.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/members/cubit/members_cubit.dart';
@@ -34,13 +36,21 @@ class TeamPulseApp extends StatelessWidget {
         BlocProvider(create: (_) => AppConfigCubit()..watch()),
         BlocProvider(create: (_) => MembersCubit()..watch()),
       ],
-      child: MaterialApp(
-        title: 'TeamPulse',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark(),
-        darkTheme: AppTheme.dark(),
-        themeMode: ThemeMode.dark,
-        home: const _AuthGate(),
+      child: BlocBuilder<ThemeCubit, ThemePrefs>(
+        builder: (context, prefs) {
+          return MaterialApp(
+            title: 'TeamPulse',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.of(prefs.paletteFor(Brightness.light)),
+            darkTheme: AppTheme.of(prefs.paletteFor(Brightness.dark)),
+            themeMode: prefs.mode,
+            builder: (context, child) {
+              AppColors.apply(prefs.paletteFor(Theme.of(context).brightness));
+              return child ?? const SizedBox.shrink();
+            },
+            home: const _AuthGate(),
+          );
+        },
       ),
     );
   }

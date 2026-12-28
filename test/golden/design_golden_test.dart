@@ -462,14 +462,14 @@ void main() {
                               color: AppColors.accentSoft,
                               borderRadius: BorderRadius.circular(Radii.md),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.account_tree_outlined,
                               size: 20,
                               color: AppColors.accent,
                             ),
                           ),
                           const SizedBox(width: Space.md),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -477,16 +477,14 @@ void main() {
                                 SizedBox(height: 2),
                                 Text(
                                   'Hardware · 4 branches',
-                                  style: TextStyle(
-                                    fontFamily: 'Plex',
-                                    fontSize: 12,
+                                  style: TypeScale.label.copyWith(
                                     color: AppColors.textFaint,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const DirectionalChevron(),
+                          DirectionalChevron(),
                         ],
                       ),
                     ),

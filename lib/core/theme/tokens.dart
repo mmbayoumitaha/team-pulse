@@ -1,38 +1,53 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Every colour, space, radius and duration in the app comes from here.
+import 'palette.dart';
+
+/// The colour tokens the screens use. They resolve against the palette the
+/// member picked (and the current brightness), so a screen never names a
+/// colour itself.
 class AppColors {
   const AppColors._();
 
-  static const Color background = Color(0xFF0F0E0C);
-  static const Color surface = Color(0xFF171512);
-  static const Color surfaceRaised = Color(0xFF201D18);
-  static const Color border = Color(0xFF2E2A23);
-  static const Color borderStrong = Color(0xFF3D372E);
+  static AppPalette _current = Palettes.warmSandDark;
 
-  static const Color text = Color(0xFFF4EFE6);
-  static const Color textMuted = Color(0xFFB9B0A2);
-  static const Color textFaint = Color(0xFF8A8175);
+  static AppPalette get palette => _current;
 
-  static const Color accent = Color(0xFFE3A857);
-  static const Color onAccent = Color(0xFF241703);
-  static const Color accentSoft = Color(0x1FE3A857);
+  static void apply(AppPalette palette) => _current = palette;
 
-  static const Color sage = Color(0xFF93A87E);
-  static const Color clay = Color(0xFFCE6A5A);
-  static const Color sand = Color(0xFFD9C7A3);
+  static Color get background => _current.background;
+  static Color get surface => _current.surface;
+  static Color get surfaceRaised => _current.surfaceRaised;
+  static Color get border => _current.border;
+  static Color get borderStrong => _current.borderStrong;
+  static Color get accent => _current.accent;
+  static Color get onAccent => _current.onAccent;
+  static Color get accentSoft => _current.accentSoft;
+  static Color get text => _current.text;
+  static Color get textMuted => _current.textMuted;
+  static Color get textFaint => _current.textFaint;
+
+  // Status colours, named for their role rather than their hue.
+  static Color get approved => _current.approved;
+  static Color get rejected => _current.rejected;
+  static Color get pending => _current.pending;
+  static Color get inProgress => _current.inProgress;
+
+  // Older names kept so the components read the same either way.
+  static Color get sage => approved;
+  static Color get clay => rejected;
+  static Color get sand => pending;
 
   static Color status(String status) {
     switch (status) {
       case 'approved':
-        return sage;
+        return approved;
       case 'rejected':
       case 'overdue':
-        return clay;
+        return rejected;
       case 'pendingReview':
-        return sand;
+        return pending;
       case 'inProgress':
-        return accent;
+        return inProgress;
       default:
         return textFaint;
     }

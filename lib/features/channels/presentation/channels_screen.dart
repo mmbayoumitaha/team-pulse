@@ -90,7 +90,7 @@ class ChannelsView extends StatelessWidget {
                         color: AppColors.accentSoft,
                         borderRadius: BorderRadius.circular(Radii.md),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.account_tree_outlined,
                         size: 22,
                         color: AppColors.accent,

@@ -98,9 +98,7 @@ class ProfileView extends StatelessWidget {
                         value: value,
                         minHeight: 6,
                         backgroundColor: AppColors.border,
-                        valueColor: const AlwaysStoppedAnimation(
-                          AppColors.accent,
-                        ),
+                        valueColor: AlwaysStoppedAnimation(AppColors.accent),
                       ),
                     ),
                   ),
