@@ -5,30 +5,44 @@ import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../auth/data/models/user_model.dart';
+import '../../channels/cubit/channel_feed_cubit.dart';
+import '../../channels/data/models/channel_model.dart';
 import '../cubit/task_cubit.dart';
 import '../data/models/task_model.dart';
 import 'create_task_dialog.dart';
 import 'task_card.dart';
 
 class TasksScreen extends StatelessWidget {
-  const TasksScreen({super.key, required this.user, this.cubit});
+  const TasksScreen({
+    super.key,
+    required this.user,
+    this.cubit,
+    this.feedCubit,
+  });
 
   final UserModel user;
 
   /// Supplied by previews and tests; the app builds its own.
   final TaskCubit? cubit;
+  final ChannelFeedCubit? feedCubit;
 
   @override
   Widget build(BuildContext context) {
     final provided = cubit;
-    if (provided != null) {
-      return BlocProvider<TaskCubit>.value(
-        value: provided,
-        child: TasksView(user: user),
-      );
-    }
-    return BlocProvider(
-      create: (_) => TaskCubit()..watchTasks(),
+    final feed = feedCubit;
+    return MultiBlocProvider(
+      providers: [
+        if (provided != null)
+          BlocProvider<TaskCubit>.value(value: provided)
+        else
+          BlocProvider(create: (_) => TaskCubit()..watchTasks()),
+        // The new-task dialog files a task under a channel, so the screen
+        // watches the channel list as well.
+        if (feed != null)
+          BlocProvider<ChannelFeedCubit>.value(value: feed)
+        else
+          BlocProvider(create: (_) => ChannelFeedCubit()..watchChannels()),
+      ],
       child: TasksView(user: user),
     );
   }
@@ -39,10 +53,16 @@ class TasksView extends StatelessWidget {
 
   final UserModel user;
 
+  List<ChannelModel> _channels(BuildContext context) {
+    final state = context.read<ChannelFeedCubit>().state;
+    return state is ChannelFeedLoaded ? state.channels : const [];
+  }
+
   Future<void> _openCreate(BuildContext context) async {
+    final channels = _channels(context);
     final created = await showDialog<TaskModel>(
       context: context,
-      builder: (_) => CreateTaskDialog(user: user),
+      builder: (_) => CreateTaskDialog(user: user, channels: channels),
     );
     if (created == null || !context.mounted) return;
     await context.read<TaskCubit>().createTask(

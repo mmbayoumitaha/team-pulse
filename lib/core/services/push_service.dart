@@ -1,3 +1,5 @@
+import 'dart:ui' show Color;
+
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -38,8 +40,37 @@ class PushService {
       );
       await android?.requestNotificationsPermission();
       await FirebaseMessaging.instance.requestPermission();
+      // A message that arrives while the app is in the foreground does not
+      // draw a notification by itself; it is shown through the same channel
+      // so the member sees it wherever they are.
+      FirebaseMessaging.onMessage.listen(_showForeground);
     } catch (_) {
       // Push is optional; the app works without it.
+    }
+  }
+
+  static Future<void> _showForeground(RemoteMessage message) async {
+    try {
+      final notification = message.notification;
+      if (notification == null) return;
+      await _local.show(
+        notification.hashCode,
+        notification.title,
+        notification.body,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            channelId,
+            _channelName,
+            channelDescription: _channelDescription,
+            importance: Importance.high,
+            priority: Priority.high,
+            icon: 'ic_notification',
+            color: Color(0xFF4F7A5C),
+          ),
+        ),
+      );
+    } catch (_) {
+      // Showing it is a courtesy; never let it break the app.
     }
   }
 

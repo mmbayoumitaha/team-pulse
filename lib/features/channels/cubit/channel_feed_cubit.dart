@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/policies/policy_engine.dart';
 import '../../../core/services/audit_service.dart';
+import '../data/channel_path.dart';
 import '../data/models/channel_model.dart';
 
 abstract class ChannelFeedState {}
@@ -145,9 +146,10 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
         'subTeam': channel.subTeam,
       };
       if (existing == null) {
-        final ref = await _firestore.collection('channels').add({
+        final ref = _firestore.collection('channels').doc();
+        await ref.set({
           ...data,
-          'path': [name],
+          'path': channelPathFor(id: ref.id, parent: _parentOf(channel)),
         });
         await _auditService.logChange(
           actorId: actorId,
@@ -159,7 +161,10 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
         );
         return ref.id;
       }
-      await existing.reference.update(data);
+      await existing.reference.update({
+        ...data,
+        'path': channelPathFor(id: channel.id, parent: _parentOf(channel)),
+      });
       await _auditService.logChange(
         actorId: actorId,
         actorName: actorName,
@@ -173,6 +178,15 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
       emit(ChannelFeedError('Failed to save channel: $e'));
       return null;
     }
+  }
+
+  ChannelModel? _parentOf(ChannelModel channel) {
+    final parentId = channel.parentId;
+    if (parentId == null || parentId.isEmpty) return null;
+    for (final candidate in _channels) {
+      if (candidate.id == parentId) return candidate;
+    }
+    return null;
   }
 
   /// Hands the channel to a member, or takes it away when [leadUserId] is

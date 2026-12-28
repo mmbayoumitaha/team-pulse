@@ -84,6 +84,9 @@ class ChannelsView extends StatelessWidget {
             icon: Icons.account_tree_outlined,
             title: s.noChannelsTitle,
             message: s.noChannelsMessage,
+            action: user.isLeader
+                ? AppButtons.tonal(s.newChannel, () => _createChannel(context))
+                : null,
           );
         }
         final branches = loaded.channels.length - roots.length;

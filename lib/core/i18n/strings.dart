@@ -12,6 +12,8 @@ abstract class AppStrings {
   String get languageName;
 
   // Leader management
+  String get channelFieldLabel;
+  String get noChannelsToPick;
   String get manage;
   String get newChannel;
   String get editChannel;
@@ -219,6 +221,11 @@ class StringsEn extends AppStrings {
   String get languageName => 'English';
 
   // Leader management
+  @override
+  String get channelFieldLabel => 'Channel';
+  @override
+  String get noChannelsToPick =>
+      'No channel yet. A leader creates one first, then tasks can be filed under it.';
   @override
   String get manage => 'Manage';
   @override
@@ -637,6 +644,11 @@ class StringsAr extends AppStrings {
   String get languageName => 'العربية';
 
   // Leader management
+  @override
+  String get channelFieldLabel => 'القناة';
+  @override
+  String get noChannelsToPick =>
+      'مفيش قناة لسه. القائد يعمل قناة الأول، وبعدها المهام تتحفظ تحتها.';
   @override
   String get manage => 'إدارة';
   @override

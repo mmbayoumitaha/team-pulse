@@ -2,6 +2,8 @@ class ChannelModel {
   final String id;
   final String name;
   final String? parentId;
+
+  /// Ids from the root channel down to this one, this channel last.
   final List<String> path;
   final String subTeam;
   final String? leadUserId;

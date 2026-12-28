@@ -14,6 +14,8 @@ import '../../../core/ui/meta_row.dart';
 import '../../../core/utils/dates.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../channels/cubit/channel_feed_cubit.dart';
+import '../../channels/data/channel_path.dart';
+import '../../channels/data/models/channel_model.dart';
 import '../../members/cubit/members_cubit.dart';
 import '../../reports/cubit/report_cubit.dart';
 import '../../reports/cubit/task_reports_cubit.dart';
@@ -231,11 +233,17 @@ class _TaskSummaryCard extends StatelessWidget {
             runSpacing: Space.sm,
             children: [
               MetaRow(icon: Icons.person_outline, label: assignee),
-              MetaRow(
-                icon: Icons.call_split,
-                label: task.channelPath.isEmpty
-                    ? s.channelLabel
-                    : task.channelPath.join(' / '),
+              BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
+                builder: (context, state) {
+                  final channels = state is ChannelFeedLoaded
+                      ? state.channels
+                      : const <ChannelModel>[];
+                  final label = channelPathLabel(task.channelPath, channels);
+                  return MetaRow(
+                    icon: Icons.call_split,
+                    label: label.isEmpty ? s.channelLabel : label,
+                  );
+                },
               ),
               MetaRow(
                 icon: Icons.flag_outlined,

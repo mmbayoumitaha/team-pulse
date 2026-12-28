@@ -139,7 +139,11 @@ async function planNotification(env, token, kind, targetId, caller) {
       {
         pref: 'reportRejected',
         recipients: [
-          { email: report.userId, token: authorToken, prefs: author.prefs },
+          {
+            email: report.userId,
+            token: authorToken,
+            prefs: author.notificationPrefs,
+          },
         ],
         title: approved ? 'Report approved' : 'Report rejected',
         body: approved
@@ -172,7 +176,7 @@ async function leadersAndChannelLeads(env, token, channelPath = []) {
     out.push({
       email: user.id,
       token: await pushToken(env, token, user.id),
-      prefs: user.prefs,
+      prefs: user.notificationPrefs,
     });
   }
   return out;
@@ -206,7 +210,14 @@ async function dailyRun(env) {
         (t) => t.assignedTo === member.id && dayOf(t.dueDate) === today,
       );
       if (dueToday.length === 0) continue;
-      if (!wantsPush({ token: deviceToken, prefs: member.prefs }, 'overdue')) continue;
+      if (
+        !wantsPush(
+          { token: deviceToken, prefs: member.notificationPrefs },
+          'overdue',
+        )
+      ) {
+        continue;
+      }
       const names = dueToday.map((t) => t.title).join('، ');
       await sendPush(
         env,
@@ -230,6 +241,12 @@ async function dailyRun(env) {
       await createDoc(env, token, 'alerts', {
         type: 'overdue',
         taskId: task.id,
+        // Who this record was for: the assignee always, and the whole team
+        // when the settings broadcast names.
+        audience:
+          settings.overdueMode === 'broadcastNames'
+            ? 'allTeam'
+            : 'directAndLeader',
         channelPath: task.channelPath || [],
         message: `${task.title} is overdue`,
         createdAt: new Date().toISOString(),
