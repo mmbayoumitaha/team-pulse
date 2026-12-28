@@ -10,7 +10,6 @@ class UserModel {
   final String name;
   final UserRole role;
   final SubTeam subTeam;
-  final String? fcmToken;
   final int streakDays;
   final double rejectRate;
 
@@ -24,7 +23,6 @@ class UserModel {
     required this.name,
     required this.role,
     required this.subTeam,
-    this.fcmToken,
     this.streakDays = 0,
     this.rejectRate = 0.0,
     this.mustChangePin = false,
@@ -47,7 +45,6 @@ class UserModel {
       (e) => e.name == map['subTeam'],
       orElse: () => SubTeam.software,
     ),
-    fcmToken: map['fcmToken'],
     streakDays: map['streakDays'] ?? 0,
     rejectRate: (map['rejectRate'] as num?)?.toDouble() ?? 0.0,
     mustChangePin: map['mustChangePin'] ?? false,
@@ -60,7 +57,6 @@ class UserModel {
     'name': name,
     'role': role.name,
     'subTeam': subTeam.name,
-    'fcmToken': fcmToken,
     'streakDays': streakDays,
     'rejectRate': rejectRate,
     'mustChangePin': mustChangePin,
