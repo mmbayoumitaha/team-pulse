@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/services/push_service.dart';
 import '../data/models/login_identity.dart';
 import '../data/models/user_model.dart';
 
@@ -52,6 +53,7 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
       emit(AuthAuthenticated(UserModel.fromMap(doc.id, doc.data()!)));
+      await _registerDevice();
     } catch (_) {
       // Offline or a rules error: stay on the login screen.
     }
@@ -91,6 +93,7 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
       emit(AuthAuthenticated(UserModel.fromMap(doc.id, doc.data()!)));
+      await _registerDevice();
     } on FirebaseAuthException catch (e) {
       emit(AuthError(_messageFor(e)));
     } catch (e) {
@@ -140,6 +143,18 @@ class AuthCubit extends Cubit<AuthState> {
         return 'The PIN must be at least $minPinLength digits.';
       default:
         return 'Login failed: ${e.message ?? e.code}';
+    }
+  }
+
+  /// Keeps the member's document holding the current device token, so a push
+  /// reaches this phone. Silently skipped when messaging is unavailable.
+  Future<void> _registerDevice() async {
+    final token = await PushService.token();
+    if (token == null) return;
+    try {
+      await updateFcmToken(token);
+    } catch (_) {
+      // A rules error or offline; the token is retried on the next sign-in.
     }
   }
 

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Forest Sage accent, used to tint the small notification icon. -->
+    <color name="notification_color">#3C5A3F</color>
+</resources>

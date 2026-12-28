@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/i18n/locale_cubit.dart';
+import 'core/services/push_service.dart';
 import 'core/i18n/strings.dart';
 import 'core/theme/tokens.dart';
 import 'core/theme/app_theme.dart';
@@ -23,6 +24,8 @@ Future<void> main() async {
     persistenceEnabled: true,
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
+
+  await PushService.init();
 
   final theme = await ThemeCubit.load();
   final locale = await LocaleCubit.load();
