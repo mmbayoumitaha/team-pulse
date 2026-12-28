@@ -29,7 +29,10 @@ class SplashScreen extends StatelessWidget {
         statusBarIconBrightness: SplashBrandStyle.statusBarIcons,
         statusBarBrightness: Brightness.dark,
       ),
-      child: ColoredBox(
+      // Material, not a bare ColoredBox: the name is text now, and text
+      // outside a Material ancestor gets Flutter's yellow debug underline
+      // instead of the app's own colour.
+      child: Material(
         color: SplashBrandStyle.background,
         child: Center(
           child: const FractionallySizedBox(

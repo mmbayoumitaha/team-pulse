@@ -37,7 +37,7 @@ void main() {
     // golden would show the field colour and nothing else.
     await tester.runAsync(() async {
       await precacheImage(
-        const AssetImage('assets/brand/lockup_white.png'),
+        const AssetImage('assets/brand/mark_white.png'),
         tester.element(find.byType(SplashScreen)),
       );
     });

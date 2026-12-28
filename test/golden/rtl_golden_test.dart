@@ -318,8 +318,8 @@ void main() {
       _shell(body: const LoginScreen(), title: 'TeamPulse', showNav: false),
     );
     for (final asset in const [
-      'assets/brand/lockup_white.png',
-      'assets/brand/lockup_sage.png',
+      'assets/brand/mark_white.png',
+      'assets/brand/mark_sage.png',
     ]) {
       await tester.runAsync(() async {
         await precacheImage(

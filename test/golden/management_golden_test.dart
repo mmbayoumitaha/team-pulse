@@ -171,8 +171,8 @@ void main() {
         padded: false,
         surfaceWidth: width,
         assets: const [
-          'assets/brand/lockup_white.png',
-          'assets/brand/lockup_sage.png',
+          'assets/brand/mark_white.png',
+          'assets/brand/mark_sage.png',
         ],
       );
     });
