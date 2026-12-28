@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/cubit/auth_cubit.dart';
 import 'features/auth/presentation/login_screen.dart';
+import 'features/members/cubit/members_cubit.dart';
+import 'features/settings/cubit/app_config_cubit.dart';
 import 'features/shell/home_shell.dart';
 import 'firebase_options.dart';
 
@@ -26,8 +28,12 @@ class TeamPulseApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => AuthCubit(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => AuthCubit()),
+        BlocProvider(create: (_) => AppConfigCubit()..watch()),
+        BlocProvider(create: (_) => MembersCubit()..watch()),
+      ],
       child: MaterialApp(
         title: 'TeamPulse',
         debugShowCheckedModeBanner: false,
