@@ -14,7 +14,7 @@ Verified in this repository:
 - `flutter test` passes (policy engine tests).
 - `dart format` is clean.
 
-Not verified: an Android build (no Android SDK here), an iOS build, and anything that talks to Firebase, because no Firebase project existed when the code was written.
+Not verified: an Android build (no Android SDK here), an iOS build, and anything that talks to Firebase at runtime. No screen exists yet, so the app shows a placeholder page even when Firebase starts.
 
 ## Where the code came from
 
@@ -54,17 +54,27 @@ flutter run -d linux      # or: -d chrome, or a connected Android device
 
 The app needs Firebase before it can start: `main.dart` calls `Firebase.initializeApp()`, which reads the platform config.
 
-## Firebase setup
+## Firebase
 
-No keys are committed. To run against a project you must supply:
+The project is created and its client config is committed.
 
-1. **`android/app/google-services.json`** from Firebase console > Project settings > Your apps > Android app `com.teampulse.team_pulse`. Put it in `android/app/`, then apply the Google services plugin in `android/app/build.gradle.kts`:
-   - in `plugins { }` add `id("com.google.gms.google-services")`
-   - in the root `android/settings.gradle.kts` `plugins { }` add `id("com.google.gms.google-services") version "4.4.2" apply false`
-2. **`lib/firebase_options.dart`** from `dart pub global activate flutterfire_cli` then `flutterfire configure`. After that, `main.dart` can pass the options explicitly: `Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)`. On Android and iOS the platform files are enough; the explicit options are needed for web and desktop.
-3. **Firestore** in production mode, and Cloud Messaging enabled.
-4. **A service account JSON** for the cron, added to GitHub as the repository secret `FIREBASE_SERVICE_ACCOUNT_JSON`. Never commit it. Project settings > Service accounts > Generate new private key.
-5. **Firestore security rules.** The default "production mode" rules deny every read and write, so the app cannot talk to Firestore until rules are written for `users`, `channels`, `tasks`, `reports`, `alerts`, `audit_logs` and `settings`. This is still to do.
+| | |
+| --- | --- |
+| Project | `teampulse-bde39` (display name TeamPulse) |
+| Plan | Spark, no billing |
+| Project number | `149696955641` |
+| Firestore | database `(default)`, Standard edition, production mode, location `me-central1` (Doha). The location cannot be changed later |
+| Cloud Messaging | Firebase Cloud Messaging API (V1) enabled |
+| Android app | `com.teampulse.team_pulse`, app id `1:149696955641:android:ed9aa390da5cf23fbb0e28` |
+| Web app | `TeamPulse Web`, app id `1:149696955641:web:ed4f17289d45eb39bb0e28`, no config in the repo yet |
+
+Committed: `android/app/google-services.json` and `lib/firebase_options.dart` (client config, not secrets). The Google services Gradle plugin is applied in `android/settings.gradle.kts` and `android/app/build.gradle.kts`.
+
+Still to do before real use:
+
+1. **Firestore security rules.** The database is in production mode, so every client read and write is denied until rules are written for `users`, `channels`, `tasks`, `reports`, `alerts`, `audit_logs` and `settings`.
+2. **Other platforms.** `lib/firebase_options.dart` holds the Android app only. Register the web app's config (or iOS, macOS, Windows) and run `flutterfire configure` to add them. Note that Firebase does not support Linux desktop at all, so `flutter run -d linux` cannot reach Firestore or FCM.
+3. **The cron's service account.** Project settings > Service accounts > Generate new private key, then store the JSON as the repository secret `FIREBASE_SERVICE_ACCOUNT_JSON`. Never commit it.
 
 ## Firestore data
 
