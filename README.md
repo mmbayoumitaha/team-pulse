@@ -1,6 +1,6 @@
 # TeamPulse
 
-TeamPulse is a team task and daily report app for a student team: sub-tracks (channels) with leads, core and side tasks, daily reports with a minimum word count, blockers, alerts, an audit log, and CSV/Markdown export.
+TeamPulse is a team task and daily report app for a student team: sub-tracks (channels) with leads, core and side tasks, daily reports with a minimum word count, blockers, alerts, and an audit log. Channel and member management is a leader's job, and notifications go out through a Cloudflare Worker.
 
 It runs from one Flutter codebase with `flutter_bloc` (Cubit) for state, Firebase Firestore for data and Cloud Messaging for push, and a Cloudflare Worker (free plan) for notifications and the daily overdue sweep.
 
@@ -8,21 +8,25 @@ It runs from one Flutter codebase with `flutter_bloc` (Cubit) for state, Firebas
 
 The data layer and the screens are in place. What runs today:
 
-- Login with name and PIN. The app derives an email from the name (`ahmed.ali@teampulse.app`), signs in with Firebase Email/Password, and creates the account on the first sign-in. The member never sees an email field. The PIN is the account password, so it must be at least 6 characters.
+- Login with name and PIN. The app derives an email from the name (the rule in `workers/notify/src/name_to_email.js`) and signs in with Firebase Email/Password. The member never sees an email field, and the app never creates an account: a leader does, through the Worker. A sign-in with no account says so and stops.
 - Membership is the `users/{email}` document. A signed-in user with no such document is signed out and told to ask the leader.
-- Channels list, and a channel view with All / Voice / Knowledge tabs.
+- First sign-in with a leader-set PIN lands on a change-PIN screen that cannot be skipped; the Worker changes the password and clears the flag. A missing `mustChangePin` means false, so an older member document needs no migration.
+- Channels list with create / edit / hand to another lead / delete for a leader, and a channel view with All / Voice / Knowledge tabs.
 - Tasks: list, create (core tasks for leader and sub-lead, side tasks for anyone), start, blocker button with audience choice, and report submission.
 - Reports: submit with a live word counter against `minReportWords`, approve or reject with a mandatory reason. Rejecting sends the task back to overdue.
 - Profile: the member's reports, approval progress and history.
-- Settings: team settings for the leader, member management with role changes, and per-member notification preferences.
+- Settings: team settings for the leader, member management (add with a temporary PIN, reset a PIN, remove, change role), and per-member notification preferences.
 
 Verified in this repository:
 
-- `flutter analyze` reports no issues.
-- `flutter test` passes (policy engine and login-identity tests).
-- `dart format` is clean.
+- `flutter analyze --fatal-infos` reports no issues.
+- `flutter test` passes: 85 tests over the rules text, the name-to-email table, the Worker source, the channel path, the nav indicator, the policy engine, the notify client and the screens that can run headless.
+- `flutter test test/golden --run-skipped` renders every screen to a PNG at 390x844 with the real fonts and passes.
+- `node --check workers/notify/src/index.js` and `node --test workers/notify/test/` pass.
 
-Not verified: no Android build, no iOS build, and no run on a device or emulator, so no screen has been seen rendering. Nothing has been exercised against the live Firebase project.
+Deployed and outside this repository's checks: the Firestore rules were published from a Cloud Shell session with the Rules API, the notification Worker is live, and an Android debug APK was built on a machine with the Android SDK. Republishing is needed after any change to `firestore.rules` or `workers/notify`.
+
+Not verified: no iOS build, and no run on a device or emulator from here, so the APK's screens have not been exercised by this repository. The Worker's endpoints have not been called against the live project.
 
 ## Where the code came from
 
@@ -55,16 +59,22 @@ lib/
     config/app_config_model.dart      app settings + notification preferences
     policies/policy_engine.dart       who may review a channel report, who may create channels
     services/audit_service.dart       writes audit_logs entries
-    services/export_service.dart      reports to Markdown and CSV
+    services/notify_client.dart       fire-and-forget event to the Worker
+    services/worker_api.dart          account calls: add, reset PIN, remove, change PIN
+    services/push_service.dart        Android channel, permission, token, foreground message
   features/
-    auth/      UserModel, AuthCubit (PIN login by SHA-256 hash, FCM token update)
+    auth/      UserModel, AuthCubit (Firebase Email/Password behind name + PIN,
+               push token in users/{id}/private/push, change-PIN screen)
     channels/  ChannelModel, ChannelFeedCubit (channel tree, report feed, create channel)
     tasks/     TaskModel, TaskCubit (watch, create, set blocker)
     reports/   ReportModel, ReportCubit (word count gate, submit for review)
   main.dart
-workers/notify/src/index.js   Cloudflare Worker: notify endpoint + hourly sweep
+workers/notify/src/index.js          notify, member accounts, hourly sweep
+workers/notify/src/name_to_email.js  the one name-to-email rule
+workers/notify/test/                 node --test for that rule
 workers/notify/wrangler.toml
-workers/notify/README.md      deploy steps and the secret to set
+workers/notify/README.md             deploy steps and the secret to set
+shared/name_to_email_cases.json      the table both sides are tested against
 ```
 
 ## Run it
@@ -92,25 +102,24 @@ The project is created and its client config is committed.
 
 Committed: `android/app/google-services.json` and `lib/firebase_options.dart` with the Android and web entries (client config, not secrets). The Google services Gradle plugin is applied in `android/settings.gradle.kts` and `android/app/build.gradle.kts`.
 
-Still to do before real use:
+Where the project stands:
 
-1. **Firestore security rules.** `firestore.rules` is written and committed, but it is not deployed and has never been run against the database. Deploy it with `firebase deploy --only firestore:rules --project teampulse-bde39` (needs `npm i -g firebase-tools` and `firebase login`). Membership is the `users/{email}` document: no document means no access, only a leader creates members or changes roles, and a member may change only their own FCM token, streak and notification preferences.
-2. **Enable Email/Password sign-in** in the Firebase console (Authentication > Sign-in method). Without it every login fails.
-3. **Create the first leader by hand.** The app cannot create a member document, so add `users/ahmed.ali@teampulse.app` in the console with `name`, `role: "leader"` and `subTeam` before the first sign-in.
-5. **Other platforms.** `lib/firebase_options.dart` holds the Android and web apps. iOS, macOS and Windows need their apps registered plus `flutterfire configure`. Firebase does not support Linux desktop at all, so `flutter run -d linux` cannot reach Firestore or FCM. An unofficial package such as `firebase_desktop_dart`, or calling the REST API directly, is the workaround; neither is used or tested here.
-4. **The notification Worker.** `workers/notify` is written and committed but not deployed and never run: it needs a Cloudflare account. Project settings > Service accounts > Generate new private key, then `wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON` inside `workers/notify` and `wrangler deploy`. Never commit the JSON. Full steps in `workers/notify/README.md`.
-5. **Point the app at the Worker.** Build with `--dart-define=NOTIFY_ENDPOINT=https://<worker>/notify`. Without it the app still works; it just sends no notifications.
+1. **Firestore security rules.** `firestore.rules` is committed and deployed. It is not executed by any test here: there is no emulator, so `test/rules_test.dart` checks its shape statically. Republish after any change.
+2. **Email/Password sign-in** must be on in the console (Authentication > Sign-in method). Without it every login fails.
+3. **The first leader.** Their Auth account is created once with the Admin API, with a temporary PIN, because no leader exists yet to create it through the Worker. The member document for them is `users/mohamed.bayoumi@teampulse.app`, name "Mohamed Bayoumi", role `leader`, subTeam `software`. They change the PIN on first sign-in like everyone else.
+4. **Other platforms.** `lib/firebase_options.dart` holds the Android and web apps. iOS, macOS and Windows need their apps registered plus `flutterfire configure`. Firebase does not support Linux desktop at all, so `flutter run -d linux` cannot reach Firestore or FCM. An unofficial package such as `firebase_desktop_dart`, or calling the REST API directly, is the workaround; neither is used or tested here.
 
 ## Firestore data
 
 | Collection | Key fields |
 | --- | --- |
 | `settings/app_config` | `dailyAlertHour`, `timezoneOffsetHours`, `minReportWords`, `blockerAudience`, `overdueMode`, `allowChannelLeadReview`, `lastOverdueRunDate` |
-| `users/{userId}` | `name`, `pinHash` (SHA-256), `role`, `subTeam`, `fcmToken`, `streakDays`, `rejectRate` |
+| `users/{userId}` | `name`, `role`, `subTeam`, `streakDays`, `rejectRate`, `mustChangePin`, `notificationPrefs` |
+| `users/{userId}/private/push` | `fcmToken`, `updatedAt` — only its owner and the Admin SDK can read it |
 | `channels/{channelId}` | `name`, `parentId`, `path`, `subTeam`, `leadUserId` |
-| `tasks/{taskId}` | `title`, `type`, `status`, `assignedTo`, `milestone`, `channelPath`, `dueDate`, `hasBlocker` |
+| `tasks/{taskId}` | `title`, `type`, `status`, `assignedTo`, `milestone`, `channelPath` (channel **ids**, root first), `dueDate`, `hasBlocker`, `blockerNote`, `blockerBy` |
 | `reports/{reportId}` | `taskId`, `userId`, `channelPath`, `entryType`, `whatDone`, `whatLearned`, `tags`, `voiceUrl`, `status`, `rejectReason`, `wordCount` |
-| `alerts/{alertId}` | `type`, `mode`, `audience`, `channelPath`, `message`, `createdAt` |
+| `alerts/{alertId}` | `type`, `taskId`, `audience`, `channelPath`, `message`, `createdAt` |
 | `audit_logs/{logId}` | `actorId`, `actorName`, `action`, `target`, `before`, `after`, `createdAt` |
 
 `AppConfigModel` defaults: 50 words minimum, alert hour 23, UTC offset +2, channel lead review off.

@@ -18,6 +18,8 @@ import 'package:team_pulse/core/theme/tokens.dart';
 import 'package:team_pulse/core/ui/confirm_dialog.dart';
 import 'package:team_pulse/features/auth/cubit/auth_cubit.dart';
 import 'package:team_pulse/features/auth/data/models/user_model.dart';
+import 'package:team_pulse/core/services/worker_api.dart';
+import 'package:team_pulse/features/auth/presentation/change_pin_screen.dart';
 import 'package:team_pulse/features/channels/presentation/channel_form_sheet.dart';
 import 'package:team_pulse/features/members/cubit/members_cubit.dart';
 import 'package:team_pulse/features/settings/cubit/app_config_cubit.dart';
@@ -46,6 +48,7 @@ const _members = [
     name: 'أحمد علي',
     role: UserRole.leader,
     subTeam: SubTeam.hardware,
+    mustChangePin: true,
   ),
   UserModel(
     id: 'mona.saeed@teampulse.app',
@@ -54,6 +57,13 @@ const _members = [
     subTeam: SubTeam.software,
   ),
 ];
+
+/// A Worker that answers OK without going anywhere.
+WorkerApi _quietWorker() => WorkerApi(
+  baseUrl: 'https://worker.example',
+  idTokenProvider: () async => 'id-token',
+  send: (_, _, _) async => const WorkerReply(200, '{"ok":true}'),
+);
 
 void main() {
   SharedPreferences? prefs;
@@ -69,6 +79,7 @@ void main() {
     Widget child,
     String name, {
     bool dark = true,
+    Locale locale = const Locale('ar'),
   }) async {
     final palette = Palettes.of(
       'forestSage',
@@ -101,15 +112,19 @@ void main() {
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          locale: const Locale('ar'),
+          locale: locale,
           supportedLocales: const [Locale('en'), Locale('ar')],
           localizationsDelegates: const [
             AppStringsDelegate(),
             ...GlobalMaterialLocalizations.delegates,
           ],
           theme: AppTheme.of(palette),
-          builder: (context, inner) =>
-              Directionality(textDirection: TextDirection.rtl, child: inner!),
+          builder: (context, inner) => Directionality(
+            textDirection: locale.languageCode == 'ar'
+                ? TextDirection.rtl
+                : TextDirection.ltr,
+            child: inner!,
+          ),
           home: Scaffold(
             body: SafeArea(
               child: Padding(
@@ -133,6 +148,24 @@ void main() {
       tester,
       const ChannelFormSheet(members: _members),
       'ar_channel_form',
+    );
+  });
+
+  testWidgets('change PIN screen in Arabic, dark', (tester) async {
+    await shot(
+      tester,
+      ChangePinScreen(user: _members.first, api: _quietWorker()),
+      'ar_change_pin',
+    );
+  });
+
+  testWidgets('change PIN screen in English, light', (tester) async {
+    await shot(
+      tester,
+      ChangePinScreen(user: _members.first, api: _quietWorker()),
+      'change_pin',
+      dark: false,
+      locale: const Locale('en'),
     );
   });
 
