@@ -51,3 +51,6 @@ android/app/release/
 *.env
 service-account*.json
 firebase-service-account*.json
+
+# Kotlin/Gradle scratch
+android/.kotlin/
