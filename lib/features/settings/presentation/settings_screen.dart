@@ -2,6 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config_model.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/app_ui.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../members/cubit/members_cubit.dart';
 import '../cubit/app_config_cubit.dart';
@@ -83,133 +85,116 @@ class _TeamSettingsCardState extends State<_TeamSettingsCard> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Team settings', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _wordsController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Minimum report words',
-                border: OutlineInputBorder(),
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader(title: 'TEAM SETTINGS'),
+          const SizedBox(height: 16),
+          AppField(
+            label: 'Minimum report words',
+            controller: _wordsController,
+            keyboardType: TextInputType.number,
+          ),
+          const SizedBox(height: 12),
+          AppField(
+            label: 'Time zone offset in hours',
+            controller: _offsetController,
+            keyboardType: TextInputType.number,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Daily alert hour: ${_draft.dailyAlertHour}:00',
+            style: TypeScale.label.copyWith(color: AppColors.textMuted),
+          ),
+          Slider(
+            value: _draft.dailyAlertHour.toDouble(),
+            max: 23,
+            divisions: 23,
+            label: '${_draft.dailyAlertHour}:00',
+            onChanged: (value) => setState(
+              () => _draft = AppConfigModel(
+                dailyAlertHour: value.round(),
+                timezoneOffsetHours: _draft.timezoneOffsetHours,
+                minReportWords: _draft.minReportWords,
+                blockerAudience: _draft.blockerAudience,
+                overdueMode: _draft.overdueMode,
+                allowChannelLeadReview: _draft.allowChannelLeadReview,
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _offsetController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Time zone offset in hours',
-                border: OutlineInputBorder(),
+          ),
+          AppSelect<BlockerAudience>(
+            label: 'Blocker alerts go to',
+            value: _draft.blockerAudience,
+            items: const [
+              DropdownMenuItem(
+                value: BlockerAudience.channelTreeAndLeader,
+                child: Text('Channel and leader'),
+              ),
+              DropdownMenuItem(
+                value: BlockerAudience.allTeam,
+                child: Text('Whole team'),
+              ),
+            ],
+            onChanged: (value) => setState(
+              () => _draft = AppConfigModel(
+                dailyAlertHour: _draft.dailyAlertHour,
+                timezoneOffsetHours: _draft.timezoneOffsetHours,
+                minReportWords: _draft.minReportWords,
+                blockerAudience: value ?? _draft.blockerAudience,
+                overdueMode: _draft.overdueMode,
+                allowChannelLeadReview: _draft.allowChannelLeadReview,
               ),
             ),
-            const SizedBox(height: 16),
-            Text(
-              'Daily alert hour: ${_draft.dailyAlertHour}:00',
-              style: theme.textTheme.bodyMedium,
-            ),
-            Slider(
-              value: _draft.dailyAlertHour.toDouble(),
-              max: 23,
-              divisions: 23,
-              label: '${_draft.dailyAlertHour}:00',
-              onChanged: (value) => setState(
-                () => _draft = AppConfigModel(
-                  dailyAlertHour: value.round(),
-                  timezoneOffsetHours: _draft.timezoneOffsetHours,
-                  minReportWords: _draft.minReportWords,
-                  blockerAudience: _draft.blockerAudience,
-                  overdueMode: _draft.overdueMode,
-                  allowChannelLeadReview: _draft.allowChannelLeadReview,
-                ),
+          ),
+          const SizedBox(height: 12),
+          AppSelect<OverdueMode>(
+            label: 'Overdue alerts',
+            value: _draft.overdueMode,
+            items: const [
+              DropdownMenuItem(
+                value: OverdueMode.broadcastNames,
+                child: Text('Broadcast the names'),
+              ),
+              DropdownMenuItem(
+                value: OverdueMode.directAndLeader,
+                child: Text('Private message + leader'),
+              ),
+            ],
+            onChanged: (value) => setState(
+              () => _draft = AppConfigModel(
+                dailyAlertHour: _draft.dailyAlertHour,
+                timezoneOffsetHours: _draft.timezoneOffsetHours,
+                minReportWords: _draft.minReportWords,
+                blockerAudience: _draft.blockerAudience,
+                overdueMode: value ?? _draft.overdueMode,
+                allowChannelLeadReview: _draft.allowChannelLeadReview,
               ),
             ),
-            DropdownButtonFormField<BlockerAudience>(
-              initialValue: _draft.blockerAudience,
-              decoration: const InputDecoration(
-                labelText: 'Blocker alerts go to',
-                border: OutlineInputBorder(),
-              ),
-              items: const [
-                DropdownMenuItem(
-                  value: BlockerAudience.channelTreeAndLeader,
-                  child: Text('Channel and leader'),
-                ),
-                DropdownMenuItem(
-                  value: BlockerAudience.allTeam,
-                  child: Text('Whole team'),
-                ),
-              ],
-              onChanged: (value) => setState(
-                () => _draft = AppConfigModel(
-                  dailyAlertHour: _draft.dailyAlertHour,
-                  timezoneOffsetHours: _draft.timezoneOffsetHours,
-                  minReportWords: _draft.minReportWords,
-                  blockerAudience: value ?? _draft.blockerAudience,
-                  overdueMode: _draft.overdueMode,
-                  allowChannelLeadReview: _draft.allowChannelLeadReview,
-                ),
+          ),
+          AppSwitchRow(
+            label: 'Channel leads can review their channel',
+            value: _draft.allowChannelLeadReview,
+            onChanged: (value) => setState(
+              () => _draft = AppConfigModel(
+                dailyAlertHour: _draft.dailyAlertHour,
+                timezoneOffsetHours: _draft.timezoneOffsetHours,
+                minReportWords: _draft.minReportWords,
+                blockerAudience: _draft.blockerAudience,
+                overdueMode: _draft.overdueMode,
+                allowChannelLeadReview: value,
               ),
             ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<OverdueMode>(
-              initialValue: _draft.overdueMode,
-              decoration: const InputDecoration(
-                labelText: 'Overdue alerts',
-                border: OutlineInputBorder(),
-              ),
-              items: const [
-                DropdownMenuItem(
-                  value: OverdueMode.broadcastNames,
-                  child: Text('Broadcast the names'),
-                ),
-                DropdownMenuItem(
-                  value: OverdueMode.directAndLeader,
-                  child: Text('Private message and leader summary'),
-                ),
-              ],
-              onChanged: (value) => setState(
-                () => _draft = AppConfigModel(
-                  dailyAlertHour: _draft.dailyAlertHour,
-                  timezoneOffsetHours: _draft.timezoneOffsetHours,
-                  minReportWords: _draft.minReportWords,
-                  blockerAudience: _draft.blockerAudience,
-                  overdueMode: value ?? _draft.overdueMode,
-                  allowChannelLeadReview: _draft.allowChannelLeadReview,
-                ),
-              ),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: AppButtons.primary(
+              _saving ? 'Saving…' : 'Save',
+              _saving ? null : _save,
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Channel leads review their own channel'),
-              value: _draft.allowChannelLeadReview,
-              onChanged: (value) => setState(
-                () => _draft = AppConfigModel(
-                  dailyAlertHour: _draft.dailyAlertHour,
-                  timezoneOffsetHours: _draft.timezoneOffsetHours,
-                  minReportWords: _draft.minReportWords,
-                  blockerAudience: _draft.blockerAudience,
-                  overdueMode: _draft.overdueMode,
-                  allowChannelLeadReview: value,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton(
-                onPressed: _saving ? null : _save,
-                child: const Text('Save'),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -242,58 +227,43 @@ class _MembersCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final members = context.watch<MembersCubit>();
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text('Members', style: theme.textTheme.titleMedium),
-                ),
-                TextButton.icon(
-                  onPressed: () => _addMember(context),
-                  icon: const Icon(Icons.person_add_alt),
-                  label: const Text('Add'),
-                ),
-              ],
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(
+            title: 'MEMBERS',
+            trailing: AppButtons.text('Add member', () => _addMember(context)),
+          ),
+          if (members.state.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text('No members yet.'),
             ),
-            if (members.state.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('No members yet.'),
+          for (final member in members.state)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(member.name, style: TypeScale.body),
+              subtitle: Text(
+                '${member.role.name} · ${member.subTeam.name}',
+                style: TypeScale.label.copyWith(color: AppColors.textFaint),
               ),
-            for (final member in members.state)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(member.name),
-                subtitle: Text('${member.role.name} · ${member.subTeam.name}'),
-                trailing: PopupMenuButton<UserRole>(
-                  tooltip: 'Change role',
-                  onSelected: (role) =>
-                      context.read<MembersCubit>().setRole(member.id, role),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                      value: UserRole.leader,
-                      child: Text('Leader'),
-                    ),
-                    PopupMenuItem(
-                      value: UserRole.subLead,
-                      child: Text('Sub-lead'),
-                    ),
-                    PopupMenuItem(
-                      value: UserRole.member,
-                      child: Text('Member'),
-                    ),
-                  ],
-                ),
+              trailing: PopupMenuButton<UserRole>(
+                tooltip: 'Change role',
+                onSelected: (role) =>
+                    context.read<MembersCubit>().setRole(member.id, role),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: UserRole.leader, child: Text('Leader')),
+                  PopupMenuItem(
+                    value: UserRole.subLead,
+                    child: Text('Sub-lead'),
+                  ),
+                  PopupMenuItem(value: UserRole.member, child: Text('Member')),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -334,12 +304,9 @@ class _AddMemberDialogState extends State<_AddMemberDialog> {
             ),
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<UserRole>(
-            initialValue: _role,
-            decoration: const InputDecoration(
-              labelText: 'Role',
-              border: OutlineInputBorder(),
-            ),
+          AppSelect<UserRole>(
+            label: 'Role',
+            value: _role,
             items: const [
               DropdownMenuItem(value: UserRole.member, child: Text('Member')),
               DropdownMenuItem(
@@ -351,12 +318,9 @@ class _AddMemberDialogState extends State<_AddMemberDialog> {
             onChanged: (value) => setState(() => _role = value ?? _role),
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<SubTeam>(
-            initialValue: _subTeam,
-            decoration: const InputDecoration(
-              labelText: 'Sub-team',
-              border: OutlineInputBorder(),
-            ),
+          AppSelect<SubTeam>(
+            label: 'Sub-team',
+            value: _subTeam,
             items: const [
               DropdownMenuItem(
                 value: SubTeam.software,
@@ -430,7 +394,7 @@ class _NotificationsCardState extends State<_NotificationsCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleSmall),
+        Text(title, style: TypeScale.title),
         Wrap(
           spacing: 12,
           children: [
@@ -475,72 +439,84 @@ class _NotificationsCardState extends State<_NotificationsCard> {
   }
 
   Widget _toggle(String label, bool value, ValueChanged<bool> onChanged) {
-    return FilterChip(
-      label: Text(label),
-      selected: value,
-      onSelected: onChanged,
+    return GestureDetector(
+      onTap: () => onChanged(!value),
+      child: AnimatedContainer(
+        duration: Motion.fast,
+        curve: Motion.curve,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.md,
+          vertical: Space.sm,
+        ),
+        decoration: BoxDecoration(
+          color: value ? AppColors.accentSoft : AppColors.surfaceRaised,
+          borderRadius: BorderRadius.circular(Radii.pill),
+          border: Border.all(
+            color: value ? AppColors.accent : AppColors.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TypeScale.label.copyWith(
+            color: value ? AppColors.accent : AppColors.textMuted,
+          ),
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Notifications',
-              style: Theme.of(context).textTheme.titleMedium,
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader(title: 'NOTIFICATIONS'),
+          _section(
+            'Blockers',
+            _prefs.blocker,
+            (p) => UserNotificationPrefs(
+              blocker: p,
+              overdue: _prefs.overdue,
+              reportSubmitted: _prefs.reportSubmitted,
+              reportRejected: _prefs.reportRejected,
             ),
-            const SizedBox(height: 12),
-            _section(
-              'Blockers',
-              _prefs.blocker,
-              (p) => UserNotificationPrefs(
-                blocker: p,
-                overdue: _prefs.overdue,
-                reportSubmitted: _prefs.reportSubmitted,
-                reportRejected: _prefs.reportRejected,
-              ),
+          ),
+          _section(
+            'Overdue tasks',
+            _prefs.overdue,
+            (p) => UserNotificationPrefs(
+              blocker: _prefs.blocker,
+              overdue: p,
+              reportSubmitted: _prefs.reportSubmitted,
+              reportRejected: _prefs.reportRejected,
             ),
-            _section(
-              'Overdue tasks',
-              _prefs.overdue,
-              (p) => UserNotificationPrefs(
-                blocker: _prefs.blocker,
-                overdue: p,
-                reportSubmitted: _prefs.reportSubmitted,
-                reportRejected: _prefs.reportRejected,
-              ),
+          ),
+          _section(
+            'Report submitted',
+            _prefs.reportSubmitted,
+            (p) => UserNotificationPrefs(
+              blocker: _prefs.blocker,
+              overdue: _prefs.overdue,
+              reportSubmitted: p,
+              reportRejected: _prefs.reportRejected,
             ),
-            _section(
-              'Report submitted',
-              _prefs.reportSubmitted,
-              (p) => UserNotificationPrefs(
-                blocker: _prefs.blocker,
-                overdue: _prefs.overdue,
-                reportSubmitted: p,
-                reportRejected: _prefs.reportRejected,
-              ),
+          ),
+          _section(
+            'Report rejected',
+            _prefs.reportRejected,
+            (p) => UserNotificationPrefs(
+              blocker: _prefs.blocker,
+              overdue: _prefs.overdue,
+              reportSubmitted: _prefs.reportSubmitted,
+              reportRejected: p,
             ),
-            _section(
-              'Report rejected',
-              _prefs.reportRejected,
-              (p) => UserNotificationPrefs(
-                blocker: _prefs.blocker,
-                overdue: _prefs.overdue,
-                reportSubmitted: _prefs.reportSubmitted,
-                reportRejected: p,
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton(onPressed: _save, child: const Text('Save')),
-            ),
-          ],
-        ),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: AppButtons.primary('Save', _save),
+          ),
+        ],
       ),
     );
   }

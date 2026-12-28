@@ -9,12 +9,15 @@ import '../../auth/data/models/user_model.dart';
 
 /// The team roster, used to resolve names, assign tasks and pick reviewers.
 class MembersCubit extends Cubit<List<UserModel>> {
-  final FirebaseFirestore _firestore;
+  final FirebaseFirestore? _firestoreOverride;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
 
   MembersCubit({FirebaseFirestore? firestore})
-    : _firestore = firestore ?? FirebaseFirestore.instance,
+    : _firestoreOverride = firestore,
       super(const []);
+
+  FirebaseFirestore get _firestore =>
+      _firestoreOverride ?? FirebaseFirestore.instance;
 
   void watch() {
     _sub?.cancel();

@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/tokens.dart';
+import '../../core/ui/app_ui.dart';
 import '../auth/cubit/auth_cubit.dart';
 import '../auth/data/models/user_model.dart';
 import '../channels/presentation/channels_screen.dart';
@@ -26,53 +28,55 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final user = widget.user;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_titles[_index]),
-        actions: [
-          Center(
-            child: Text(
-              user.name,
-              style: Theme.of(context).textTheme.bodySmall,
+      body: Column(
+        children: [
+          AppTopBar(
+            title: _titles[_index],
+            subtitle: '${user.name} · ${user.role.name}',
+            actions: [
+              IconButton(
+                tooltip: 'Sign out',
+                icon: const Icon(Icons.logout, size: 20),
+                color: AppColors.textFaint,
+                onPressed: () => context.read<AuthCubit>().signOut(),
+              ),
+            ],
+          ),
+          Expanded(
+            child: IndexedStack(
+              index: _index,
+              children: [
+                ChannelsScreen(user: user),
+                TasksScreen(user: user),
+                ProfileScreen(user: user),
+                SettingsScreen(user: user),
+              ],
             ),
           ),
-          IconButton(
-            tooltip: 'Sign out',
-            icon: const Icon(Icons.logout),
-            onPressed: () => context.read<AuthCubit>().signOut(),
-          ),
         ],
       ),
-      body: IndexedStack(
+      bottomNavigationBar: AppBottomNav(
         index: _index,
-        children: [
-          ChannelsScreen(user: user),
-          TasksScreen(user: user),
-          ProfileScreen(user: user),
-          SettingsScreen(user: user),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (index) => setState(() => _index = index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.account_tree_outlined),
-            selectedIcon: Icon(Icons.account_tree),
+        onSelected: (index) => setState(() => _index = index),
+        items: const [
+          AppNavItem(
+            icon: Icons.account_tree_outlined,
+            activeIcon: Icons.account_tree,
             label: 'Channels',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.task_alt_outlined),
-            selectedIcon: Icon(Icons.task_alt),
+          AppNavItem(
+            icon: Icons.checklist_outlined,
+            activeIcon: Icons.checklist,
             label: 'Tasks',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
+          AppNavItem(
+            icon: Icons.person_outline,
+            activeIcon: Icons.person,
             label: 'Profile',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
+          AppNavItem(
+            icon: Icons.tune_outlined,
+            activeIcon: Icons.tune,
             label: 'Settings',
           ),
         ],

@@ -2,6 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/policies/policy_engine.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/app_ui.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../reports/cubit/report_cubit.dart';
 import '../../reports/data/models/report_model.dart';
@@ -33,46 +35,65 @@ class ChannelReportsScreen extends StatelessWidget {
       child: DefaultTabController(
         length: 3,
         child: Scaffold(
-          appBar: AppBar(
-            title: Text(channel.name),
-            bottom: const TabBar(
-              tabs: [
-                Tab(text: 'All'),
-                Tab(text: 'Voice'),
-                Tab(text: 'Knowledge'),
-              ],
-            ),
-          ),
-          body: BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
-            builder: (context, state) {
-              if (state is ChannelFeedError) {
-                return Center(child: Text(state.message));
-              }
-              if (state is! ChannelFeedLoaded) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final leads = <String, String?>{
-                for (final c in state.channels) c.id: c.leadUserId,
-              };
-              final all = state.entries;
-              final voice = all
-                  .where((e) => e['entryType'] == 'voice')
-                  .toList();
-              final knowledge = all
-                  .where(
-                    (e) =>
-                        e['entryType'] == 'report' ||
-                        e['entryType'] == 'message',
-                  )
-                  .toList();
-              return TabBarView(
-                children: [
-                  _EntryList(entries: all, user: user, leads: leads),
-                  _EntryList(entries: voice, user: user, leads: leads),
-                  _EntryList(entries: knowledge, user: user, leads: leads),
-                ],
-              );
-            },
+          body: Column(
+            children: [
+              AppTopBar(
+                title: channel.name,
+                subtitle: channel.subTeam,
+                showBack: true,
+                bottom: TabBar(
+                  indicatorColor: AppColors.accent,
+                  indicatorSize: TabBarIndicatorSize.label,
+                  dividerColor: AppColors.border,
+                  labelColor: AppColors.text,
+                  unselectedLabelColor: AppColors.textFaint,
+                  labelStyle: TypeScale.label.copyWith(fontSize: 13),
+                  unselectedLabelStyle: TypeScale.label.copyWith(fontSize: 13),
+                  tabs: const [
+                    Tab(text: 'All'),
+                    Tab(text: 'Voice'),
+                    Tab(text: 'Knowledge'),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
+                  builder: (context, state) {
+                    if (state is ChannelFeedError) {
+                      return ErrorState(message: state.message);
+                    }
+                    if (state is! ChannelFeedLoaded) {
+                      return const SkeletonList(rows: 3);
+                    }
+                    final leads = <String, String?>{
+                      for (final c in state.channels) c.id: c.leadUserId,
+                    };
+                    final all = state.entries;
+                    final voice = all
+                        .where((e) => e['entryType'] == 'voice')
+                        .toList();
+                    final knowledge = all
+                        .where(
+                          (e) =>
+                              e['entryType'] == 'report' ||
+                              e['entryType'] == 'message',
+                        )
+                        .toList();
+                    return TabBarView(
+                      children: [
+                        _EntryList(entries: all, user: user, leads: leads),
+                        _EntryList(entries: voice, user: user, leads: leads),
+                        _EntryList(
+                          entries: knowledge,
+                          user: user,
+                          leads: leads,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -94,7 +115,11 @@ class _EntryList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
-      return const Center(child: Text('Nothing here yet.'));
+      return const EmptyState(
+        icon: Icons.notes_outlined,
+        title: 'Nothing here yet',
+        message: 'Reports and messages for this channel show up here.',
+      );
     }
     return ListView.separated(
       padding: const EdgeInsets.all(16),
@@ -167,69 +192,60 @@ class _EntryCard extends StatelessWidget {
           channelPath: report.channelPath,
           channelLeadsById: leads,
         );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    report.userName,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                ),
-                Chip(
-                  label: Text(report.status.name),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(report.userName, style: theme.textTheme.titleSmall),
+              ),
+              StatusChip(status: report.status.name),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(report.whatDone),
+          if (report.whatLearned.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(report.whatDone),
-            if (report.whatLearned.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Learned: ${report.whatLearned}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+            Text(
+              'Learned: ${report.whatLearned}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-            ],
-            if (report.rejectReason != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Rejected: ${report.rejectReason}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Text(
-                  '${report.wordCount} words',
-                  style: theme.textTheme.labelSmall,
-                ),
-                const Spacer(),
-                if (canReview) ...[
-                  TextButton(
-                    onPressed: () => _review(context, approve: false),
-                    child: const Text('Reject'),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: () => _review(context, approve: true),
-                    child: const Text('Approve'),
-                  ),
-                ],
-              ],
             ),
           ],
-        ),
+          if (report.rejectReason != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Rejected: ${report.rejectReason}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text(
+                '${report.wordCount} words',
+                style: TypeScale.label.copyWith(color: AppColors.textFaint),
+              ),
+              const Spacer(),
+              if (canReview) ...[
+                AppButtons.tonal(
+                  'Reject',
+                  () => _review(context, approve: false),
+                ),
+                const SizedBox(width: Space.sm),
+                AppButtons.primary(
+                  'Approve',
+                  () => _review(context, approve: true),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }

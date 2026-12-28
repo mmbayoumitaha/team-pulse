@@ -23,12 +23,15 @@ class TaskError extends TaskState {
 }
 
 class TaskCubit extends Cubit<TaskState> {
-  final FirebaseFirestore _firestore;
+  final FirebaseFirestore? _firestoreOverride;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
 
   TaskCubit({FirebaseFirestore? firestore})
-    : _firestore = firestore ?? FirebaseFirestore.instance,
+    : _firestoreOverride = firestore,
       super(TaskLoading());
+
+  FirebaseFirestore get _firestore =>
+      _firestoreOverride ?? FirebaseFirestore.instance;
 
   void watchTasks() {
     _sub?.cancel();

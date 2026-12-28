@@ -1,10 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AuditService {
-  final FirebaseFirestore _firestore;
+  final FirebaseFirestore? _firestoreOverride;
 
-  AuditService({FirebaseFirestore? firestore})
-    : _firestore = firestore ?? FirebaseFirestore.instance;
+  AuditService({FirebaseFirestore? firestore}) : _firestoreOverride = firestore;
+
+  FirebaseFirestore get _firestore =>
+      _firestoreOverride ?? FirebaseFirestore.instance;
 
   Future<void> logChange({
     required String actorId,

@@ -7,12 +7,15 @@ import '../../../core/config/app_config_model.dart';
 
 /// Reads settings/app_config and keeps it current for the whole app.
 class AppConfigCubit extends Cubit<AppConfigModel> {
-  final FirebaseFirestore _firestore;
+  final FirebaseFirestore? _firestoreOverride;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _sub;
 
   AppConfigCubit({FirebaseFirestore? firestore})
-    : _firestore = firestore ?? FirebaseFirestore.instance,
+    : _firestoreOverride = firestore,
       super(const AppConfigModel());
+
+  FirebaseFirestore get _firestore =>
+      _firestoreOverride ?? FirebaseFirestore.instance;
 
   void watch() {
     _sub?.cancel();

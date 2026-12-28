@@ -26,11 +26,14 @@ class ReportError extends ReportState {
 }
 
 class ReportCubit extends Cubit<ReportState> {
-  final FirebaseFirestore _firestore;
+  final FirebaseFirestore? _firestoreOverride;
 
   ReportCubit({FirebaseFirestore? firestore})
-    : _firestore = firestore ?? FirebaseFirestore.instance,
+    : _firestoreOverride = firestore,
       super(ReportInitial());
+
+  FirebaseFirestore get _firestore =>
+      _firestoreOverride ?? FirebaseFirestore.instance;
 
   int countMeaningfulWords(String whatDone, String whatLearned) {
     final combined = '$whatDone $whatLearned'

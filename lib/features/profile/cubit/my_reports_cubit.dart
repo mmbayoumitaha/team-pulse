@@ -7,12 +7,15 @@ import '../../reports/data/models/report_model.dart';
 
 /// The signed-in member's own reports, newest first.
 class MyReportsCubit extends Cubit<List<ReportModel>> {
-  final FirebaseFirestore _firestore;
+  final FirebaseFirestore? _firestoreOverride;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
 
   MyReportsCubit({FirebaseFirestore? firestore})
-    : _firestore = firestore ?? FirebaseFirestore.instance,
+    : _firestoreOverride = firestore,
       super(const []);
+
+  FirebaseFirestore get _firestore =>
+      _firestoreOverride ?? FirebaseFirestore.instance;
 
   void watch(String userId) {
     _sub?.cancel();

@@ -30,7 +30,7 @@ class ChannelFeedError extends ChannelFeedState {
 }
 
 class ChannelFeedCubit extends Cubit<ChannelFeedState> {
-  final FirebaseFirestore _firestore;
+  final FirebaseFirestore? _firestoreOverride;
   final AuditService _auditService;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _channelsSub;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _entriesSub;
@@ -40,9 +40,12 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
   bool _voicesOnly = false;
 
   ChannelFeedCubit({FirebaseFirestore? firestore, AuditService? auditService})
-    : _firestore = firestore ?? FirebaseFirestore.instance,
+    : _firestoreOverride = firestore,
       _auditService = auditService ?? AuditService(firestore: firestore),
       super(ChannelFeedLoading());
+
+  FirebaseFirestore get _firestore =>
+      _firestoreOverride ?? FirebaseFirestore.instance;
 
   void watchChannels() {
     _channelsSub?.cancel();

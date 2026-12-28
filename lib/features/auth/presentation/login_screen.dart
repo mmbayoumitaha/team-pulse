@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/app_ui.dart';
 import '../cubit/auth_cubit.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -11,10 +13,11 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _pinController = TextEditingController();
   bool _showPin = false;
+  String? _nameError;
+  String? _pinError;
 
   @override
   void dispose() {
@@ -24,135 +27,145 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _submit() {
-    if (!_formKey.currentState!.validate()) return;
+    final name = _nameController.text.trim();
+    final pin = _pinController.text.trim();
+    final nameError = name.isEmpty ? 'Enter your name.' : null;
+    final pinError = pin.length < AuthCubit.minPinLength
+        ? 'The PIN must be at least ${AuthCubit.minPinLength} digits.'
+        : null;
+    setState(() {
+      _nameError = nameError;
+      _pinError = pinError;
+    });
+    if (nameError != null || pinError != null) return;
     FocusScope.of(context).unfocus();
-    context.read<AuthCubit>().loginWithNameAndPin(
-      name: _nameController.text,
-      pin: _pinController.text,
-    );
+    context.read<AuthCubit>().loginWithNameAndPin(name: name, pin: pin);
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: Space.xl,
+              vertical: Space.xxl,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'TeamPulse',
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Sign in with your name and PIN.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    TextFormField(
-                      controller: _nameController,
-                      textInputAction: TextInputAction.next,
-                      textCapitalization: TextCapitalization.words,
-                      autofillHints: const [AutofillHints.name],
-                      decoration: const InputDecoration(
-                        labelText: 'Name',
-                        hintText: 'Ahmed Ali',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Enter your name.';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _pinController,
-                      obscureText: !_showPin,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        labelText: 'PIN',
-                        helperText: 'At least 6 digits.',
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          tooltip: _showPin ? 'Hide PIN' : 'Show PIN',
-                          icon: Icon(
-                            _showPin ? Icons.visibility_off : Icons.visibility,
-                          ),
-                          onPressed: () => setState(() => _showPin = !_showPin),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: AppColors.accentSoft,
+                        borderRadius: BorderRadius.circular(Radii.md),
+                        border: Border.all(
+                          color: AppColors.accent.withValues(alpha: 0.4),
                         ),
                       ),
-                      validator: (value) {
-                        final pin = value?.trim() ?? '';
-                        if (pin.length < AuthCubit.minPinLength) {
-                          return 'The PIN must be at least '
-                              '${AuthCubit.minPinLength} digits.';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 24),
-                    BlocBuilder<AuthCubit, AuthState>(
-                      builder: (context, state) {
-                        final busy = state is AuthLoading;
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            FilledButton(
-                              onPressed: busy ? null : _submit,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                ),
-                                child: busy
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Text('Sign in'),
-                              ),
-                            ),
-                            if (state is AuthError) ...[
-                              const SizedBox(height: 16),
-                              Text(
-                                state.message,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.error,
-                                ),
-                              ),
-                            ],
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Your first sign-in creates the account. Ask the team '
-                      'leader to add you before you sign in.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      child: const Icon(
+                        Icons.timeline,
+                        color: AppColors.accent,
+                        size: 24,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: Space.xl),
+                  const Text('TeamPulse', style: TypeScale.display),
+                  const SizedBox(height: Space.sm),
+                  Text(
+                    'Daily reports, tasks and channels for the team.',
+                    style: TypeScale.bodySmall.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: Space.xxl),
+                  AppField(
+                    label: 'Name',
+                    controller: _nameController,
+                    hint: 'Ahmed Ali',
+                    error: _nameError,
+                    textCapitalization: TextCapitalization.words,
+                  ),
+                  const SizedBox(height: Space.lg),
+                  AppField(
+                    label: 'PIN',
+                    controller: _pinController,
+                    obscure: !_showPin,
+                    keyboardType: TextInputType.number,
+                    helper: 'At least ${AuthCubit.minPinLength} digits.',
+                    error: _pinError,
+                    onSubmitted: (_) => _submit(),
+                    suffix: IconButton(
+                      tooltip: _showPin ? 'Hide PIN' : 'Show PIN',
+                      icon: Icon(
+                        _showPin ? Icons.visibility_off : Icons.visibility,
+                        size: 20,
+                        color: AppColors.textFaint,
+                      ),
+                      onPressed: () => setState(() => _showPin = !_showPin),
+                    ),
+                  ),
+                  const SizedBox(height: Space.xl),
+                  BlocBuilder<AuthCubit, AuthState>(
+                    builder: (context, state) {
+                      final busy = state is AuthLoading;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            height: 48,
+                            child: busy
+                                ? const Center(
+                                    child: SizedBox(
+                                      height: 20,
+                                      width: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                  )
+                                : AppButtons.primary('Sign in', _submit),
+                          ),
+                          if (state is AuthError)
+                            Padding(
+                              padding: const EdgeInsets.only(top: Space.lg),
+                              child: Container(
+                                padding: const EdgeInsets.all(Space.md),
+                                decoration: BoxDecoration(
+                                  color: AppColors.clay.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(Radii.md),
+                                  border: Border.all(
+                                    color: AppColors.clay.withValues(
+                                      alpha: 0.3,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  state.message,
+                                  style: TypeScale.bodySmall.copyWith(
+                                    color: AppColors.clay,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: Space.xl),
+                  Text(
+                    'Your first sign-in creates the account. Ask the team '
+                    'leader to add you first.',
+                    style: TypeScale.label.copyWith(color: AppColors.textFaint),
+                  ),
+                ],
               ),
             ),
           ),

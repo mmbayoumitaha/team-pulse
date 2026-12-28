@@ -2,6 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config_model.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/app_ui.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../members/cubit/members_cubit.dart';
 import '../../reports/presentation/submit_report_screen.dart';
@@ -9,21 +11,31 @@ import '../cubit/task_cubit.dart';
 import '../data/models/task_model.dart';
 
 class TasksScreen extends StatelessWidget {
-  const TasksScreen({super.key, required this.user});
+  const TasksScreen({super.key, required this.user, this.cubit});
 
   final UserModel user;
 
+  /// Supplied by previews and tests; the app builds its own.
+  final TaskCubit? cubit;
+
   @override
   Widget build(BuildContext context) {
+    final provided = cubit;
+    if (provided != null) {
+      return BlocProvider<TaskCubit>.value(
+        value: provided,
+        child: TasksView(user: user),
+      );
+    }
     return BlocProvider(
       create: (_) => TaskCubit()..watchTasks(),
-      child: _TasksView(user: user),
+      child: TasksView(user: user),
     );
   }
 }
 
-class _TasksView extends StatelessWidget {
-  const _TasksView({required this.user});
+class TasksView extends StatelessWidget {
+  const TasksView({super.key, required this.user});
 
   final UserModel user;
 
@@ -45,19 +57,37 @@ class _TasksView extends StatelessWidget {
       body: BlocBuilder<TaskCubit, TaskState>(
         builder: (context, state) {
           if (state is TaskLoading) {
-            return const Center(child: CircularProgressIndicator());
+            return const SkeletonList();
           }
           if (state is TaskError) {
-            return Center(child: Text(state.message));
+            return ErrorState(
+              message: state.message,
+              onRetry: () => context.read<TaskCubit>().watchTasks(),
+            );
           }
           final tasks = (state as TaskLoaded).tasks;
           if (tasks.isEmpty) {
-            return const Center(child: Text('No tasks yet.'));
+            return EmptyState(
+              icon: Icons.checklist_outlined,
+              title: 'No tasks yet',
+              message:
+                  'Tasks for the whole team appear here, newest '
+                  'deadline first.',
+              action: AppButtons.tonal(
+                'Create the first task',
+                () => _openCreate(context),
+              ),
+            );
           }
           return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+            padding: const EdgeInsets.fromLTRB(
+              Space.lg,
+              Space.lg,
+              Space.lg,
+              Space.huge * 2,
+            ),
             itemCount: tasks.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
+            separatorBuilder: (_, _) => const SizedBox(height: Space.sm),
             itemBuilder: (context, index) =>
                 _TaskCard(task: tasks[index], user: user),
           );
@@ -107,84 +137,82 @@ class _TaskCard extends StatelessWidget {
     final theme = Theme.of(context);
     final members = context.watch<MembersCubit>();
     final assignee = members.nameOf(task.assignedTo);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(task.title, style: theme.textTheme.titleSmall),
-                ),
-                Chip(
-                  label: Text(task.status.name),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '$assignee · ${task.milestone} · due '
-              '${_formatDate(task.dueDate)}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(
+        Space.lg,
+        Space.md,
+        Space.sm,
+        Space.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(task.title, style: theme.textTheme.titleSmall),
               ),
-            ),
-            if (task.hasBlocker && (task.blockerNote ?? '').isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(
-                    Icons.report_problem_outlined,
-                    size: 16,
-                    color: theme.colorScheme.error,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      task.blockerNote!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              StatusChip(status: task.status.name),
             ],
-            const SizedBox(height: 4),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '$assignee · ${task.milestone} · due '
+            '${_formatDate(task.dueDate)}',
+            style: TypeScale.label.copyWith(color: AppColors.textFaint),
+          ),
+          if (task.hasBlocker && (task.blockerNote ?? '').isNotEmpty) ...[
+            const SizedBox(height: 8),
             Row(
               children: [
-                if (_isMine && task.status == TaskStatus.todo)
-                  TextButton(
-                    onPressed: () => context.read<TaskCubit>().startTask(task),
-                    child: const Text('Start'),
+                const Icon(
+                  Icons.report_problem_outlined,
+                  size: 16,
+                  color: AppColors.clay,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    task.blockerNote!,
+                    style: TypeScale.label.copyWith(color: AppColors.clay),
                   ),
-                if (_isMine && task.canSubmitReport)
-                  TextButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            SubmitReportScreen(task: task, user: user),
-                      ),
-                    ),
-                    child: const Text('Report'),
-                  ),
-                const Spacer(),
-                IconButton(
-                  tooltip: task.hasBlocker ? 'Clear blocker' : 'Report blocker',
-                  icon: Icon(
-                    task.hasBlocker
-                        ? Icons.report_problem
-                        : Icons.report_problem_outlined,
-                  ),
-                  onPressed: () => _setBlocker(context, !task.hasBlocker),
                 ),
               ],
             ),
           ],
-        ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              if (_isMine && task.status == TaskStatus.todo)
+                AppButtons.text(
+                  'Start',
+                  () => context.read<TaskCubit>().startTask(task),
+                ),
+              if (_isMine && task.canSubmitReport)
+                AppButtons.text(
+                  'Report',
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          SubmitReportScreen(task: task, user: user),
+                    ),
+                  ),
+                ),
+              const Spacer(),
+              IconButton(
+                tooltip: task.hasBlocker ? 'Clear blocker' : 'Report blocker',
+                icon: Icon(
+                  task.hasBlocker
+                      ? Icons.report_problem
+                      : Icons.report_problem_outlined,
+                  size: 20,
+                  color: task.hasBlocker ? AppColors.clay : AppColors.textFaint,
+                ),
+                onPressed: () => _setBlocker(context, !task.hasBlocker),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
