@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
+import '../../../core/ui/confirm_dialog.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../members/cubit/members_cubit.dart';
 import 'add_member_dialog.dart';
@@ -31,6 +32,41 @@ class MembersCard extends StatelessWidget {
       messenger.showSnackBar(SnackBar(content: Text(s.memberAdded(result.$1))));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(s.couldNotAdd('$e'))));
+    }
+  }
+
+  Future<void> _setRole(
+    BuildContext context,
+    UserModel member,
+    UserRole role,
+  ) async {
+    final s = context.strings;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<MembersCubit>().setRole(member.id, role);
+    } on StateError {
+      messenger.showSnackBar(SnackBar(content: Text(s.lastLeaderBlocked)));
+    }
+  }
+
+  Future<void> _removeMember(BuildContext context, UserModel member) async {
+    final s = context.strings;
+    final cubit = context.read<MembersCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showConfirm(
+      context: context,
+      title: s.removeMemberTitle(member.name),
+      message: s.removeMemberMessage(member.name),
+      confirmLabel: s.removeMemberConfirm,
+    );
+    if (!confirmed) return;
+    try {
+      await cubit.removeMember(member.id);
+      messenger.showSnackBar(
+        SnackBar(content: Text(s.memberRemoved(member.name))),
+      );
+    } on StateError {
+      messenger.showSnackBar(SnackBar(content: Text(s.lastLeaderBlocked)));
     }
   }
 
@@ -62,22 +98,32 @@ class MembersCard extends StatelessWidget {
                 ),
                 style: TypeScale.label.copyWith(color: AppColors.textFaint),
               ),
-              trailing: PopupMenuButton<UserRole>(
-                tooltip: s.changeRole,
-                onSelected: (role) =>
-                    context.read<MembersCubit>().setRole(member.id, role),
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: UserRole.leader,
-                    child: Text(s.role('leader')),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PopupMenuButton<UserRole>(
+                    tooltip: s.changeRole,
+                    onSelected: (role) => _setRole(context, member, role),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: UserRole.leader,
+                        child: Text(s.role('leader')),
+                      ),
+                      PopupMenuItem(
+                        value: UserRole.subLead,
+                        child: Text(s.role('subLead')),
+                      ),
+                      PopupMenuItem(
+                        value: UserRole.member,
+                        child: Text(s.role('member')),
+                      ),
+                    ],
                   ),
-                  PopupMenuItem(
-                    value: UserRole.subLead,
-                    child: Text(s.role('subLead')),
-                  ),
-                  PopupMenuItem(
-                    value: UserRole.member,
-                    child: Text(s.role('member')),
+                  IconButton(
+                    tooltip: s.removeMember,
+                    onPressed: () => _removeMember(context, member),
+                    icon: const Icon(Icons.person_remove_outlined),
+                    color: AppColors.textFaint,
                   ),
                 ],
               ),

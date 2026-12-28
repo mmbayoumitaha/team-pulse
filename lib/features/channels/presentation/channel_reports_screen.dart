@@ -5,9 +5,12 @@ import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../auth/data/models/user_model.dart';
+import '../../members/cubit/members_cubit.dart';
 import '../../reports/cubit/report_cubit.dart';
+import '../../../core/ui/confirm_dialog.dart';
 import '../cubit/channel_feed_cubit.dart';
 import '../data/models/channel_model.dart';
+import 'channel_form_sheet.dart';
 import 'report_entry_list.dart';
 
 class ChannelReportsScreen extends StatelessWidget {
@@ -25,6 +28,134 @@ class ChannelReportsScreen extends StatelessWidget {
   /// Supplied by previews and tests; the app builds its own.
   final ChannelFeedCubit? feedCubit;
   final ReportCubit? reportCubit;
+
+  Future<void> _edit(BuildContext context, ChannelModel current) async {
+    final s = context.strings;
+    final members = context.read<MembersCubit>();
+    final cubit = context.read<ChannelFeedCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final draft = await showChannelForm(
+      context: context,
+      members: members.state,
+      channel: current,
+    );
+    if (draft == null) return;
+    final saved = await cubit.saveChannel(
+      channel: draft,
+      actorId: user.id,
+      actorName: user.name,
+      isLeader: user.isLeader,
+    );
+    if (saved == null) return;
+    messenger.showSnackBar(SnackBar(content: Text(s.channelSaved(draft.name))));
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    ChannelModel current,
+    ChannelFeedLoaded loaded,
+  ) async {
+    final s = context.strings;
+    final cubit = context.read<ChannelFeedCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final branches = loaded.channels
+        .where((c) => c.parentId == current.id)
+        .length;
+    final reports = loaded.entries.length;
+    final confirmed = await showConfirm(
+      context: context,
+      title: s.deleteChannelTitle(current.name),
+      message: s.deleteChannelMessage(current.name, branches, reports),
+      confirmLabel: s.deleteChannelConfirm,
+    );
+    if (!confirmed) return;
+    final done = await cubit.deleteChannel(
+      channel: current,
+      all: loaded.channels,
+      actorId: user.id,
+      actorName: user.name,
+      isLeader: user.isLeader,
+    );
+    if (!done) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(s.channelDeleted(current.name))),
+    );
+    navigator.pop();
+  }
+
+  Future<void> _manage(BuildContext context, ChannelFeedLoaded loaded) async {
+    final s = context.strings;
+    final members = context.read<MembersCubit>();
+    final cubit = context.read<ChannelFeedCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final choice = await showAppSheet<String>(
+      context: context,
+      builder: (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.manage, style: TypeScale.title),
+          const SizedBox(height: Space.md),
+          AppButtons.text(
+            s.editChannel,
+            () => Navigator.of(context).pop('edit'),
+          ),
+          AppButtons.text(
+            s.channelLeadLabel,
+            () => Navigator.of(context).pop('lead'),
+          ),
+          AppButtons.text(
+            s.deleteChannel,
+            () => Navigator.of(context).pop('delete'),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted || choice == null) return;
+    if (choice == 'edit') {
+      await _edit(context, channel);
+      return;
+    }
+    if (choice == 'delete') {
+      await _delete(context, channel, loaded);
+      return;
+    }
+    final picked = await showAppSheet<String>(
+      context: context,
+      builder: (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.channelLeadLabel, style: TypeScale.title),
+          const SizedBox(height: Space.md),
+          AppButtons.text(s.noLead, () => Navigator.of(context).pop('')),
+          for (final member in members.state)
+            AppButtons.text(
+              member.name,
+              () => Navigator.of(context).pop(member.id),
+            ),
+        ],
+      ),
+    );
+    if (picked == null) return;
+    await cubit.setChannelLead(
+      channel: channel,
+      leadUserId: picked.isEmpty ? null : picked,
+      actorId: user.id,
+      actorName: user.name,
+      isLeader: user.isLeader,
+    );
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          picked.isEmpty
+              ? s.leadCleared
+              : s.leadAssigned(members.nameOf(picked)),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +186,19 @@ class ChannelReportsScreen extends StatelessWidget {
                 title: channel.name,
                 subtitle: s.subTeam(channel.subTeam),
                 showBack: true,
+                actions: [
+                  if (user.isLeader)
+                    BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
+                      builder: (context, state) => state is ChannelFeedLoaded
+                          ? IconButton(
+                              tooltip: s.manage,
+                              onPressed: () => _manage(context, state),
+                              icon: const Icon(Icons.more_vert),
+                              color: AppColors.textMuted,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                ],
                 bottom: TabBar(
                   indicatorColor: AppColors.accent,
                   indicatorSize: TabBarIndicatorSize.label,

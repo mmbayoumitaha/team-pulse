@@ -6,6 +6,7 @@ import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../../core/ui/bidi_text.dart';
+import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/meta_row.dart';
 import '../../../core/utils/dates.dart';
 import '../../auth/data/models/user_model.dart';
@@ -94,6 +95,25 @@ class _TaskDetailView extends StatelessWidget {
     );
   }
 
+  Future<void> _deleteTask(BuildContext context) async {
+    final s = context.strings;
+    final reports = context.read<TaskReportsCubit>().state;
+    final count = reports is TaskReportsLoaded ? reports.reports.length : 0;
+    final cubit = context.read<TaskCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final confirmed = await showConfirm(
+      context: context,
+      title: s.deleteTaskTitle(task.title),
+      message: s.deleteTaskMessage(task.title, count),
+      confirmLabel: s.deleteTaskConfirm,
+    );
+    if (!confirmed) return;
+    await cubit.deleteTask(task, isLeader: user.isLeader);
+    messenger.showSnackBar(SnackBar(content: Text(s.taskDeleted(task.title))));
+    navigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
@@ -142,6 +162,7 @@ class _TaskDetailView extends StatelessWidget {
                       user: user,
                       isMine: _isMine,
                       onSetBlocker: (blocked) => _setBlocker(context, blocked),
+                      onDelete: () => _deleteTask(context),
                     ),
                     const SizedBox(height: Space.xl),
                     SectionHeader(title: s.reportSection),
@@ -163,12 +184,14 @@ class _TaskSummaryCard extends StatelessWidget {
     required this.user,
     required this.isMine,
     required this.onSetBlocker,
+    required this.onDelete,
   });
 
   final TaskModel task;
   final UserModel user;
   final bool isMine;
   final ValueChanged<bool> onSetBlocker;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -290,6 +313,7 @@ class _TaskSummaryCard extends StatelessWidget {
                 task.hasBlocker ? s.blocked : s.blocker,
                 () => onSetBlocker(!task.hasBlocker),
               ),
+              if (user.isLeader) AppButtons.text(s.deleteTask, onDelete),
             ],
           ),
         ],

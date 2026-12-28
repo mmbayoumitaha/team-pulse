@@ -67,7 +67,32 @@ class MembersCubit extends Cubit<List<UserModel>> {
   }
 
   Future<void> setRole(String id, UserRole role) async {
+    if (role != UserRole.leader && isLastLeader(id)) {
+      throw StateError('The last leader has to stay a leader.');
+    }
     await _firestore.collection('users').doc(id).update({'role': role.name});
+  }
+
+  /// Removes a member's document, which is what makes them a member.
+  ///
+  /// The last leader cannot be removed: the team would be left with nobody
+  /// able to hand out roles or channels.
+  Future<void> removeMember(String id) async {
+    final member = byId(id);
+    if (member == null) return;
+    if (member.role == UserRole.leader && leaderCount <= 1) {
+      throw StateError('The last leader cannot be removed.');
+    }
+    await _firestore.collection('users').doc(id).delete();
+  }
+
+  /// How many leaders the team has right now.
+  int get leaderCount => state.where((m) => m.role == UserRole.leader).length;
+
+  /// True when [id] is the only leader left.
+  bool isLastLeader(String id) {
+    final member = byId(id);
+    return member != null && member.role == UserRole.leader && leaderCount <= 1;
   }
 
   Future<void> saveNotificationPrefs(

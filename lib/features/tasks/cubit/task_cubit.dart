@@ -102,6 +102,36 @@ class TaskCubit extends Cubit<TaskState> {
     }
   }
 
+  /// Deletes a task together with the reports filed against it and the alerts
+  /// it raised, so nothing is left hanging off it.
+  Future<void> deleteTask(TaskModel task, {required bool isLeader}) async {
+    if (!isLeader) {
+      emit(TaskError('Only a leader can delete a task.'));
+      return;
+    }
+    try {
+      final batch = _firestore.batch();
+      final reports = await _firestore
+          .collection('reports')
+          .where('taskId', isEqualTo: task.id)
+          .get();
+      for (final doc in reports.docs) {
+        batch.delete(doc.reference);
+      }
+      final alerts = await _firestore
+          .collection('alerts')
+          .where('taskId', isEqualTo: task.id)
+          .get();
+      for (final doc in alerts.docs) {
+        batch.delete(doc.reference);
+      }
+      batch.delete(_firestore.collection('tasks').doc(task.id));
+      await batch.commit();
+    } catch (e) {
+      emit(TaskError('Failed to delete the task: $e'));
+    }
+  }
+
   @override
   Future<void> close() async {
     await _sub?.cancel();

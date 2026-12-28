@@ -11,6 +11,42 @@ abstract class AppStrings {
   TextDirection get direction;
   String get languageName;
 
+  // Leader management
+  String get manage;
+  String get newChannel;
+  String get editChannel;
+  String get deleteChannel;
+  String get channelNameLabel;
+  String get channelNameHint;
+  String get channelNameRequired;
+  String get channelLeadLabel;
+  String get noLead;
+  String get saved;
+  String channelSaved(String name);
+  String channelDeleted(String name);
+  String deleteChannelTitle(String name);
+  String deleteChannelMessage(String name, int branches, int reports);
+  String get deleteChannelConfirm;
+  String get removeMember;
+  String removeMemberTitle(String name);
+  String removeMemberMessage(String name);
+  String get removeMemberConfirm;
+  String memberRemoved(String name);
+  String get lastLeaderBlocked;
+  String get deleteTask;
+  String deleteTaskTitle(String title);
+  String deleteTaskMessage(String title, int reports);
+  String get deleteTaskConfirm;
+  String taskDeleted(String title);
+  String get deleteReport;
+  String get deleteReportTitle;
+  String get deleteReportMessage;
+  String get deleteReportConfirm;
+  String get reportDeleted;
+  String leadAssigned(String name);
+  String get leadCleared;
+  String get onlyLeaderManages;
+
   // Login
   String get tagline;
   String get nameLabel;
@@ -181,6 +217,93 @@ class StringsEn extends AppStrings {
   TextDirection get direction => TextDirection.ltr;
   @override
   String get languageName => 'English';
+
+  // Leader management
+  @override
+  String get manage => 'Manage';
+  @override
+  String get newChannel => 'New channel';
+  @override
+  String get editChannel => 'Edit channel';
+  @override
+  String get deleteChannel => 'Delete channel';
+  @override
+  String get channelNameLabel => 'Channel name';
+  @override
+  String get channelNameHint => 'Connectors';
+  @override
+  String get channelNameRequired => 'A channel needs a name.';
+  @override
+  String get channelLeadLabel => 'Channel lead';
+  @override
+  String get noLead => 'No lead';
+  @override
+  String get saved => 'Saved';
+  @override
+  String get save => 'Save';
+  @override
+  String channelSaved(String name) => '$name saved.';
+  @override
+  String channelDeleted(String name) => '$name deleted.';
+  @override
+  String deleteChannelTitle(String name) => 'Delete $name?';
+  @override
+  String deleteChannelMessage(String name, int branches, int reports) {
+    final parts = <String>[
+      if (branches > 0) branches == 1 ? '1 branch' : '$branches branches',
+      if (reports > 0) reports == 1 ? '1 report' : '$reports reports',
+    ];
+    if (parts.isEmpty) return 'This removes the channel for everyone.';
+    return 'This removes the channel for everyone, along with ${parts.join(' and ')} filed under it.';
+  }
+
+  @override
+  String get deleteChannelConfirm => 'Delete channel';
+  @override
+  String get removeMember => 'Remove from team';
+  @override
+  String removeMemberTitle(String name) => 'Remove $name?';
+  @override
+  String removeMemberMessage(String name) =>
+      '$name loses access straight away. Their past reports stay where they are.';
+  @override
+  String get removeMemberConfirm => 'Remove member';
+  @override
+  String memberRemoved(String name) => '$name removed.';
+  @override
+  String get lastLeaderBlocked =>
+      'The team needs one leader. Make someone else a leader first.';
+  @override
+  String get deleteTask => 'Delete task';
+  @override
+  String deleteTaskTitle(String title) => 'Delete "$title"?';
+  @override
+  String deleteTaskMessage(String title, int reports) {
+    if (reports == 0) return 'This removes the task for everyone.';
+    return 'This removes the task for everyone, along with ${reports == 1 ? '1 report' : '$reports reports'} filed against it.';
+  }
+
+  @override
+  String get deleteTaskConfirm => 'Delete task';
+  @override
+  String taskDeleted(String title) => '"$title" deleted.';
+  @override
+  String get deleteReport => 'Delete report';
+  @override
+  String get deleteReportTitle => 'Delete this report?';
+  @override
+  String get deleteReportMessage =>
+      'This removes the report for everyone, and it cannot be brought back.';
+  @override
+  String get deleteReportConfirm => 'Delete report';
+  @override
+  String get reportDeleted => 'Report deleted.';
+  @override
+  String leadAssigned(String name) => '$name now leads this channel.';
+  @override
+  String get leadCleared => 'This channel has no lead now.';
+  @override
+  String get onlyLeaderManages => 'Only a leader can change this.';
 
   @override
   String get tagline => 'Daily reports, tasks and channels for the team.';
@@ -383,8 +506,6 @@ class StringsEn extends AppStrings {
   @override
   String get channelLeadReview => 'Channel leads can review their channel';
   @override
-  String get save => 'Save';
-  @override
   String get saving => 'Saving…';
   @override
   String get teamSettingsSaved => 'Team settings saved.';
@@ -514,6 +635,93 @@ class StringsAr extends AppStrings {
   TextDirection get direction => TextDirection.rtl;
   @override
   String get languageName => 'العربية';
+
+  // Leader management
+  @override
+  String get manage => 'إدارة';
+  @override
+  String get newChannel => 'قناة جديدة';
+  @override
+  String get editChannel => 'تعديل القناة';
+  @override
+  String get deleteChannel => 'حذف القناة';
+  @override
+  String get channelNameLabel => 'اسم القناة';
+  @override
+  String get channelNameHint => 'الموصلات';
+  @override
+  String get channelNameRequired => 'القناة لازم يكون لها اسم.';
+  @override
+  String get channelLeadLabel => 'مسؤول القناة';
+  @override
+  String get noLead => 'بدون مسؤول';
+  @override
+  String get saved => 'تم الحفظ';
+  @override
+  String get save => 'حفظ';
+  @override
+  String channelSaved(String name) => 'تم حفظ $name.';
+  @override
+  String channelDeleted(String name) => 'تم حذف $name.';
+  @override
+  String deleteChannelTitle(String name) => 'حذف $name؟';
+  @override
+  String deleteChannelMessage(String name, int branches, int reports) {
+    final parts = <String>[
+      if (branches > 0) branches == 1 ? 'فرع واحد' : '$branches فروع',
+      if (reports > 0) reports == 1 ? 'تقرير واحد' : '$reports تقارير',
+    ];
+    if (parts.isEmpty) return 'هيتم حذف القناة للجميع.';
+    return 'هيتم حذف القناة للجميع، ومعاها ${parts.join(' و')} مسجّلة تحتها.';
+  }
+
+  @override
+  String get deleteChannelConfirm => 'حذف القناة';
+  @override
+  String get removeMember => 'إزالة من الفريق';
+  @override
+  String removeMemberTitle(String name) => 'إزالة $name؟';
+  @override
+  String removeMemberMessage(String name) =>
+      '$name هيفقد الوصول فورًا. تقاريره القديمة هتفضل زي ما هي.';
+  @override
+  String get removeMemberConfirm => 'إزالة العضو';
+  @override
+  String memberRemoved(String name) => 'تمت إزالة $name.';
+  @override
+  String get lastLeaderBlocked =>
+      'الفريق محتاج قائد واحد على الأقل. خلّي حد تاني قائد الأول.';
+  @override
+  String get deleteTask => 'حذف المهمة';
+  @override
+  String deleteTaskTitle(String title) => 'حذف "$title"؟';
+  @override
+  String deleteTaskMessage(String title, int reports) {
+    if (reports == 0) return 'هيتم حذف المهمة للجميع.';
+    return 'هيتم حذف المهمة للجميع، ومعاها ${reports == 1 ? 'تقرير واحد' : '$reports تقارير'} مقدّمة عليها.';
+  }
+
+  @override
+  String get deleteTaskConfirm => 'حذف المهمة';
+  @override
+  String taskDeleted(String title) => 'تم حذف "$title".';
+  @override
+  String get deleteReport => 'حذف التقرير';
+  @override
+  String get deleteReportTitle => 'حذف التقرير ده؟';
+  @override
+  String get deleteReportMessage =>
+      'هيتم حذف التقرير للجميع، ومش هينفع ترجّعه.';
+  @override
+  String get deleteReportConfirm => 'حذف التقرير';
+  @override
+  String get reportDeleted => 'تم حذف التقرير.';
+  @override
+  String leadAssigned(String name) => '$name بقى مسؤول القناة.';
+  @override
+  String get leadCleared => 'القناة مبقاش لها مسؤول.';
+  @override
+  String get onlyLeaderManages => 'القائد بس هو اللي يقدر يغيّر ده.';
 
   @override
   String get tagline => 'تقارير يومية ومهام وقنوات للفريق.';
@@ -711,8 +919,6 @@ class StringsAr extends AppStrings {
   String get overdueDirect => 'رسالة خاصة + القائد';
   @override
   String get channelLeadReview => 'مسؤول القناة يراجع قناته';
-  @override
-  String get save => 'حفظ';
   @override
   String get saving => 'بيتحفظ…';
   @override

@@ -115,6 +115,184 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
     }
   }
 
+  /// Creates a channel, or saves the edits to one that already exists.
+  ///
+  /// Only a leader reaches this from the management screens; the rules repeat
+  /// the check so a stale screen cannot write anyway.
+  Future<String?> saveChannel({
+    required ChannelModel channel,
+    required String actorId,
+    required String actorName,
+    required bool isLeader,
+  }) async {
+    if (!isLeader) {
+      emit(ChannelFeedError('Only a leader can change a channel.'));
+      return null;
+    }
+    final name = channel.name.trim();
+    if (name.isEmpty) {
+      emit(ChannelFeedError('A channel needs a name.'));
+      return null;
+    }
+    try {
+      final existing = channel.id.isEmpty
+          ? null
+          : await _firestore.collection('channels').doc(channel.id).get();
+      final before = existing?.data() ?? const <String, dynamic>{};
+      final data = {
+        ...channel.toMap(),
+        'name': name,
+        'subTeam': channel.subTeam,
+      };
+      if (existing == null) {
+        final ref = await _firestore.collection('channels').add({
+          ...data,
+          'path': [name],
+        });
+        await _auditService.logChange(
+          actorId: actorId,
+          actorName: actorName,
+          action: 'createChannel',
+          target: 'channels/${ref.id}',
+          before: const {},
+          after: data,
+        );
+        return ref.id;
+      }
+      await existing.reference.update(data);
+      await _auditService.logChange(
+        actorId: actorId,
+        actorName: actorName,
+        action: 'editChannel',
+        target: 'channels/${channel.id}',
+        before: before,
+        after: data,
+      );
+      return channel.id;
+    } catch (e) {
+      emit(ChannelFeedError('Failed to save channel: $e'));
+      return null;
+    }
+  }
+
+  /// Hands the channel to a member, or takes it away when [leadUserId] is
+  /// null. Only a leader does this.
+  Future<void> setChannelLead({
+    required ChannelModel channel,
+    required String? leadUserId,
+    required String actorId,
+    required String actorName,
+    required bool isLeader,
+  }) async {
+    if (!isLeader) {
+      emit(ChannelFeedError('Only a leader can hand out a channel.'));
+      return;
+    }
+    try {
+      await _firestore.collection('channels').doc(channel.id).update({
+        'leadUserId': leadUserId,
+      });
+      await _auditService.logChange(
+        actorId: actorId,
+        actorName: actorName,
+        action: 'setChannelLead',
+        target: 'channels/${channel.id}',
+        before: {'leadUserId': channel.leadUserId},
+        after: {'leadUserId': leadUserId},
+      );
+    } catch (e) {
+      emit(ChannelFeedError('Failed to set the channel lead: $e'));
+    }
+  }
+
+  /// Removes a channel together with its branches and every report filed in
+  /// them, so nothing is left pointing at a channel that is gone.
+  Future<bool> deleteChannel({
+    required ChannelModel channel,
+    required List<ChannelModel> all,
+    required String actorId,
+    required String actorName,
+    required bool isLeader,
+  }) async {
+    if (!isLeader) {
+      emit(ChannelFeedError('Only a leader can delete a channel.'));
+      return false;
+    }
+    try {
+      final doomed = <String>[channel.id];
+      var growing = true;
+      while (growing) {
+        growing = false;
+        for (final c in all) {
+          final parent = c.parentId;
+          if (parent == null || !doomed.contains(parent)) continue;
+          if (doomed.contains(c.id)) continue;
+          doomed.add(c.id);
+          growing = true;
+        }
+      }
+      final batch = _firestore.batch();
+      for (final id in doomed) {
+        final reports = await _firestore
+            .collection('reports')
+            .where('channelPath', arrayContains: id)
+            .get();
+        for (final doc in reports.docs) {
+          batch.delete(doc.reference);
+        }
+        batch.delete(_firestore.collection('channels').doc(id));
+      }
+      await batch.commit();
+      await _auditService.logChange(
+        actorId: actorId,
+        actorName: actorName,
+        action: 'deleteChannel',
+        target: 'channels/${channel.id}',
+        before: channel.toMap(),
+        after: const {},
+      );
+      return true;
+    } catch (e) {
+      emit(ChannelFeedError('Failed to delete the channel: $e'));
+      return false;
+    }
+  }
+
+  /// Deletes one report and the alerts raised against it.
+  Future<void> deleteReport({
+    required String reportId,
+    required String actorId,
+    required String actorName,
+    required bool isLeader,
+  }) async {
+    if (!isLeader) {
+      emit(ChannelFeedError('Only a leader can delete a report.'));
+      return;
+    }
+    try {
+      final batch = _firestore.batch();
+      final alerts = await _firestore
+          .collection('alerts')
+          .where('reportId', isEqualTo: reportId)
+          .get();
+      for (final doc in alerts.docs) {
+        batch.delete(doc.reference);
+      }
+      batch.delete(_firestore.collection('reports').doc(reportId));
+      await batch.commit();
+      await _auditService.logChange(
+        actorId: actorId,
+        actorName: actorName,
+        action: 'deleteReport',
+        target: 'reports/$reportId',
+        before: const {},
+        after: const {},
+      );
+    } catch (e) {
+      emit(ChannelFeedError('Failed to delete the report: $e'));
+    }
+  }
+
   @override
   Future<void> close() async {
     await _channelsSub?.cancel();

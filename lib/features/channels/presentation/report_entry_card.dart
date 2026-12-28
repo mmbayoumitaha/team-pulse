@@ -6,11 +6,13 @@ import '../../../core/policies/policy_engine.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../../core/ui/bidi_text.dart';
+import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/labeled_text.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../reports/cubit/report_cubit.dart';
 import '../../reports/data/models/report_model.dart';
 import '../../settings/cubit/app_config_cubit.dart';
+import '../cubit/channel_feed_cubit.dart';
 import 'reject_report_dialog.dart';
 
 class ReportEntryCard extends StatelessWidget {
@@ -55,6 +57,26 @@ class ReportEntryCard extends StatelessWidget {
     if (text.isNotEmpty) {
       messenger.showSnackBar(SnackBar(content: Text(text)));
     }
+  }
+
+  Future<void> _delete(BuildContext context) async {
+    final s = context.strings;
+    final cubit = context.read<ChannelFeedCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showConfirm(
+      context: context,
+      title: s.deleteReportTitle,
+      message: s.deleteReportMessage,
+      confirmLabel: s.deleteReportConfirm,
+    );
+    if (!confirmed) return;
+    await cubit.deleteReport(
+      reportId: report.id,
+      actorId: user.id,
+      actorName: user.name,
+      isLeader: user.isLeader,
+    );
+    messenger.showSnackBar(SnackBar(content: Text(s.reportDeleted)));
   }
 
   @override
@@ -105,6 +127,13 @@ class ReportEntryCard extends StatelessWidget {
                 style: TypeScale.label.copyWith(color: AppColors.textFaint),
               ),
               const Spacer(),
+              if (user.isLeader)
+                IconButton(
+                  tooltip: s.deleteReport,
+                  onPressed: () => _delete(context),
+                  icon: const Icon(Icons.delete_outline),
+                  color: AppColors.textFaint,
+                ),
               if (canReview) ...[
                 AppButtons.tonal(
                   s.reject,

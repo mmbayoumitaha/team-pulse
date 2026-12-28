@@ -8,6 +8,7 @@ import '../../../core/ui/meta_row.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../members/cubit/members_cubit.dart';
 import '../cubit/channel_feed_cubit.dart';
+import 'channel_form_sheet.dart';
 import 'channel_reports_screen.dart';
 import 'channel_tile.dart';
 
@@ -39,6 +40,26 @@ class ChannelsView extends StatelessWidget {
   const ChannelsView({super.key, required this.user});
 
   final UserModel user;
+
+  Future<void> _createChannel(BuildContext context) async {
+    final s = context.strings;
+    final members = context.read<MembersCubit>();
+    final cubit = context.read<ChannelFeedCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final draft = await showChannelForm(
+      context: context,
+      members: members.state,
+    );
+    if (draft == null) return;
+    final saved = await cubit.saveChannel(
+      channel: draft,
+      actorId: user.id,
+      actorName: user.name,
+      isLeader: user.isLeader,
+    );
+    if (saved == null) return;
+    messenger.showSnackBar(SnackBar(content: Text(s.channelSaved(draft.name))));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +99,12 @@ class ChannelsView extends StatelessWidget {
             kNavClearance,
           ),
           children: [
-            SectionHeader(title: s.channelsSection),
+            SectionHeader(
+              title: s.channelsSection,
+              trailing: user.isLeader
+                  ? AppButtons.text(s.newChannel, () => _createChannel(context))
+                  : null,
+            ),
             for (final channel in roots) ...[
               ChannelTile(
                 channel: channel,
