@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config_model.dart';
@@ -209,6 +210,24 @@ class _TaskSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The task document, live. A review writes the task's status, so the chip
+    // and the actions follow it without leaving and reopening the screen.
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('tasks')
+          .doc(task.id)
+          .snapshots(),
+      builder: (context, snapshot) {
+        final data = snapshot.data?.data();
+        return _card(
+          context,
+          data == null ? task : TaskModel.fromMap(task.id, data),
+        );
+      },
+    );
+  }
+
+  Widget _card(BuildContext context, TaskModel task) {
     final s = context.strings;
     final members = context.watch<MembersCubit>();
     final assignee = members.nameOf(task.assignedTo);
