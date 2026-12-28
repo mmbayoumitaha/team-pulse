@@ -389,8 +389,8 @@ class StringsEn extends AppStrings {
   String get signIn => 'Sign in';
   @override
   String get firstSignInNote =>
-      'Your first sign-in creates the account. Ask the team leader to add you '
-      'first.';
+      'The team leader creates accounts. If you do not have one yet, ask your '
+      'leader to add you.';
   @override
   String get showPin => 'Show PIN';
   @override
@@ -866,7 +866,7 @@ class StringsAr extends AppStrings {
   String get signIn => 'دخول';
   @override
   String get firstSignInNote =>
-      'أول دخول هيعمل الحساب. اطلب من قائد الفريق يضيفك الأول.';
+      'الحساب بيعمله قائد الفريق. لو معندكش حساب، اطلب منه يضيفك.';
   @override
   String get showPin => 'إظهار الرقم';
   @override
