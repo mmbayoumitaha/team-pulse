@@ -19,6 +19,23 @@ class AppConfigModel {
     this.allowChannelLeadReview = false,
   });
 
+  AppConfigModel copyWith({
+    int? dailyAlertHour,
+    int? timezoneOffsetHours,
+    int? minReportWords,
+    BlockerAudience? blockerAudience,
+    OverdueMode? overdueMode,
+    bool? allowChannelLeadReview,
+  }) => AppConfigModel(
+    dailyAlertHour: dailyAlertHour ?? this.dailyAlertHour,
+    timezoneOffsetHours: timezoneOffsetHours ?? this.timezoneOffsetHours,
+    minReportWords: minReportWords ?? this.minReportWords,
+    blockerAudience: blockerAudience ?? this.blockerAudience,
+    overdueMode: overdueMode ?? this.overdueMode,
+    allowChannelLeadReview:
+        allowChannelLeadReview ?? this.allowChannelLeadReview,
+  );
+
   factory AppConfigModel.fromMap(Map<String, dynamic> map) => AppConfigModel(
     dailyAlertHour: map['dailyAlertHour'] ?? 23,
     timezoneOffsetHours: map['timezoneOffsetHours'] ?? 2,

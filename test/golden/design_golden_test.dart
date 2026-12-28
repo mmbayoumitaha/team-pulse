@@ -22,11 +22,16 @@ import 'package:team_pulse/features/profile/cubit/my_reports_cubit.dart';
 import 'package:team_pulse/features/profile/presentation/profile_screen.dart';
 import 'package:team_pulse/features/reports/cubit/report_cubit.dart';
 import 'package:team_pulse/features/reports/data/models/report_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:team_pulse/core/i18n/locale_cubit.dart';
+import 'package:team_pulse/core/theme/theme_cubit.dart';
 import 'package:team_pulse/features/settings/presentation/settings_screen.dart';
 import 'package:team_pulse/features/settings/cubit/app_config_cubit.dart';
 import 'package:team_pulse/features/tasks/cubit/task_cubit.dart';
 import 'package:team_pulse/features/tasks/data/models/task_model.dart';
 import 'package:team_pulse/features/tasks/presentation/tasks_screen.dart';
+
+SharedPreferences? _prefs;
 
 Future<void> _loadFonts() async {
   final loader = FontLoader('Plex');
@@ -84,6 +89,15 @@ Widget _screen(Widget child, {required String title, String? subtitle}) {
       BlocProvider<AuthCubit>.value(value: AuthCubit()),
       BlocProvider<MembersCubit>.value(value: MembersCubit()..emit(_members)),
       BlocProvider<AppConfigCubit>.value(value: AppConfigCubit()),
+      BlocProvider<ThemeCubit>.value(
+        value: ThemeCubit(
+          _prefs!,
+          const ThemePrefs(paletteId: 'forestSage', mode: ThemeMode.dark),
+        ),
+      ),
+      BlocProvider<LocaleCubit>.value(
+        value: LocaleCubit(_prefs!, const Locale('ar')),
+      ),
     ],
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -424,6 +438,10 @@ void shellGallery() {
 
 void main() {
   setUpAll(_loadFonts);
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    _prefs = await SharedPreferences.getInstance();
+  });
 
   testWidgets('login screen', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));

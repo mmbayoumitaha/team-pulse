@@ -78,7 +78,9 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.pill),
         ),
-        extendedTextStyle: TypeScale.label.copyWith(fontSize: 14),
+        extendedTextStyle: TypeScale.label.copyWith(
+          fontSize: TypeScale.button.fontSize,
+        ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: palette.accent,

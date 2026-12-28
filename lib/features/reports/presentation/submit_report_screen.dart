@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/i18n/strings.dart';
+import '../../../core/theme/tokens.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../settings/cubit/app_config_cubit.dart';
 import '../../tasks/data/models/task_model.dart';
@@ -70,6 +72,8 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
         .where((t) => t.isNotEmpty)
         .toList();
     final voiceUrl = _voiceController.text.trim();
+    final blockers = _blockersController.text.trim();
+    final proof = _proofController.text.trim();
     await cubit.submitReport(
       task: widget.task,
       userId: widget.user.id,
@@ -78,25 +82,20 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
       whatDone: _doneController.text.trim(),
       whatLearned: _learnedController.text.trim(),
       tags: tags,
-      blockersSolutions: _blockersController.text.trim().isEmpty
-          ? null
-          : _blockersController.text.trim(),
-      proofUrl: _proofController.text.trim().isEmpty
-          ? null
-          : _proofController.text.trim(),
+      blockersSolutions: blockers.isEmpty ? null : blockers,
+      proofUrl: proof.isEmpty ? null : proof,
       voiceUrl: voiceUrl.isEmpty ? null : voiceUrl,
       voiceDurationSec: voiceUrl.isEmpty ? null : 0,
     );
     if (!mounted) return;
-    final state = cubit.state;
-    if (state is ReportSuccess) {
+    if (cubit.state is ReportSuccess) {
       Navigator.of(context).pop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final s = context.strings;
     final config = context.watch<AppConfigCubit>().state;
     final cubit = context.read<ReportCubit>();
     final words = cubit.countMeaningfulWords(
@@ -105,78 +104,81 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
     );
     final enough = words >= config.minReportWords;
     return Scaffold(
-      appBar: AppBar(title: Text('Report · ${widget.task.title}')),
+      appBar: AppBar(title: Text(s.reportFor(widget.task.title))),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          padding: const EdgeInsets.fromLTRB(
+            Space.lg,
+            Space.lg,
+            Space.lg,
+            Space.huge * 2,
+          ),
           children: [
             TextFormField(
               controller: _doneController,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'What you did',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: s.whatYouDid,
+                border: const OutlineInputBorder(),
                 alignLabelWithHint: true,
               ),
               validator: (value) =>
-                  (value ?? '').trim().isEmpty ? 'Required.' : null,
+                  (value ?? '').trim().isEmpty ? s.required : null,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Space.lg),
             TextFormField(
               controller: _learnedController,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'What you learned',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: s.whatYouLearned,
+                border: const OutlineInputBorder(),
                 alignLabelWithHint: true,
               ),
               validator: (value) =>
-                  (value ?? '').trim().isEmpty ? 'Required.' : null,
+                  (value ?? '').trim().isEmpty ? s.required : null,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Space.sm),
             Text(
-              '$words of ${config.minReportWords} words',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: enough
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.error,
+              s.wordsOf(words, config.minReportWords),
+              style: TypeScale.bodySmall.copyWith(
+                color: enough ? AppColors.accent : AppColors.rejected,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Space.lg),
             TextFormField(
               controller: _blockersController,
               maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Blockers and solutions (optional)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: s.blockersOptional,
+                border: const OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Space.lg),
             TextFormField(
               controller: _tagsController,
-              decoration: const InputDecoration(
-                labelText: 'Tags, separated by commas (optional)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: s.tagsOptional,
+                border: const OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Space.lg),
             TextFormField(
               controller: _proofController,
-              decoration: const InputDecoration(
-                labelText: 'Proof link (optional)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: s.proofOptional,
+                border: const OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Space.lg),
             TextFormField(
               controller: _voiceController,
-              decoration: const InputDecoration(
-                labelText: 'Voice note link (optional)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: s.voiceOptional,
+                border: const OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: Space.xl),
             BlocBuilder<ReportCubit, ReportState>(
               builder: (context, state) {
                 final busy = state is ReportLoading;
@@ -186,24 +188,24 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
                     FilledButton(
                       onPressed: busy || !enough ? null : _submit,
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(vertical: Space.md),
                         child: busy
                             ? const SizedBox(
-                                height: 20,
-                                width: 20,
+                                height: Sizes.spinner,
+                                width: Sizes.spinner,
                                 child: CircularProgressIndicator(
-                                  strokeWidth: 2,
+                                  strokeWidth: Sizes.stroke,
                                 ),
                               )
-                            : const Text('Submit for review'),
+                            : Text(s.submitForReview),
                       ),
                     ),
                     if (state is ReportError) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: Space.md),
                       Text(
                         state.error,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.error,
+                        style: TypeScale.bodySmall.copyWith(
+                          color: AppColors.rejected,
                         ),
                       ),
                     ],

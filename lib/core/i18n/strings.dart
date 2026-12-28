@@ -134,6 +134,24 @@ abstract class AppStrings {
   String memberAdded(String name);
   String couldNotAdd(String error);
 
+  // Shell and settings
+  String topBarSubtitle(String name, String role);
+  String channelSubtitle(String subTeam, int branches);
+  String get appearance;
+  String get paletteLabel;
+  String get modeLabel;
+  String get systemMode;
+  String get lightMode;
+  String get darkMode;
+  String get languageSection;
+  String get languageLabel;
+  String get deviceLanguage;
+  String get signOutConfirm;
+  String get noMembersYet;
+  String get changeRole;
+  String get add;
+  String get signOutQuestion;
+
   // Roles, statuses, sub-teams
   String role(String value);
   String status(String value);
@@ -384,6 +402,40 @@ class StringsEn extends AppStrings {
   String memberAdded(String name) => '$name added.';
   @override
   String couldNotAdd(String error) => 'Could not add: $error';
+
+  @override
+  String topBarSubtitle(String name, String role) => '$name · $role';
+  @override
+  String channelSubtitle(String subTeam, int branches) =>
+      branches == 0 ? subTeam : '$subTeam · ${branchesCount(branches)}';
+  @override
+  String get appearance => 'APPEARANCE';
+  @override
+  String get paletteLabel => 'Palette';
+  @override
+  String get modeLabel => 'Mode';
+  @override
+  String get systemMode => 'System';
+  @override
+  String get lightMode => 'Light';
+  @override
+  String get darkMode => 'Dark';
+  @override
+  String get languageSection => 'LANGUAGE';
+  @override
+  String get languageLabel => 'App language';
+  @override
+  String get deviceLanguage => 'Device language';
+  @override
+  String get signOutConfirm => 'Sign out';
+  @override
+  String get signOutQuestion => 'Sign out of TeamPulse?';
+  @override
+  String get noMembersYet => 'No members yet.';
+  @override
+  String get changeRole => 'Change role';
+  @override
+  String get add => 'Add';
 
   @override
   String role(String value) => switch (value) {
@@ -652,6 +704,40 @@ class StringsAr extends AppStrings {
   String couldNotAdd(String error) => 'مش قادرين نضيف: $error';
 
   @override
+  String topBarSubtitle(String name, String role) => '$name · $role';
+  @override
+  String channelSubtitle(String subTeam, int branches) =>
+      branches == 0 ? subTeam : '$subTeam · ${branchesCount(branches)}';
+  @override
+  String get appearance => 'المظهر';
+  @override
+  String get paletteLabel => 'الألوان';
+  @override
+  String get modeLabel => 'الوضع';
+  @override
+  String get systemMode => 'حسب الجهاز';
+  @override
+  String get lightMode => 'نهاري';
+  @override
+  String get darkMode => 'ليلي';
+  @override
+  String get languageSection => 'اللغة';
+  @override
+  String get languageLabel => 'لغة التطبيق';
+  @override
+  String get deviceLanguage => 'لغة الجهاز';
+  @override
+  String get signOutConfirm => 'خروج';
+  @override
+  String get signOutQuestion => 'تخرج من TeamPulse؟';
+  @override
+  String get noMembersYet => 'مفيش أعضاء لسه.';
+  @override
+  String get changeRole => 'تغيير الدور';
+  @override
+  String get add => 'إضافة';
+
+  @override
   String role(String value) => switch (value) {
     'leader' => 'قائد',
     'subLead' => 'قائد مساعد',
@@ -674,4 +760,24 @@ class StringsAr extends AppStrings {
     'mechanical' => 'ميكانيكا',
     _ => value,
   };
+}
+
+class AppStringsDelegate extends LocalizationsDelegate<AppStrings> {
+  const AppStringsDelegate();
+
+  @override
+  bool isSupported(Locale locale) =>
+      locale.languageCode == 'en' || locale.languageCode == 'ar';
+
+  @override
+  Future<AppStrings> load(Locale locale) async =>
+      locale.languageCode == 'ar' ? const StringsAr() : const StringsEn();
+
+  @override
+  bool shouldReload(AppStringsDelegate old) => false;
+}
+
+extension AppStringsContext on BuildContext {
+  AppStrings get strings =>
+      Localizations.of<AppStrings>(this, AppStrings) ?? const StringsEn();
 }

@@ -3,9 +3,11 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/i18n/locale_cubit.dart';
+import 'core/i18n/strings.dart';
+import 'core/theme/tokens.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_cubit.dart';
-import 'core/theme/tokens.dart';
 import 'features/auth/cubit/auth_cubit.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/members/cubit/members_cubit.dart';
@@ -22,35 +24,54 @@ Future<void> main() async {
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
 
-  runApp(const TeamPulseApp());
+  final theme = await ThemeCubit.load();
+  final locale = await LocaleCubit.load();
+  runApp(TeamPulseApp(themeCubit: theme, localeCubit: locale));
 }
 
 class TeamPulseApp extends StatelessWidget {
-  const TeamPulseApp({super.key});
+  const TeamPulseApp({
+    super.key,
+    required this.themeCubit,
+    required this.localeCubit,
+  });
+
+  final ThemeCubit themeCubit;
+  final LocaleCubit localeCubit;
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
+        BlocProvider<ThemeCubit>.value(value: themeCubit),
+        BlocProvider<LocaleCubit>.value(value: localeCubit),
         BlocProvider(create: (_) => AuthCubit()..restoreSession()),
         BlocProvider(create: (_) => AppConfigCubit()..watch()),
         BlocProvider(create: (_) => MembersCubit()..watch()),
       ],
-      child: BlocBuilder<ThemeCubit, ThemePrefs>(
-        builder: (context, prefs) {
-          return MaterialApp(
-            title: 'TeamPulse',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.of(prefs.paletteFor(Brightness.light)),
-            darkTheme: AppTheme.of(prefs.paletteFor(Brightness.dark)),
-            themeMode: prefs.mode,
-            builder: (context, child) {
-              AppColors.apply(prefs.paletteFor(Theme.of(context).brightness));
-              return child ?? const SizedBox.shrink();
-            },
-            home: const _AuthGate(),
-          );
-        },
+      child: BlocBuilder<LocaleCubit, Locale?>(
+        builder: (context, locale) => BlocBuilder<ThemeCubit, ThemePrefs>(
+          builder: (context, prefs) {
+            return MaterialApp(
+              title: 'TeamPulse',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.of(prefs.paletteFor(Brightness.light)),
+              darkTheme: AppTheme.of(prefs.paletteFor(Brightness.dark)),
+              themeMode: prefs.mode,
+              locale: locale,
+              supportedLocales: const [Locale('en'), Locale('ar')],
+              localizationsDelegates: const [
+                AppStringsDelegate(),
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              builder: (context, child) {
+                AppColors.apply(prefs.paletteFor(Theme.of(context).brightness));
+                return child ?? const SizedBox.shrink();
+              },
+              home: const _AuthGate(),
+            );
+          },
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../auth/data/models/user_model.dart';
@@ -38,6 +39,7 @@ class ProfileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.strings;
     return BlocBuilder<MyReportsCubit, List<ReportModel>>(
       builder: (context, reports) {
         final approved = reports
@@ -59,8 +61,8 @@ class ProfileView extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        width: 44,
-                        height: 44,
+                        width: Sizes.avatar,
+                        height: Sizes.avatar,
                         decoration: BoxDecoration(
                           color: AppColors.accentSoft,
                           borderRadius: BorderRadius.circular(Radii.md),
@@ -80,9 +82,12 @@ class ProfileView extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(user.name, style: TypeScale.title),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: Space.xxs),
                             Text(
-                              '${user.role.name} · ${user.subTeam.name}',
+                              s.topBarSubtitle(
+                                s.role(user.role.name),
+                                s.subTeam(user.subTeam.name),
+                              ),
                               style: TypeScale.label.copyWith(
                                 color: AppColors.textFaint,
                               ),
@@ -101,7 +106,7 @@ class ProfileView extends StatelessWidget {
                       curve: Motion.curve,
                       builder: (_, value, _) => LinearProgressIndicator(
                         value: value,
-                        minHeight: 6,
+                        minHeight: Sizes.progress,
                         backgroundColor: AppColors.border,
                         valueColor: AlwaysStoppedAnimation(AppColors.accent),
                       ),
@@ -109,21 +114,19 @@ class ProfileView extends StatelessWidget {
                   ),
                   const SizedBox(height: Space.sm),
                   Text(
-                    '$approved of ${reports.length} reports approved',
+                    s.reportsApproved(approved, reports.length),
                     style: TypeScale.label.copyWith(color: AppColors.textFaint),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: Space.xl),
-            const SectionHeader(title: 'HISTORY'),
+            SectionHeader(title: s.history),
             if (reports.isEmpty)
-              const EmptyState(
+              EmptyState(
                 icon: Icons.history,
-                title: 'No reports yet',
-                message:
-                    'Reports you submit show up here with their review '
-                    'status.',
+                title: s.noReportsTitle,
+                message: s.noReportsMessage,
               ),
             for (final report in reports) ...[
               AppCard(
@@ -147,7 +150,7 @@ class ProfileView extends StatelessWidget {
                     ),
                     const SizedBox(height: Space.sm),
                     Text(
-                      'Learned: ${report.whatLearned}',
+                      s.learned(report.whatLearned),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TypeScale.bodySmall.copyWith(
@@ -157,8 +160,10 @@ class ProfileView extends StatelessWidget {
                     if (report.rejectReason != null) ...[
                       const SizedBox(height: Space.sm),
                       Text(
-                        'Rejected: ${report.rejectReason}',
-                        style: TypeScale.label.copyWith(color: AppColors.clay),
+                        s.rejected(report.rejectReason!),
+                        style: TypeScale.label.copyWith(
+                          color: AppColors.rejected,
+                        ),
                       ),
                     ],
                   ],

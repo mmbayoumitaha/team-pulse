@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/strings.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/ui/app_ui.dart';
 import '../auth/cubit/auth_cubit.dart';
@@ -22,23 +23,24 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  static const _titles = ['Channels', 'Tasks', 'Profile', 'Settings'];
-
   @override
   Widget build(BuildContext context) {
     final user = widget.user;
+    final s = context.strings;
+    final titles = [s.channels, s.tasks, s.profile, s.settings];
+    final items = _items(s);
     return Scaffold(
       body: Stack(
         children: [
           Column(
             children: [
               AppTopBar(
-                title: _titles[_index],
-                subtitle: '${user.name} · ${user.role.name}',
+                title: titles[_index],
+                subtitle: s.topBarSubtitle(user.name, s.role(user.role.name)),
                 actions: [
                   IconButton(
-                    tooltip: 'Sign out',
-                    icon: const Icon(Icons.logout, size: 20),
+                    tooltip: s.signOut,
+                    icon: const Icon(Icons.logout, size: Sizes.iconSm),
                     color: AppColors.textFaint,
                     onPressed: () => context.read<AuthCubit>().signOut(),
                   ),
@@ -65,7 +67,7 @@ class _HomeShellState extends State<HomeShell> {
               child: GlassBottomNav(
                 index: _index,
                 onSelected: (index) => setState(() => _index = index),
-                items: _items,
+                items: items,
               ),
             ),
         ],
@@ -75,31 +77,31 @@ class _HomeShellState extends State<HomeShell> {
           : AppBottomNav(
               index: _index,
               onSelected: (index) => setState(() => _index = index),
-              items: _items,
+              items: items,
             ),
     );
   }
 
-  static const List<AppNavItem> _items = [
+  List<AppNavItem> _items(AppStrings s) => [
     AppNavItem(
       icon: Icons.account_tree_outlined,
       activeIcon: Icons.account_tree,
-      label: 'Channels',
+      label: s.channels,
     ),
     AppNavItem(
       icon: Icons.checklist_outlined,
       activeIcon: Icons.checklist,
-      label: 'Tasks',
+      label: s.tasks,
     ),
     AppNavItem(
       icon: Icons.person_outline,
       activeIcon: Icons.person,
-      label: 'Profile',
+      label: s.profile,
     ),
     AppNavItem(
       icon: Icons.tune_outlined,
       activeIcon: Icons.tune,
-      label: 'Settings',
+      label: s.settings,
     ),
   ];
 }

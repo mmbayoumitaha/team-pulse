@@ -1,0 +1,121 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/i18n/strings.dart';
+import '../../../core/policies/policy_engine.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/app_ui.dart';
+import '../../auth/data/models/user_model.dart';
+import '../../reports/cubit/report_cubit.dart';
+import '../../reports/data/models/report_model.dart';
+import '../../settings/cubit/app_config_cubit.dart';
+import 'reject_report_dialog.dart';
+
+class ReportEntryCard extends StatelessWidget {
+  const ReportEntryCard({
+    super.key,
+    required this.report,
+    required this.user,
+    required this.leads,
+  });
+
+  final ReportModel report;
+  final UserModel user;
+  final Map<String, String?> leads;
+
+  Future<void> _review(BuildContext context, {required bool approve}) async {
+    final cubit = context.read<ReportCubit>();
+    final config = context.read<AppConfigCubit>().state;
+    final messenger = ScaffoldMessenger.of(context);
+    var reason = '';
+    if (!approve) {
+      final entered = await showDialog<String>(
+        context: context,
+        builder: (_) => const RejectReportDialog(),
+      );
+      if (entered == null) return;
+      reason = entered;
+    }
+    await cubit.reviewReport(
+      report: report,
+      approve: approve,
+      rejectReason: reason,
+      reviewer: user,
+      config: config,
+      channelLeadsById: leads,
+    );
+    final state = cubit.state;
+    final text = state is ReportSuccess
+        ? state.message
+        : state is ReportError
+        ? state.error
+        : '';
+    if (text.isNotEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(text)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    final canReview =
+        report.status == ReportStatus.pendingReview &&
+        PolicyEngine.canReviewChannelReport(
+          userId: user.id,
+          isLeader: user.isLeader,
+          config: context.watch<AppConfigCubit>().state,
+          channelPath: report.channelPath,
+          channelLeadsById: leads,
+        );
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(report.userName, style: TypeScale.title)),
+              StatusChip(status: report.status.name),
+            ],
+          ),
+          const SizedBox(height: Space.sm),
+          Text(report.whatDone, style: TypeScale.body),
+          if (report.whatLearned.isNotEmpty) ...[
+            const SizedBox(height: Space.sm),
+            Text(
+              s.learned(report.whatLearned),
+              style: TypeScale.bodySmall.copyWith(color: AppColors.textMuted),
+            ),
+          ],
+          if (report.rejectReason != null) ...[
+            const SizedBox(height: Space.sm),
+            Text(
+              s.rejected(report.rejectReason!),
+              style: TypeScale.bodySmall.copyWith(color: AppColors.rejected),
+            ),
+          ],
+          const SizedBox(height: Space.md),
+          Row(
+            children: [
+              Text(
+                s.wordsCount(report.wordCount),
+                style: TypeScale.label.copyWith(color: AppColors.textFaint),
+              ),
+              const Spacer(),
+              if (canReview) ...[
+                AppButtons.tonal(
+                  s.reject,
+                  () => _review(context, approve: false),
+                ),
+                const SizedBox(width: Space.sm),
+                AppButtons.primary(
+                  s.approve,
+                  () => _review(context, approve: true),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

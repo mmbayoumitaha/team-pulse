@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../cubit/auth_cubit.dart';
@@ -27,12 +28,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _submit() {
+    final s = context.strings;
     final name = _nameController.text.trim();
     final pin = _pinController.text.trim();
-    final nameError = name.isEmpty ? 'Enter your name.' : null;
-    final pinError = pin.length < AuthCubit.minPinLength
-        ? 'The PIN must be at least ${AuthCubit.minPinLength} digits.'
-        : null;
+    final nameError = name.isEmpty ? s.nameRequired : null;
+    final pinError = pin.length < AuthCubit.minPinLength ? s.pinTooShort : null;
     setState(() {
       _nameError = nameError;
       _pinError = pinError;
@@ -44,6 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.strings;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -53,15 +54,15 @@ class _LoginScreenState extends State<LoginScreen> {
               vertical: Space.xxl,
             ),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: Sizes.formWidth),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Container(
-                      width: 48,
-                      height: 48,
+                      width: Sizes.badge,
+                      height: Sizes.badge,
                       decoration: BoxDecoration(
                         color: AppColors.accentSoft,
                         borderRadius: BorderRadius.circular(Radii.md),
@@ -72,7 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Icon(
                         Icons.timeline,
                         color: AppColors.accent,
-                        size: 24,
+                        size: Sizes.iconLg,
                       ),
                     ),
                   ),
@@ -80,33 +81,33 @@ class _LoginScreenState extends State<LoginScreen> {
                   const Text('TeamPulse', style: TypeScale.display),
                   const SizedBox(height: Space.sm),
                   Text(
-                    'Daily reports, tasks and channels for the team.',
+                    s.tagline,
                     style: TypeScale.bodySmall.copyWith(
                       color: AppColors.textMuted,
                     ),
                   ),
                   const SizedBox(height: Space.xxl),
                   AppField(
-                    label: 'Name',
+                    label: s.nameLabel,
                     controller: _nameController,
-                    hint: 'Ahmed Ali',
+                    hint: s.nameHint,
                     error: _nameError,
                     textCapitalization: TextCapitalization.words,
                   ),
                   const SizedBox(height: Space.lg),
                   AppField(
-                    label: 'PIN',
+                    label: s.pinLabel,
                     controller: _pinController,
                     obscure: !_showPin,
                     keyboardType: TextInputType.number,
-                    helper: 'At least ${AuthCubit.minPinLength} digits.',
+                    helper: s.pinHelper,
                     error: _pinError,
                     onSubmitted: (_) => _submit(),
                     suffix: IconButton(
-                      tooltip: _showPin ? 'Hide PIN' : 'Show PIN',
+                      tooltip: _showPin ? s.hidePin : s.showPin,
                       icon: Icon(
                         _showPin ? Icons.visibility_off : Icons.visibility,
-                        size: 20,
+                        size: Sizes.iconSm,
                         color: AppColors.textFaint,
                       ),
                       onPressed: () => setState(() => _showPin = !_showPin),
@@ -120,18 +121,18 @@ class _LoginScreenState extends State<LoginScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           SizedBox(
-                            height: 48,
+                            height: Sizes.button,
                             child: busy
                                 ? const Center(
                                     child: SizedBox(
-                                      height: 20,
-                                      width: 20,
+                                      height: Sizes.spinner,
+                                      width: Sizes.spinner,
                                       child: CircularProgressIndicator(
-                                        strokeWidth: 2,
+                                        strokeWidth: Sizes.stroke,
                                       ),
                                     ),
                                   )
-                                : AppButtons.primary('Sign in', _submit),
+                                : AppButtons.primary(s.signIn, _submit),
                           ),
                           if (state is AuthError)
                             Padding(
@@ -139,10 +140,12 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Container(
                                 padding: const EdgeInsets.all(Space.md),
                                 decoration: BoxDecoration(
-                                  color: AppColors.clay.withValues(alpha: 0.12),
+                                  color: AppColors.rejected.withValues(
+                                    alpha: 0.12,
+                                  ),
                                   borderRadius: BorderRadius.circular(Radii.md),
                                   border: Border.all(
-                                    color: AppColors.clay.withValues(
+                                    color: AppColors.rejected.withValues(
                                       alpha: 0.3,
                                     ),
                                   ),
@@ -150,7 +153,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 child: Text(
                                   state.message,
                                   style: TypeScale.bodySmall.copyWith(
-                                    color: AppColors.clay,
+                                    color: AppColors.rejected,
                                   ),
                                 ),
                               ),
@@ -161,8 +164,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: Space.xl),
                   Text(
-                    'Your first sign-in creates the account. Ask the team '
-                    'leader to add you first.',
+                    s.firstSignInNote,
                     style: TypeScale.label.copyWith(color: AppColors.textFaint),
                   ),
                 ],

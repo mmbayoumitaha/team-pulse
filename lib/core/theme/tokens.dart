@@ -8,7 +8,7 @@ import 'palette.dart';
 class AppColors {
   const AppColors._();
 
-  static AppPalette _current = Palettes.warmSandDark;
+  static AppPalette _current = Palettes.forestSageDark;
 
   static AppPalette get palette => _current;
 
@@ -31,11 +31,6 @@ class AppColors {
   static Color get rejected => _current.rejected;
   static Color get pending => _current.pending;
   static Color get inProgress => _current.inProgress;
-
-  // Older names kept so the components read the same either way.
-  static Color get sage => approved;
-  static Color get clay => rejected;
-  static Color get sand => pending;
 
   static Color status(String status) {
     switch (status) {
@@ -65,6 +60,27 @@ class Space {
   static const double xl = 24;
   static const double xxl = 32;
   static const double huge = 48;
+}
+
+/// Fixed sizes that repeat across the screens.
+class Sizes {
+  const Sizes._();
+
+  static const double iconXs = 14;
+  static const double iconSm = 20;
+  static const double iconMd = 22;
+  static const double iconLg = 24;
+  static const double avatar = 44;
+  static const double badge = 48;
+  static const double button = 48;
+  static const double navItem = 56;
+  static const double dot = 6;
+  static const double progress = 6;
+  static const double topBar = 64;
+  static const double skeletonRow = 84;
+  static const double spinner = 20;
+  static const double stroke = 2;
+  static const double formWidth = 420;
 }
 
 class Radii {
@@ -124,6 +140,20 @@ class TypeScale {
     fontSize: 13,
     height: 1.45,
     fontWeight: FontWeight.w400,
+  );
+
+  static const TextStyle button = TextStyle(
+    fontFamily: family,
+    fontSize: 14,
+    height: 1.3,
+    fontWeight: FontWeight.w600,
+  );
+
+  static const TextStyle micro = TextStyle(
+    fontFamily: family,
+    fontSize: 11.5,
+    height: 1.3,
+    fontWeight: FontWeight.w500,
   );
 
   static const TextStyle label = TextStyle(
