@@ -7,6 +7,7 @@ import 'core/i18n/locale_cubit.dart';
 import 'core/services/push_service.dart';
 import 'core/i18n/strings.dart';
 import 'core/theme/app_theme.dart';
+import 'core/ui/in_app_alert.dart';
 import 'core/theme/theme_cubit.dart';
 import 'features/auth/cubit/auth_cubit.dart';
 import 'features/auth/presentation/login_screen.dart';
@@ -84,7 +85,12 @@ class _AuthGate extends StatelessWidget {
     return BlocBuilder<AuthCubit, AuthState>(
       builder: (context, state) {
         if (state is AuthAuthenticated) {
-          return HomeShell(user: state.user);
+          // The popup host sits above the shell, so an alert raised while the
+          // app is open appears over whatever screen the member is on.
+          return InAppAlertHost(
+            prefs: state.user.notificationPrefs,
+            child: HomeShell(user: state.user),
+          );
         }
         // The splash holds while the session is being restored and gives way
         // the moment there is an answer: no timer, no fixed delay.

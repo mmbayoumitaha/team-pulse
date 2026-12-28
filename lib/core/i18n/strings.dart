@@ -235,6 +235,8 @@ abstract class AppStrings {
   String get eventReportSubmitted;
   String get eventReportRejected;
   String get push;
+  String get popup;
+  String get sound;
   String get notificationsSaved;
   String memberAdded(String name);
   String couldNotAdd(String error);
@@ -662,6 +664,10 @@ class StringsEn extends AppStrings {
   String get eventReportRejected => 'Report rejected';
   @override
   String get push => 'Push';
+  @override
+  String get popup => 'Popup';
+  @override
+  String get sound => 'Sound';
   @override
   String get notificationsSaved => 'Notification settings saved.';
   @override
@@ -1236,6 +1242,10 @@ class StringsAr extends AppStrings {
   String get eventReportRejected => 'تقرير اترفض';
   @override
   String get push => 'إشعار';
+  @override
+  String get popup => 'منبثقة';
+  @override
+  String get sound => 'صوت';
   @override
   String get notificationsSaved => 'إعدادات الإشعارات اتحفظت.';
   @override

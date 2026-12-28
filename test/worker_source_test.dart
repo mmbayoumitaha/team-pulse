@@ -74,4 +74,12 @@ void main() {
         .length;
     expect(definitions, 2, reason: 'one English, one Arabic');
   });
+
+  test('a muted event goes down the silent channel', () {
+    expect(source, contains('ANDROID_SILENT_CHANNEL'));
+    expect(source, contains('function wantsSound('));
+    // The sound follows the same pref key as the push decision.
+    expect(source, contains('wantsSound(person.prefs, message.pref)'));
+    expect(source, contains('wantsSound(assignee.notificationPrefs'));
+  });
 }

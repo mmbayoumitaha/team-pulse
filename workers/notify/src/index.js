@@ -26,6 +26,9 @@ import { emailForName } from './name_to_email.js';
 
 const ALLOWED_KINDS = new Set(['report', 'blocker', 'review']);
 const ANDROID_CHANNEL = 'teampulse_default';
+// The app creates both channels; Android 8+ takes the sound from the channel,
+// so muting one event means sending it down the silent channel.
+const ANDROID_SILENT_CHANNEL = 'teampulse_silent';
 
 export default {
   async fetch(request, env) {
@@ -277,6 +280,9 @@ async function handleNotify({ env, caller, body }) {
         message.title,
         message.body,
         { kind, targetId },
+        // Same pref key the push decision used, so one event's sound can be
+        // muted without touching the rest.
+        wantsSound(person.prefs, message.pref),
       );
       if (ok) sent += 1;
     }
@@ -382,6 +388,13 @@ async function leadersAndChannelLeads(env, token, channelPath = []) {
   return out;
 }
 
+/** Whether this member kept the sound on for this event kind. */
+function wantsSound(prefs, prefName) {
+  const pref = (prefs || {})[prefName];
+  if (pref && typeof pref === 'object' && pref.sound === false) return false;
+  return true;
+}
+
 function wantsPush(person, prefName) {
   const prefs = person.prefs || {};
   const pref = prefs[prefName];
@@ -426,6 +439,7 @@ async function dailyRun(env) {
         'Due today',
         dueToday.length === 1 ? dueToday[0].title : `${dueToday.length} tasks due today: ${names}`,
         { kind: 'daily' },
+        wantsSound(member.notificationPrefs, 'overdue'),
       );
     }
   }
@@ -468,6 +482,7 @@ async function dailyRun(env) {
           'Overdue',
           `${task.title} is past its due date`,
           { kind: 'overdue' },
+          wantsSound(assignee.notificationPrefs, 'overdue'),
         );
       }
       if (settings.overdueMode === 'broadcastNames') {
@@ -484,6 +499,7 @@ async function dailyRun(env) {
             'Overdue',
             `${task.title} (${assignee ? assignee.name : task.assignedTo}) is overdue`,
             { kind: 'overdue' },
+            wantsSound(leader.notificationPrefs, 'overdue'),
           );
         }
       }
@@ -741,7 +757,7 @@ function encodeValue(value) {
 
 /* ----------------------------------------------------------------------- FCM */
 
-async function sendPush(env, token, deviceToken, title, body, data) {
+async function sendPush(env, token, deviceToken, title, body, data, sound = true) {
   if (!deviceToken) return false;
   const response = await fetch(
     `https://fcm.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/messages:send`,
@@ -758,7 +774,9 @@ async function sendPush(env, token, deviceToken, title, body, data) {
           data,
           android: {
             priority: 'high',
-            notification: { channel_id: ANDROID_CHANNEL },
+            notification: {
+              channel_id: sound ? ANDROID_CHANNEL : ANDROID_SILENT_CHANNEL,
+            },
           },
         },
       }),

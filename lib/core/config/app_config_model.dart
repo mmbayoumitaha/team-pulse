@@ -68,16 +68,68 @@ class AppConfigModel {
 /// notification channel, so a separate popup or sound setting would have to be
 /// a second channel to mean anything, and it is not built.
 class NotificationChannelPref {
+  /// The device notification itself.
   final bool push;
 
-  const NotificationChannelPref({this.push = true});
+  /// An in-app popup while the app is open.
+  final bool popup;
+
+  /// A sound with the alert.
+  final bool sound;
+
+  const NotificationChannelPref({
+    this.push = true,
+    this.popup = true,
+    this.sound = true,
+  });
 
   factory NotificationChannelPref.fromMap(Map<String, dynamic>? map) {
     final data = map ?? const {};
-    return NotificationChannelPref(push: data['push'] ?? true);
+    return NotificationChannelPref(
+      push: data['push'] ?? true,
+      // Older documents only carry `push`; the other two default on, so a
+      // member who never opened the settings hears everything as before.
+      popup: data['popup'] ?? true,
+      sound: data['sound'] ?? true,
+    );
   }
 
-  Map<String, dynamic> toMap() => {'push': push};
+  Map<String, dynamic> toMap() => {
+    'push': push,
+    'popup': popup,
+    'sound': sound,
+  };
+
+  NotificationChannelPref copyWith({bool? push, bool? popup, bool? sound}) =>
+      NotificationChannelPref(
+        push: push ?? this.push,
+        popup: popup ?? this.popup,
+        sound: sound ?? this.sound,
+      );
+
+  /// Whether an alert of this kind shows a popup in the app.
+  static bool popupFor(UserNotificationPrefs prefs, String kind) =>
+      _for(prefs, kind).popup;
+
+  /// Whether an alert of this kind plays a sound.
+  static bool soundFor(UserNotificationPrefs prefs, String kind) =>
+      _for(prefs, kind).sound;
+
+  /// Whether an alert of this kind becomes a device notification.
+  static bool pushFor(UserNotificationPrefs prefs, String kind) =>
+      _for(prefs, kind).push;
+
+  /// The event kinds the Worker sends, mapped to the member's settings.
+  static NotificationChannelPref _for(
+    UserNotificationPrefs prefs,
+    String kind,
+  ) => switch (kind) {
+    'blocker' => prefs.blocker,
+    'overdue' || 'daily' => prefs.overdue,
+    'report' => prefs.reportSubmitted,
+    'review' || 'rejected' => prefs.reportRejected,
+    _ => const NotificationChannelPref(),
+  };
 }
 
 class UserNotificationPrefs {

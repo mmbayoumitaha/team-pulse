@@ -31,12 +31,20 @@ class PushService {
   const PushService._();
 
   static const channelId = 'teampulse_default';
+
+  /// Android 8+ takes the sound from the channel, so a member who mutes one
+  /// event's sound gets that event on a silent channel instead.
+  static const silentChannelId = 'teampulse_silent';
   static const _channelName = 'TeamPulse';
   static const _channelDescription =
       'Blockers, overdue tasks and report updates.';
 
   static final _local = FlutterLocalNotificationsPlugin();
   static final _taps = StreamController<PushTap>.broadcast();
+  static final _incoming = StreamController<RemoteMessage>.broadcast();
+
+  /// Messages that arrive while the app is open, for the in-app popup.
+  static Stream<RemoteMessage> get incoming => _incoming.stream;
 
   /// Taps on a notification, including the one that started the app.
   static Stream<PushTap> get taps => _taps.stream;
@@ -78,6 +86,9 @@ class PushService {
   }
 
   static Future<void> _showForeground(RemoteMessage message) async {
+    // Whoever is listening decides whether this becomes a popup and whether it
+    // makes a sound; the notification below is the fallback.
+    if (!_incoming.isClosed) _incoming.add(message);
     try {
       final notification = message.notification;
       if (notification == null) return;
