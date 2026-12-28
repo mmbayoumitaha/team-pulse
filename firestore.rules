@@ -2,10 +2,11 @@ rules_version = '2';
 
 // TeamPulse access rules.
 //
-// Every rule here assumes a signed-in Firebase user whose uid has a document
-// in users/{uid}: that document is the member's role. The app does not sign in
-// with Firebase Auth yet (login is name + PIN against users/{userId}), so until
-// it does, request.auth is null and every rule below denies access.
+// Every rule here assumes the Firebase Auth user the app signs in as. The app
+// hides email/password behind the name + PIN screen and derives the email from
+// the member's name, so the account email is also the id of the member's
+// document in users/. Membership is that document: no document, no access, and
+// only a leader can create one or change a role.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -13,8 +14,12 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function email() {
+      return request.auth.token.email;
+    }
+
     function profilePath() {
-      return /databases/$(database)/documents/users/$(request.auth.uid);
+      return /databases/$(database)/documents/users/$(email());
     }
 
     function isMember() {
@@ -46,7 +51,7 @@ service cloud.firestore {
       allow read: if isMember();
       allow create, delete: if isLeader();
       allow update: if isLeader()
-        || (userId == request.auth.uid && changedFields().hasOnly(['fcmToken', 'streakDays']));
+        || (userId == email() && changedFields().hasOnly(['fcmToken', 'streakDays', 'notificationPrefs']));
     }
 
     // Channels (sub-tracks). Sub-leads create sub-channels; only a leader
@@ -65,7 +70,7 @@ service cloud.firestore {
       allow read: if isMember();
       allow create: if isManager() || request.resource.data.type == 'side';
       allow update: if isManager()
-        || (resource.data.assignedTo == request.auth.uid
+        || (resource.data.assignedTo == email()
           && changedFields().hasOnly(['status', 'hasBlocker', 'blockerNote'])
           && request.resource.data.status in ['inProgress', 'pendingReview']);
       allow delete: if isLeader();
@@ -78,7 +83,7 @@ service cloud.firestore {
     match /reports/{reportId} {
       allow read: if isMember();
       allow create: if isMember()
-        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.userId == email()
         && request.resource.data.status == 'pendingReview';
       allow update: if isManager() && changedFields().hasOnly(['status', 'rejectReason']);
       allow delete: if isLeader();
@@ -96,7 +101,7 @@ service cloud.firestore {
     // Audit log: append-only, and the entry must name its author.
     match /audit_logs/{logId} {
       allow read: if isLeader();
-      allow create: if isMember() && request.resource.data.actorId == request.auth.uid;
+      allow create: if isMember() && request.resource.data.actorId == email();
       allow update, delete: if false;
     }
 
