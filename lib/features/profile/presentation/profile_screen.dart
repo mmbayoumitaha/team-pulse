@@ -9,6 +9,7 @@ import '../../../core/ui/labeled_text.dart';
 import '../../alerts/cubit/alerts_cubit.dart';
 import '../../alerts/data/models/alert_model.dart';
 import '../../auth/data/models/user_model.dart';
+import '../../auth/presentation/change_pin_screen.dart';
 import '../../reports/data/models/report_model.dart';
 import '../cubit/my_reports_cubit.dart';
 
@@ -127,6 +128,33 @@ class ProfileView extends StatelessWidget {
                         color: context.colors.textFaint,
                       ),
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: Space.lg),
+              AppCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.lg,
+                  vertical: Space.md,
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ChangePinScreen(user: user, popOnSuccess: true),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.lock_outline,
+                      size: Sizes.iconSm,
+                      color: context.colors.textMuted,
+                    ),
+                    const SizedBox(width: Space.md),
+                    Expanded(
+                      child: Text(s.changePinAction, style: TypeScale.body),
+                    ),
+                    DirectionalChevron(),
                   ],
                 ),
               ),

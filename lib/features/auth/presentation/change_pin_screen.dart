@@ -15,10 +15,19 @@ import '../data/models/user_model.dart';
 /// so the app asks for a new one before anything else. The Worker changes the
 /// password; the app never talks to Auth for this.
 class ChangePinScreen extends StatefulWidget {
-  const ChangePinScreen({super.key, required this.user, this.api});
+  const ChangePinScreen({
+    super.key,
+    required this.user,
+    this.api,
+    this.popOnSuccess = false,
+  });
 
   final UserModel user;
   final WorkerApi? api;
+
+  /// Opened from the profile rather than forced at sign-in: once the PIN is
+  /// saved, the screen has done its job and steps aside.
+  final bool popOnSuccess;
 
   @override
   State<ChangePinScreen> createState() => _ChangePinScreenState();
@@ -61,6 +70,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
       setState(() => _busy = false);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(s.pinUpdated)));
+      if (widget.popOnSuccess) Navigator.of(context).maybePop();
       return;
     }
     setState(() {

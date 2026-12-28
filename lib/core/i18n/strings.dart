@@ -13,6 +13,7 @@ abstract class AppStrings {
 
   // Accounts
   String get changePinTitle;
+  String get changePinAction;
   String get changePinMessage;
   String get newPinLabel;
   String get confirmPinLabel;
@@ -285,6 +286,8 @@ class StringsEn extends AppStrings {
   // Accounts
   @override
   String get changePinTitle => 'Choose your PIN';
+  @override
+  String get changePinAction => 'Change PIN';
   @override
   String get changePinMessage =>
       'The PIN you signed in with was set by your leader. Pick one only you know.';
@@ -851,6 +854,8 @@ class StringsAr extends AppStrings {
   // Accounts
   @override
   String get changePinTitle => 'اختار رقمك السري';
+  @override
+  String get changePinAction => 'تغيير الرقم السري';
   @override
   String get changePinMessage =>
       'الرقم اللي دخلت بيه القائد هو اللي حدده. اختار رقم يعرفه انت بس.';
