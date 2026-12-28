@@ -101,14 +101,27 @@ class _HomeShellState extends State<HomeShell> {
                 ],
               ),
               Expanded(
-                child: IndexedStack(
-                  index: _index,
-                  children: [
-                    ChannelsScreen(user: user),
-                    TasksScreen(user: user),
-                    ProfileScreen(user: user),
-                    SettingsScreen(user: user),
-                  ],
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final width = box.maxWidth > Sizes.contentWidth
+                        ? Sizes.contentWidth
+                        : box.maxWidth;
+                    return Center(
+                      child: SizedBox(
+                        width: width,
+                        height: box.maxHeight,
+                        child: IndexedStack(
+                          index: _index,
+                          children: [
+                            ChannelsScreen(user: user),
+                            TasksScreen(user: user),
+                            ProfileScreen(user: user),
+                            SettingsScreen(user: user),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],

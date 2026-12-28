@@ -42,6 +42,11 @@ class Sizes {
   static const double spinner = 20;
   static const double stroke = 2;
   static const double formWidth = 420;
+
+  /// The widest the content is allowed to get. Past this the app stops
+  /// stretching and centres, so a laptop does not show a phone layout pulled
+  /// apart; the top bar and the nav stay full width so it still reads as an app.
+  static const double contentWidth = 720;
 }
 
 class Radii {
