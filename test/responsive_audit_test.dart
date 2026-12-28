@@ -8,6 +8,7 @@ import 'package:team_pulse/features/auth/data/models/user_model.dart';
 import 'package:team_pulse/features/channels/cubit/channel_feed_cubit.dart';
 import 'package:team_pulse/features/channels/data/models/channel_model.dart';
 import 'package:team_pulse/features/channels/presentation/channels_screen.dart';
+import 'package:team_pulse/features/members/cubit/members_cubit.dart';
 import 'package:team_pulse/features/tasks/cubit/task_cubit.dart';
 import 'package:team_pulse/features/tasks/data/models/task_model.dart';
 import 'package:team_pulse/features/tasks/presentation/tasks_screen.dart';
@@ -74,10 +75,19 @@ void main() {
           await size(tester);
           final tasks = TaskCubit()..emit(TaskLoaded([_task]));
           addTearDown(tasks.close);
+          final members = MembersCubit()..emit([_leader]);
+          addTearDown(members.close);
+          final feed = ChannelFeedCubit()
+            ..emit(ChannelFeedLoaded(channels: [_channel], entries: const []));
+          addTearDown(feed.close);
           await tester.pumpWidget(
             _app(
-              BlocProvider<TaskCubit>.value(
-                value: tasks,
+              MultiBlocProvider(
+                providers: [
+                  BlocProvider<TaskCubit>.value(value: tasks),
+                  BlocProvider<MembersCubit>.value(value: members),
+                  BlocProvider<ChannelFeedCubit>.value(value: feed),
+                ],
                 child: const TasksView(user: _leader),
               ),
               brightness,
@@ -95,10 +105,15 @@ void main() {
           final channels = ChannelFeedCubit()
             ..emit(ChannelFeedLoaded(channels: [_channel], entries: const []));
           addTearDown(channels.close);
+          final members = MembersCubit()..emit([_leader]);
+          addTearDown(members.close);
           await tester.pumpWidget(
             _app(
-              BlocProvider<ChannelFeedCubit>.value(
-                value: channels,
+              MultiBlocProvider(
+                providers: [
+                  BlocProvider<ChannelFeedCubit>.value(value: channels),
+                  BlocProvider<MembersCubit>.value(value: members),
+                ],
                 child: const ChannelsView(user: _leader),
               ),
               brightness,

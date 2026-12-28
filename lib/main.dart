@@ -7,30 +7,74 @@ import 'core/i18n/locale_cubit.dart';
 import 'core/services/push_service.dart';
 import 'core/i18n/strings.dart';
 import 'core/theme/app_theme.dart';
-import 'core/ui/in_app_alert.dart';
 import 'core/theme/theme_cubit.dart';
 import 'features/auth/cubit/auth_cubit.dart';
-import 'features/auth/presentation/login_screen.dart';
+import 'features/auth/presentation/auth_gate.dart';
 import 'features/members/cubit/members_cubit.dart';
 import 'features/settings/cubit/app_config_cubit.dart';
-import 'features/shell/home_shell.dart';
 import 'features/splash/presentation/splash_screen.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // The first frame is the brand field, not a blank window: the app is started
+  // before Firebase resolves and the splash holds until it has.
+  runApp(const _Bootstrap());
+}
 
-  FirebaseFirestore.instance.settings = const Settings(
-    persistenceEnabled: true,
-    cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
-  );
+/// Starts the app and does the slow work behind the splash.
+///
+/// Everything that has to be ready before a screen can be trusted - Firebase,
+/// the saved theme and language - happens here, with the splash on screen. The
+/// shell or the login screen is built only once, and never gives way back to
+/// the splash.
+class _Bootstrap extends StatefulWidget {
+  const _Bootstrap();
 
-  await PushService.init();
+  @override
+  State<_Bootstrap> createState() => _BootstrapState();
+}
 
-  final theme = await ThemeCubit.load();
-  final locale = await LocaleCubit.load();
-  runApp(TeamPulseApp(themeCubit: theme, localeCubit: locale));
+class _BootstrapState extends State<_Bootstrap> {
+  ThemeCubit? _theme;
+  LocaleCubit? _locale;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    FirebaseFirestore.instance.settings = const Settings(
+      persistenceEnabled: true,
+      cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+    );
+    await PushService.init();
+    final theme = await ThemeCubit.load();
+    final locale = await LocaleCubit.load();
+    if (!mounted) return;
+    setState(() {
+      _theme = theme;
+      _locale = locale;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = _theme;
+    final locale = _locale;
+    if (theme == null || locale == null) {
+      return const MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: SplashScreen(),
+      );
+    }
+    return TeamPulseApp(themeCubit: theme, localeCubit: locale);
+  }
 }
 
 class TeamPulseApp extends StatelessWidget {
@@ -68,37 +112,11 @@ class TeamPulseApp extends StatelessWidget {
                 AppStringsDelegate(),
                 ...GlobalMaterialLocalizations.delegates,
               ],
-              home: const _AuthGate(),
+              home: const AuthGate(),
             );
           },
         ),
       ),
-    );
-  }
-}
-
-class _AuthGate extends StatelessWidget {
-  const _AuthGate();
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<AuthCubit, AuthState>(
-      builder: (context, state) {
-        if (state is AuthAuthenticated) {
-          // The popup host sits above the shell, so an alert raised while the
-          // app is open appears over whatever screen the member is on.
-          return InAppAlertHost(
-            prefs: state.user.notificationPrefs,
-            child: HomeShell(user: state.user),
-          );
-        }
-        // The splash holds while the session is being restored and gives way
-        // the moment there is an answer: no timer, no fixed delay.
-        if (state is AuthInitial || state is AuthLoading) {
-          return const SplashScreen();
-        }
-        return const LoginScreen();
-      },
     );
   }
 }

@@ -14,7 +14,13 @@ class AuthInitial extends AuthState {}
 /// No session on this device: the login screen belongs here.
 class AuthSignedOut extends AuthState {}
 
+/// A sign-in is in flight. The login screen owns this state and keeps its own
+/// progress on screen; it is not the cold-start splash.
 class AuthLoading extends AuthState {}
+
+/// The app is deciding whether a saved session exists, before anything else
+/// is known. Only this state, and the very first frame, show the splash.
+class AuthRestoring extends AuthState {}
 
 class AuthAuthenticated extends AuthState {
   final UserModel user;
@@ -47,6 +53,7 @@ class AuthCubit extends Cubit<AuthState> {
   /// A signed-in Firebase user survives a restart; load their membership so
   /// the app does not ask for the PIN again.
   Future<void> restoreSession() async {
+    emit(AuthRestoring());
     final current = _auth.currentUser;
     final email = current?.email;
     if (email == null) {
