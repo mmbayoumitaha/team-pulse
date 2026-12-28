@@ -34,9 +34,19 @@ class DefaultFirebaseOptions {
     storageBucket: 'teampulse-bde39.firebasestorage.app',
   );
 
-  /// The Windows target runs on the web app's config: the console has no
-  /// Windows app type, and FlutterFire points a Windows target at a web app.
-  static const FirebaseOptions windows = web;
+  // Hand-maintained: the Firebase console has no Windows app type, so this is
+  // the project's web app config copied by hand, which is what `flutterfire
+  // configure` would write for a Windows target. A later `flutterfire
+  // configure` run may overwrite this block - if it does, check that the appId
+  // is still the web app's and put the comment back.
+  static const FirebaseOptions windows = FirebaseOptions(
+    apiKey: 'AIzaSyCl4NNDZ11DNc6Z3cQj9VWSEgH_trsIikQ',
+    appId: '1:149696955641:web:ed4f17289d45eb39bb0e28',
+    messagingSenderId: '149696955641',
+    projectId: 'teampulse-bde39',
+    authDomain: 'teampulse-bde39.firebaseapp.com',
+    storageBucket: 'teampulse-bde39.firebasestorage.app',
+  );
 
   static const FirebaseOptions web = FirebaseOptions(
     apiKey: 'AIzaSyCl4NNDZ11DNc6Z3cQj9VWSEgH_trsIikQ',
