@@ -2,7 +2,8 @@
 <resources>
     <!-- Forest Sage accent, used to tint the small notification icon. -->
     <color name="notification_color">#3C5A3F</color>
-    <!-- The logo's own field colour, sampled from the artwork. -->
-    <color name="ic_launcher_background">#4C1C94</color>
-    <color name="splash_background">#4C1C94</color>
+    <!-- Forest Sage accent: the logo's mark on the colour the app already
+         uses, so the launcher icon, the splash and the app match. -->
+    <color name="ic_launcher_background">#4F7A5C</color>
+    <color name="splash_background">#4F7A5C</color>
 </resources>

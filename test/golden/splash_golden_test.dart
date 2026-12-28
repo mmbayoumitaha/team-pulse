@@ -51,4 +51,8 @@ void main() {
   testWidgets('splash on the app accent', (tester) async {
     await shot(tester, SplashBrand.sageField, 'splash_sage');
   });
+
+  test('the shipped splash is the sage option', () {
+    expect(kSplashBrand, SplashBrand.sageField);
+  });
 }

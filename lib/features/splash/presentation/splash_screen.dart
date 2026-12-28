@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 /// One line switches it.
 enum SplashBrand { purpleField, sageField }
 
-const SplashBrand kSplashBrand = SplashBrand.purpleField;
+const SplashBrand kSplashBrand = SplashBrand.sageField;
 
 class SplashBrandStyle {
   const SplashBrandStyle({
