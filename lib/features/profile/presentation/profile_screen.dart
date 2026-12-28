@@ -12,6 +12,8 @@ import '../../auth/data/models/user_model.dart';
 import '../../auth/presentation/change_pin_screen.dart';
 import '../../reports/data/models/report_model.dart';
 import '../cubit/my_reports_cubit.dart';
+import '../../reports/export/report_export.dart';
+import '../../reports/export/save_file.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, required this.user, this.cubit});
@@ -34,6 +36,38 @@ class ProfileScreen extends StatelessWidget {
       create: (_) => MyReportsCubit()..watch(user.id),
       child: ProfileView(user: user),
     );
+  }
+}
+
+/// Writes the member's own reports out as CSV or Markdown and says where the
+/// file went, in the words the platform needs: a path on a desktop, the file
+/// name in the downloads on the web.
+Future<void> _export(BuildContext context, ExportFormat format) async {
+  final s = context.strings;
+  final messenger = ScaffoldMessenger.of(context);
+  final reports = context.read<MyReportsCubit>().state;
+  if (reports.isEmpty) {
+    messenger.showSnackBar(SnackBar(content: Text(s.exportEmpty)));
+    return;
+  }
+  final now = DateTime.now();
+  final stamp =
+      '${now.year.toString().padLeft(4, '0')}-'
+      '${now.month.toString().padLeft(2, '0')}-'
+      '${now.day.toString().padLeft(2, '0')}';
+  final extension = format == ExportFormat.csv ? 'csv' : 'md';
+  try {
+    final where = await saveExport(
+      fileName: 'teampulse-reports-$stamp.$extension',
+      contents: ReportExport.build(
+        reports,
+        format: format,
+        title: 'TeamPulse reports',
+      ),
+    );
+    messenger.showSnackBar(SnackBar(content: Text(s.exportSaved(where))));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(s.workerFailed)));
   }
 }
 
@@ -155,6 +189,30 @@ class ProfileView extends StatelessWidget {
                       child: Text(s.changePinAction, style: TypeScale.body),
                     ),
                     DirectionalChevron(),
+                  ],
+                ),
+              ),
+              const SizedBox(height: Space.lg),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SectionHeader(title: s.exportTitle),
+                    Row(
+                      children: [
+                        AppButtons.tonal(
+                          context,
+                          s.exportCsv,
+                          () => _export(context, ExportFormat.csv),
+                        ),
+                        const SizedBox(width: Space.sm),
+                        AppButtons.tonal(
+                          context,
+                          s.exportMarkdown,
+                          () => _export(context, ExportFormat.markdown),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),

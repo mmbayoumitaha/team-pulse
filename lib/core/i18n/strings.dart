@@ -236,6 +236,11 @@ abstract class AppStrings {
   String get eventReportRejected;
   String get push;
   String get popup;
+  String get exportTitle;
+  String get exportCsv;
+  String get exportMarkdown;
+  String get exportEmpty;
+  String exportSaved(String where);
   String get sound;
   String get notificationsSaved;
   String memberAdded(String name);
@@ -666,6 +671,16 @@ class StringsEn extends AppStrings {
   String get push => 'Push';
   @override
   String get popup => 'Popup';
+  @override
+  String get exportTitle => 'Export';
+  @override
+  String get exportCsv => 'CSV';
+  @override
+  String get exportMarkdown => 'Markdown';
+  @override
+  String get exportEmpty => 'Nothing to export yet.';
+  @override
+  String exportSaved(String where) => 'Saved to $where';
   @override
   String get sound => 'Sound';
   @override
@@ -1244,6 +1259,16 @@ class StringsAr extends AppStrings {
   String get push => 'إشعار';
   @override
   String get popup => 'منبثقة';
+  @override
+  String get exportTitle => 'تصدير';
+  @override
+  String get exportCsv => 'CSV';
+  @override
+  String get exportMarkdown => 'Markdown';
+  @override
+  String get exportEmpty => 'مفيش حاجة تتصدّر لسه.';
+  @override
+  String exportSaved(String where) => 'اتحفظ في $where';
   @override
   String get sound => 'صوت';
   @override
