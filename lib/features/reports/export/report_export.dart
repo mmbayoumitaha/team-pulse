@@ -130,6 +130,18 @@ class ReportExport {
     return buffer.toString();
   }
 
+  /// A file-name-safe slug from human labels: lower case, words joined by a
+  /// dash, nothing that a file system argues with.
+  static String fileSlug(List<String> parts) => parts
+      .map(
+        (part) => part
+            .toLowerCase()
+            .replaceAll(RegExp('[^a-z0-9]+'), '-')
+            .replaceAll(RegExp(r'^-+|-+$'), ''),
+      )
+      .where((part) => part.isNotEmpty)
+      .join('-');
+
   static String _summary(List<ReportModel> reports) {
     final counts = <String, int>{};
     for (final report in reports) {

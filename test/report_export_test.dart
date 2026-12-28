@@ -103,6 +103,24 @@ void main() {
     expect(md, isNot(contains('1 reports')));
   });
 
+  group('file name slug', () {
+    test('reads like the channel, not like an id', () {
+      expect(
+        ReportExport.fileSlug(['Operations', 'Maintenance']),
+        'operations-maintenance',
+      );
+    });
+
+    test('drops punctuation and keeps it a legal file name', () {
+      expect(ReportExport.fileSlug(['QA Two']), 'qa-two');
+      expect(ReportExport.fileSlug(['Site / Civil']), 'site-civil');
+    });
+
+    test('never starts or ends with a dash', () {
+      expect(ReportExport.fileSlug(['-Ops-']), 'ops');
+    });
+  });
+
   test('build picks the format asked for', () {
     final reports = [_report()];
     expect(

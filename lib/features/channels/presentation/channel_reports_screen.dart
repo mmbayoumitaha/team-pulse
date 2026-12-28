@@ -12,6 +12,9 @@ import '../cubit/channel_feed_cubit.dart';
 import '../data/models/channel_model.dart';
 import 'channel_form_sheet.dart';
 import 'report_entry_list.dart';
+import '../../reports/data/models/report_model.dart';
+import '../../reports/export/report_export.dart';
+import '../../reports/export/save_file.dart';
 
 class ChannelReportsScreen extends StatelessWidget {
   const ChannelReportsScreen({
@@ -165,6 +168,71 @@ class ChannelReportsScreen extends StatelessWidget {
     );
   }
 
+  /// Exports everything the member can see in this channel and the channels
+  /// under it - the feed query is already scoped to the whole subtree - as CSV
+  /// or Markdown. The file name carries the channel path and the date so two
+  /// exports never look alike.
+  Future<void> _export(BuildContext context, ChannelFeedLoaded loaded) async {
+    final s = context.strings;
+    final messenger = ScaffoldMessenger.of(context);
+    final format = await showAppSheet<ExportFormat>(
+      context: context,
+      builder: (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.exportTitle, style: TypeScale.title),
+          const SizedBox(height: Space.md),
+          AppButtons.text(
+            context,
+            s.exportCsv,
+            () => Navigator.of(context).pop(ExportFormat.csv),
+          ),
+          AppButtons.text(
+            context,
+            s.exportMarkdown,
+            () => Navigator.of(context).pop(ExportFormat.markdown),
+          ),
+        ],
+      ),
+    );
+    if (format == null) return;
+    final reports = loaded.entries
+        .map((e) => ReportModel.fromMap((e['id'] ?? '') as String, e))
+        .toList();
+    if (reports.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(s.exportEmpty)));
+      return;
+    }
+    final now = DateTime.now();
+    final stamp =
+        '${now.year.toString().padLeft(4, '0')}-'
+        '${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+    // The path holds ids; the file name should read like the channel does, so
+    // each id is looked up for its name and only falls back to the id.
+    final names = <String>[];
+    for (final id in channel.path) {
+      final match = loaded.channels.where((c) => c.id == id);
+      names.add(match.isEmpty ? id : match.first.name);
+    }
+    final slug = ReportExport.fileSlug(names);
+    final extension = format == ExportFormat.csv ? 'csv' : 'md';
+    try {
+      final where = await saveExport(
+        fileName: 'teampulse-$slug-reports-$stamp.$extension',
+        contents: ReportExport.build(
+          reports,
+          format: format,
+          title: '${channel.name} reports',
+        ),
+      );
+      messenger.showSnackBar(SnackBar(content: Text(s.exportSaved(where))));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(s.workerFailed)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
@@ -206,6 +274,16 @@ class ChannelReportsScreen extends StatelessWidget {
                             )
                           : const SizedBox.shrink(),
                     ),
+                  BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
+                    builder: (context, state) => state is ChannelFeedLoaded
+                        ? IconButton(
+                            tooltip: s.exportTitle,
+                            onPressed: () => _export(context, state),
+                            icon: const Icon(Icons.download_outlined),
+                            color: context.colors.textMuted,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ],
                 bottom: TabBar(
                   indicatorColor: context.colors.accent,
