@@ -69,4 +69,14 @@ void main() {
       );
     });
   });
+
+  test('a build with no dart-define still has the Worker address', () {
+    // The address is in the code, not only in the build command.
+    expect(notifyEndpoint, isNotEmpty);
+    expect(notifyEndpoint, contains('workers.dev'));
+    expect(defaultNotifyEndpoint, notifyEndpoint);
+    // The account endpoints hang off the same host: WorkerApi strips the
+    // trailing /notify from this same address.
+    expect(notifyEndpoint.endsWith('/notify'), isTrue);
+  });
 }

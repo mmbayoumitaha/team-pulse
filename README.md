@@ -22,11 +22,13 @@ The data layer and the screens are in place. What runs today:
 Verified in this repository:
 
 - `flutter analyze --fatal-infos` reports no issues.
-- `flutter test` passes: 92 tests over the rules text, the rules' coverage of every collection the app uses, the name-to-email table, the Worker source, the channel path, the nav indicator, the policy engine, the push token's home, the notify client and the screens that can run headless.
+- `flutter test` passes: 98 tests over the rules text, the rules' coverage of every collection the app uses, the name-to-email table, the Worker source, the channel path, the nav indicator, the policy engine, the push token's home, the notify client and the screens that can run headless.
 - `flutter test test/golden --run-skipped` renders every screen to a PNG at 390x844 with the real fonts and passes.
 - `node --check workers/notify/src/index.js` and `node --test workers/notify/test/*.test.mjs` pass. (Node 22 will not take the bare directory.)
 
 Deployed and outside this repository's checks: the Firestore rules were published from a Cloud Shell session with the Rules API, the notification Worker is live, and an Android debug APK was built on a machine with the Android SDK. Republishing is needed after any change to `firestore.rules` or `workers/notify`.
+
+The Worker address is written into `lib/core/services/notify_client.dart` as the default, so a plain `flutter build apk --release` still sends notifications and can call the member endpoints; `--dart-define=NOTIFY_ENDPOINT=...` overrides it for a different deployment. The account endpoints hang off the same address with `/notify` stripped.
 
 Release signing: `android/app/build.gradle.kts` reads `android/key.properties` (gitignored) and signs the release build with the keystore it names; with no such file it falls back to the debug key, so a fresh clone still builds.
 

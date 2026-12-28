@@ -3,9 +3,19 @@ import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 
-/// The Worker URL given at build time with
-/// `--dart-define=NOTIFY_ENDPOINT=https://<worker>/notify`.
-const notifyEndpoint = String.fromEnvironment('NOTIFY_ENDPOINT');
+/// The Worker URL. It is fixed here so a plain `flutter build apk` still
+/// notifies: the address is public and not a secret, and a build that quietly
+/// lost its notifications would be far worse than one with the URL written
+/// down. `--dart-define=NOTIFY_ENDPOINT=...` still overrides it, for a
+/// different deployment or a local Worker.
+const _configuredNotifyEndpoint = String.fromEnvironment('NOTIFY_ENDPOINT');
+
+const defaultNotifyEndpoint =
+    'https://teampulse-notify.mmbayoumitaha.workers.dev/notify';
+
+const notifyEndpoint = _configuredNotifyEndpoint == ''
+    ? defaultNotifyEndpoint
+    : _configuredNotifyEndpoint;
 
 /// The app's notifier, or one that does nothing when the endpoint is missing.
 NotifyClient defaultNotifyClient() =>
