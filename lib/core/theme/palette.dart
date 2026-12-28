@@ -176,11 +176,13 @@ class Palettes {
     inProgress: Color(0xFF6E2F45),
   );
 
+  /// Forest Sage is the shipping palette, so it comes first and is the
+  /// fallback for both brightnesses. The other two stay available.
   static const List<AppPalette> all = [
-    warmSandDark,
-    warmSandLight,
     forestSageDark,
     forestSageLight,
+    warmSandDark,
+    warmSandLight,
     plumClayDark,
     plumClayLight,
   ];
@@ -191,13 +193,13 @@ class Palettes {
         return palette;
       }
     }
-    return brightness == Brightness.dark ? warmSandDark : warmSandLight;
+    return brightness == Brightness.dark ? forestSageDark : forestSageLight;
   }
 
-  static const List<String> ids = ['warmSand', 'forestSage', 'plumClay'];
+  static const List<String> ids = ['forestSage', 'warmSand', 'plumClay'];
   static const Map<String, String> labels = {
-    'warmSand': 'Warm Sand',
     'forestSage': 'Forest Sage',
+    'warmSand': 'Warm Sand',
     'plumClay': 'Plum Clay',
   };
 }
