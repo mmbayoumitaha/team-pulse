@@ -294,7 +294,8 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
     }
   }
 
-  /// Deletes one report and the alerts raised against it.
+  /// Deletes one report. The alerts around it belong to the task, not to the
+  /// report, so they stay where they are.
   Future<void> deleteReport({
     required String reportId,
     required String actorId,
@@ -307,13 +308,6 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
     }
     try {
       final batch = _firestore.batch();
-      final alerts = await _firestore
-          .collection('alerts')
-          .where('reportId', isEqualTo: reportId)
-          .get();
-      for (final doc in alerts.docs) {
-        batch.delete(doc.reference);
-      }
       batch.delete(_firestore.collection('reports').doc(reportId));
       await batch.commit();
       await _auditService.logChange(
