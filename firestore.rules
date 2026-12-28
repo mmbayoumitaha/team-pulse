@@ -147,13 +147,17 @@ service cloud.firestore {
           )
           && request.resource.data.status != 'approved'
           // Raising signs the blocker; clearing drops the name.
+          // get() with a default, because a task that never had a blocker
+          // has no blockerBy field at all, and reading a missing field is an
+          // evaluation error, which Firestore treats as a denial - that is
+          // what stopped a member starting their own task.
           && (
             request.resource.data.hasBlocker == false
-            || request.resource.data.blockerBy == email()
+            || request.resource.data.get('blockerBy', null) == email()
           )
           && (
             request.resource.data.hasBlocker == true
-            || request.resource.data.blockerBy == null
+            || request.resource.data.get('blockerBy', null) == null
           ));
       allow delete: if isLeader();
     }

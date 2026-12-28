@@ -70,8 +70,11 @@ void main() {
     });
 
     test('a blocker is signed by the member raising it', () {
-      expect(source, contains('blockerBy == email()'));
-      expect(source, contains('blockerBy == null'));
+      // get() with a default, because a task that never had a blocker has no
+      // blockerBy field, and reading a missing field is an evaluation error -
+      // which Firestore treats as a denial.
+      expect(source, contains("get('blockerBy', null) == email()"));
+      expect(source, contains("get('blockerBy', null) == null"));
     });
 
     test('a blocker can be raised without moving the task forward', () {
