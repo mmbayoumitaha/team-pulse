@@ -138,8 +138,7 @@ service cloud.firestore {
         && request.resource.data.userId == email()
         // A report is filed against the task it is about, and only by the
         // member that task is assigned to.
-        && get(/databases/$(database)/documents/tasks/$(request.resource.data.taskId))
-             .data.assignedTo == email()
+        && get(/databases/$(database)/documents/tasks/$(request.resource.data.taskId)).data.assignedTo == email()
         && request.resource.data.status == 'pendingReview'
         // A new report is unreviewed; the review fields arrive later.
         && !request.resource.data.keys().hasAny(['reviewedBy', 'reviewedAt']);
