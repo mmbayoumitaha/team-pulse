@@ -130,3 +130,11 @@ class TypeScale {
     letterSpacing: 0.3,
   );
 }
+
+/// How much a scrim dims what is behind a modal. One value, so every dialog in
+/// the app sits at the same depth.
+class Scrim {
+  const Scrim._();
+
+  static const double scrim = 0.62;
+}

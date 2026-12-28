@@ -89,6 +89,9 @@ class _TaskDetailView extends StatelessWidget {
     }
     final result = await showDialog<(BlockerAudience, String)>(
       context: context,
+      // A real scrim, so the card behind reads as behind and not as part of
+      // the dialog - the default dim was too soft in the dark theme.
+      barrierColor: Colors.black.withValues(alpha: Scrim.scrim),
       builder: (_) => const BlockerDialog(),
     );
     if (result == null) return;
