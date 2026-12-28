@@ -5,6 +5,7 @@ import '../../../core/config/app_config_model.dart';
 import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
+import '../../../core/ui/bidi_text.dart';
 import '../../../core/ui/meta_row.dart';
 import '../../../core/utils/dates.dart';
 import '../../auth/data/models/user_model.dart';
@@ -188,7 +189,7 @@ class _TaskSummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.sm),
-          Text(
+          BidiText(
             task.description.isEmpty ? s.noDescription : task.description,
             style: TypeScale.body.copyWith(color: AppColors.textMuted),
           ),
@@ -244,7 +245,7 @@ class _TaskSummaryCard extends StatelessWidget {
                       ),
                       const SizedBox(width: Space.xs),
                       Expanded(
-                        child: Text(
+                        child: BidiText(
                           task.blockerNote!,
                           style: TypeScale.bodySmall.copyWith(
                             color: AppColors.rejected,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'bidi_text.dart';
 
 class AppButtons {
   const AppButtons._();
@@ -255,7 +256,7 @@ class ChoicePill extends StatelessWidget {
             color: selected ? AppColors.accent : AppColors.border,
           ),
         ),
-        child: Text(
+        child: BidiText(
           label,
           style: TypeScale.label.copyWith(
             color: selected ? AppColors.accent : AppColors.textMuted,

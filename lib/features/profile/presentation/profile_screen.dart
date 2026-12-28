@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
+import '../../../core/ui/bidi_text.dart';
+import '../../../core/ui/labeled_text.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../reports/data/models/report_model.dart';
 import '../cubit/my_reports_cubit.dart';
@@ -137,7 +139,7 @@ class ProfileView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          child: Text(
+                          child: BidiText(
                             report.whatDone,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -149,18 +151,19 @@ class ProfileView extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: Space.sm),
-                    Text(
-                      s.learned(report.whatLearned),
+                    LabeledText(
+                      label: s.learnedLabel,
+                      text: report.whatLearned,
                       maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: TypeScale.bodySmall.copyWith(
                         color: AppColors.textMuted,
                       ),
                     ),
                     if (report.rejectReason != null) ...[
                       const SizedBox(height: Space.sm),
-                      Text(
-                        s.rejected(report.rejectReason!),
+                      LabeledText(
+                        label: s.rejectedLabel,
+                        text: report.rejectReason!,
                         style: TypeScale.label.copyWith(
                           color: AppColors.rejected,
                         ),

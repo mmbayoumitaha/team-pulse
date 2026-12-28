@@ -101,6 +101,8 @@ abstract class AppStrings {
   String get noReportsMessage;
   String reportsApproved(int approved, int total);
   String learned(String text);
+  String get learnedLabel;
+  String get rejectedLabel;
   String rejected(String reason);
 
   // Settings
@@ -352,6 +354,10 @@ class StringsEn extends AppStrings {
       '$approved of $total reports approved';
   @override
   String learned(String text) => 'Learned: $text';
+  @override
+  String get learnedLabel => 'Learned';
+  @override
+  String get rejectedLabel => 'Rejected';
   @override
   String rejected(String reason) => 'Rejected: $reason';
 
@@ -675,6 +681,10 @@ class StringsAr extends AppStrings {
       '$approved من $total تقارير مقبولة';
   @override
   String learned(String text) => 'اتعلمت: $text';
+  @override
+  String get learnedLabel => 'اتعلمت';
+  @override
+  String get rejectedLabel => 'مرفوض';
   @override
   String rejected(String reason) => 'مرفوض: $reason';
 

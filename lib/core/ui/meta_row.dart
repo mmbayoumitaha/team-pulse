@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'bidi_text.dart';
 
 /// A small icon and label pair used under card titles.
 class MetaRow extends StatelessWidget {
@@ -16,9 +17,11 @@ class MetaRow extends StatelessWidget {
       children: [
         Icon(icon, size: Sizes.iconXs, color: AppColors.textFaint),
         const SizedBox(width: Space.xs),
-        Text(
-          label,
-          style: TypeScale.label.copyWith(color: AppColors.textMuted),
+        Flexible(
+          child: BidiText(
+            label,
+            style: TypeScale.label.copyWith(color: AppColors.textMuted),
+          ),
         ),
       ],
     );

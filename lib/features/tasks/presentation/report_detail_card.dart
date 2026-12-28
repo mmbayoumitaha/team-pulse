@@ -5,6 +5,8 @@ import '../../../core/i18n/strings.dart';
 import '../../../core/policies/policy_engine.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
+import '../../../core/ui/bidi_text.dart';
+import '../../../core/ui/labeled_text.dart';
 import '../../../core/ui/meta_row.dart';
 import '../../../core/utils/dates.dart';
 import '../../auth/data/models/user_model.dart';
@@ -100,15 +102,16 @@ class ReportDetailCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.sm),
-          Text(report.whatDone, style: TypeScale.body),
+          BidiText(report.whatDone, style: TypeScale.body),
           const SizedBox(height: Space.sm),
-          Text(
-            s.learned(report.whatLearned),
+          LabeledText(
+            label: s.learnedLabel,
+            text: report.whatLearned,
             style: TypeScale.bodySmall.copyWith(color: AppColors.textMuted),
           ),
           if (report.blockersSolutions != null) ...[
             const SizedBox(height: Space.sm),
-            Text(
+            BidiText(
               report.blockersSolutions!,
               style: TypeScale.bodySmall.copyWith(color: AppColors.textMuted),
             ),
@@ -133,8 +136,9 @@ class ReportDetailCard extends StatelessWidget {
           ],
           if (report.rejectReason != null) ...[
             const SizedBox(height: Space.md),
-            Text(
-              s.rejected(report.rejectReason!),
+            LabeledText(
+              label: s.rejectedLabel,
+              text: report.rejectReason!,
               style: TypeScale.label.copyWith(color: AppColors.rejected),
             ),
           ],
