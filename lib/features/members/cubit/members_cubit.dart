@@ -59,6 +59,30 @@ class MembersCubit extends Cubit<List<UserModel>> {
     return member != null && member.role == UserRole.leader && leaderCount <= 1;
   }
 
+  /// Hands back what a departing member still holds: the channels they led,
+  /// and the work that was still open on them. Finished work keeps its name,
+  /// so the history of what they did stays readable.
+  Future<void> releaseWork(String memberId) async {
+    final batch = _firestore.batch();
+    final channels = await _firestore
+        .collection('channels')
+        .where('leadUserId', isEqualTo: memberId)
+        .get();
+    for (final doc in channels.docs) {
+      batch.update(doc.reference, {'leadUserId': null});
+    }
+    final tasks = await _firestore
+        .collection('tasks')
+        .where('assignedTo', isEqualTo: memberId)
+        .get();
+    for (final doc in tasks.docs) {
+      if (doc.data()['status'] == 'approved') continue;
+      batch.update(doc.reference, {'assignedTo': ''});
+    }
+    if (channels.docs.isEmpty && tasks.docs.isEmpty) return;
+    await batch.commit();
+  }
+
   Future<void> saveNotificationPrefs(
     String id,
     UserNotificationPrefs prefs,

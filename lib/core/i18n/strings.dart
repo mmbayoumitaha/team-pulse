@@ -376,7 +376,9 @@ class StringsEn extends AppStrings {
   String removeMemberTitle(String name) => 'Remove $name?';
   @override
   String removeMemberMessage(String name) =>
-      '$name loses access straight away. Their past reports stay where they are.';
+      '$name loses access straight away. The channels they led go back to the '
+      'team, their open tasks are left unassigned, and their past reports stay '
+      'where they are.';
   @override
   String get removeMemberConfirm => 'Remove member';
   @override
@@ -939,7 +941,8 @@ class StringsAr extends AppStrings {
   String removeMemberTitle(String name) => 'إزالة $name؟';
   @override
   String removeMemberMessage(String name) =>
-      '$name هيفقد الوصول فورًا. تقاريره القديمة هتفضل زي ما هي.';
+      '$name هيفقد الوصول فورًا. القنوات اللي كان قائدها ترجع للفريق، '
+      'ومهامه المفتوحة تفضل من غير مسؤول، وتقاريره القديمة تفضل زي ما هي.';
   @override
   String get removeMemberConfirm => 'إزالة العضو';
   @override

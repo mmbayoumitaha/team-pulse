@@ -100,6 +100,14 @@ class MembersCard extends StatelessWidget {
     // The Worker removes the account as well, so re-adding the same name does
     // not bring the old credentials back.
     final failure = await const WorkerApi().removeMember(email: member.id);
+    if (failure.isEmpty) {
+      // The account is gone; hand back the channels and open tasks it held.
+      try {
+        await cubit.releaseWork(member.id);
+      } catch (_) {
+        // The removal itself succeeded; the roster refresh shows the rest.
+      }
+    }
     final message = switch (failure) {
       '' => s.memberRemoved(member.name),
       'last_leader' => s.lastLeaderOnServer,
