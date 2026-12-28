@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/i18n/strings.dart';
+
 import '../../../core/config/app_config_model.dart';
 import '../../../core/policies/policy_engine.dart';
 import '../../auth/data/models/user_model.dart';
@@ -14,13 +16,13 @@ class ReportInitial extends ReportState {}
 class ReportLoading extends ReportState {}
 
 class ReportSuccess extends ReportState {
-  final String message;
+  final MessageText message;
 
   ReportSuccess(this.message);
 }
 
 class ReportError extends ReportState {
-  final String error;
+  final MessageText error;
 
   ReportError(this.error);
 }
@@ -59,7 +61,7 @@ class ReportCubit extends Cubit<ReportState> {
   }) async {
     try {
       if (!task.canSubmitReport) {
-        emit(ReportError('Task is already pending review or approved.'));
+        emit(ReportError((s) => s.reportTaskAlreadyPending));
         return;
       }
 
@@ -67,8 +69,7 @@ class ReportCubit extends Cubit<ReportState> {
       if (wordCount < config.minReportWords) {
         emit(
           ReportError(
-            'Minimum ${config.minReportWords} words required '
-            '(current: $wordCount).',
+            (s) => s.reportTooShort(config.minReportWords, wordCount),
           ),
         );
         return;
@@ -96,9 +97,9 @@ class ReportCubit extends Cubit<ReportState> {
       await _firestore.collection('tasks').doc(task.id).update({
         'status': TaskStatus.pendingReview.name,
       });
-      emit(ReportSuccess('Report submitted for review.'));
+      emit(ReportSuccess((s) => s.reportSubmitted));
     } catch (e) {
-      emit(ReportError('Failed to submit report: $e'));
+      emit(ReportError((s) => s.reportSubmitFailed('$e')));
     }
   }
 
@@ -120,11 +121,11 @@ class ReportCubit extends Cubit<ReportState> {
       channelLeadsById: channelLeadsById,
     );
     if (!allowed) {
-      emit(ReportError('You cannot review reports in this channel.'));
+      emit(ReportError((s) => s.reportReviewNotAllowed));
       return;
     }
     if (!approve && rejectReason.trim().isEmpty) {
-      emit(ReportError('A rejection needs a reason.'));
+      emit(ReportError((s) => s.reportRejectNeedsReason));
       return;
     }
 
@@ -143,9 +144,9 @@ class ReportCubit extends Cubit<ReportState> {
         'status': approve ? 'approved' : 'overdue',
       });
       await batch.commit();
-      emit(ReportSuccess(approve ? 'Report approved.' : 'Report rejected.'));
+      emit(ReportSuccess((s) => approve ? s.reportApproved : s.reportRejected));
     } catch (e) {
-      emit(ReportError('Review failed: $e'));
+      emit(ReportError((s) => s.reportReviewFailed('$e')));
     }
   }
 }

@@ -30,6 +30,49 @@ abstract class AppStrings {
   String get alreadyMember;
   String get lastLeaderOnServer;
 
+  // Messages the cubits raise. They carry a code, not words, so the screen
+  // that shows them resolves them in the language in force at that moment.
+  String get authNameLatin;
+  String authPinTooShort(int min);
+  String authNoMembership(String name);
+  String authNoAccount(String name);
+  String authLoginFailed(String detail);
+  String get authWrongPin;
+  String get authNoConnection;
+  String get authTooManyAttempts;
+
+  String channelsSyncError(String detail);
+  String reportsSyncError(String detail);
+  String get channelCreateNotAllowed;
+  String channelCreateFailed(String detail);
+  String get channelChangeNotAllowed;
+  String get channelNameRequired;
+  String channelSaveFailed(String detail);
+  String get channelLeadNotAllowed;
+  String channelLeadFailed(String detail);
+  String get channelDeleteNotAllowed;
+  String channelDeleteFailed(String detail);
+  String get reportDeleteNotAllowed;
+  String reportDeleteFailed(String detail);
+
+  String get reportTaskAlreadyPending;
+  String reportTooShort(int min, int current);
+  String get reportSubmitted;
+  String reportSubmitFailed(String detail);
+  String get reportReviewNotAllowed;
+  String get reportRejectNeedsReason;
+  String get reportApproved;
+  String get reportRejected;
+  String reportReviewFailed(String detail);
+
+  String taskSyncError(String detail);
+  String get taskCreateNotAllowed;
+  String taskCreateFailed(String detail);
+  String taskStartFailed(String detail);
+  String taskBlockerFailed(String detail);
+  String get taskDeleteNotAllowed;
+  String taskDeleteFailed(String detail);
+
   // Leader management
   String get channelFieldLabel;
   String get noChannelsToPick;
@@ -39,7 +82,6 @@ abstract class AppStrings {
   String get deleteChannel;
   String get channelNameLabel;
   String get channelNameHint;
-  String get channelNameRequired;
   String get channelLeadLabel;
   String get noLead;
   String get saved;
@@ -690,6 +732,98 @@ class StringsEn extends AppStrings {
     'mechanical' => 'Mechanical',
     _ => value,
   };
+
+  @override
+  String get authNameLatin =>
+      'Use Latin letters for your name, for example "Ahmed Ali".';
+  @override
+  String authPinTooShort(int min) => 'The PIN must be at least $min digits.';
+  @override
+  String authNoMembership(String name) =>
+      'No membership for "$name" yet. Ask the team leader to add you.';
+  @override
+  String authNoAccount(String name) =>
+      'No account for "$name" yet. Ask the team leader to add you.';
+  @override
+  String authLoginFailed(String detail) => 'Login failed: $detail';
+  @override
+  String get authWrongPin => 'Wrong PIN.';
+  @override
+  String get authNoConnection => 'No connection. Try again.';
+  @override
+  String get authTooManyAttempts =>
+      'Too many attempts. Wait a moment and try again.';
+
+  @override
+  String channelsSyncError(String detail) => 'Channels sync error: $detail';
+  @override
+  String reportsSyncError(String detail) => 'Reports sync error: $detail';
+  @override
+  String get channelCreateNotAllowed =>
+      'Only a leader or a sub-lead can create channels.';
+  @override
+  String channelCreateFailed(String detail) =>
+      'Failed to create channel: $detail';
+  @override
+  String get channelChangeNotAllowed => 'Only a leader can change a channel.';
+  @override
+  String channelSaveFailed(String detail) => 'Failed to save channel: $detail';
+  @override
+  String get channelLeadNotAllowed => 'Only a leader can hand out a channel.';
+  @override
+  String channelLeadFailed(String detail) =>
+      'Failed to set the channel lead: $detail';
+  @override
+  String get channelDeleteNotAllowed => 'Only a leader can delete a channel.';
+  @override
+  String channelDeleteFailed(String detail) =>
+      'Failed to delete the channel: $detail';
+  @override
+  String get reportDeleteNotAllowed => 'Only a leader can delete a report.';
+  @override
+  String reportDeleteFailed(String detail) =>
+      'Failed to delete the report: $detail';
+
+  @override
+  String get reportTaskAlreadyPending =>
+      'This task is already waiting for review or approved.';
+  @override
+  String reportTooShort(int min, int current) =>
+      'Minimum $min words required (current: $current).';
+  @override
+  String get reportSubmitted => 'Report submitted for review.';
+  @override
+  String reportSubmitFailed(String detail) =>
+      'Failed to submit report: $detail';
+  @override
+  String get reportReviewNotAllowed =>
+      'You cannot review reports in this channel.';
+  @override
+  String get reportRejectNeedsReason => 'A rejection needs a reason.';
+  @override
+  String get reportApproved => 'Report approved.';
+  @override
+  String get reportRejected => 'Report rejected.';
+  @override
+  String reportReviewFailed(String detail) => 'Review failed: $detail';
+
+  @override
+  String taskSyncError(String detail) => 'Task sync error: $detail';
+  @override
+  String get taskCreateNotAllowed =>
+      'Only a leader or a sub-lead can create core tasks.';
+  @override
+  String taskCreateFailed(String detail) => 'Failed to create task: $detail';
+  @override
+  String taskStartFailed(String detail) => 'Failed to start task: $detail';
+  @override
+  String taskBlockerFailed(String detail) =>
+      'Failed to update blocker: $detail';
+  @override
+  String get taskDeleteNotAllowed => 'Only a leader can delete a task.';
+  @override
+  String taskDeleteFailed(String detail) =>
+      'Failed to delete the task: $detail';
 }
 
 class StringsAr extends AppStrings {
@@ -1162,6 +1296,88 @@ class StringsAr extends AppStrings {
     'mechanical' => 'ميكانيكا',
     _ => value,
   };
+
+  @override
+  String get authNameLatin => 'اكتب اسمك بحروف إنجليزية، زي "Ahmed Ali".';
+  @override
+  String authPinTooShort(int min) => 'الرقم السري لازم $min أرقام على الأقل.';
+  @override
+  String authNoMembership(String name) =>
+      'مفيش عضوية لـ"$name" لحد الآن. اطلب من قائد الفريق يضيفك.';
+  @override
+  String authNoAccount(String name) =>
+      'مفيش حساب لـ"$name" لحد الآن. اطلب من قائد الفريق يضيفك.';
+  @override
+  String authLoginFailed(String detail) => 'الدخول ماحصلش: $detail';
+  @override
+  String get authWrongPin => 'الرقم السري غلط.';
+  @override
+  String get authNoConnection => 'مفيش اتصال. جرب تاني.';
+  @override
+  String get authTooManyAttempts => 'محاولات كتير. استنى شوية وجرب تاني.';
+
+  @override
+  String channelsSyncError(String detail) => 'مشكلة في مزامنة القنوات: $detail';
+  @override
+  String reportsSyncError(String detail) => 'مشكلة في مزامنة التقارير: $detail';
+  @override
+  String get channelCreateNotAllowed => 'إنشاء القنوات للقائد أو نائبه بس.';
+  @override
+  String channelCreateFailed(String detail) => 'إنشاء القناة ماحصلش: $detail';
+  @override
+  String get channelChangeNotAllowed => 'تعديل القناة للقائد بس.';
+  @override
+  String channelSaveFailed(String detail) => 'حفظ القناة ماحصلش: $detail';
+  @override
+  String get channelLeadNotAllowed => 'تسليم القناة لقائد للقائد بس.';
+  @override
+  String channelLeadFailed(String detail) =>
+      'تحديد قائد القناة ماحصلش: $detail';
+  @override
+  String get channelDeleteNotAllowed => 'حذف القناة للقائد بس.';
+  @override
+  String channelDeleteFailed(String detail) => 'حذف القناة ماحصلش: $detail';
+  @override
+  String get reportDeleteNotAllowed => 'حذف التقرير للقائد بس.';
+  @override
+  String reportDeleteFailed(String detail) => 'حذف التقرير ماحصلش: $detail';
+
+  @override
+  String get reportTaskAlreadyPending =>
+      'المهمة دي في المراجعة أو معتمدة خلاص.';
+  @override
+  String reportTooShort(int min, int current) =>
+      'لازم $min كلمة على الأقل (كتبت $current).';
+  @override
+  String get reportSubmitted => 'التقرير اتبعت للمراجعة.';
+  @override
+  String reportSubmitFailed(String detail) => 'إرسال التقرير ماحصلش: $detail';
+  @override
+  String get reportReviewNotAllowed => 'مش من حقك تراجع تقارير في القناة دي.';
+  @override
+  String get reportRejectNeedsReason => 'الرفض محتاج سبب.';
+  @override
+  String get reportApproved => 'التقرير اتعتمد.';
+  @override
+  String get reportRejected => 'التقرير اترفض.';
+  @override
+  String reportReviewFailed(String detail) => 'المراجعة ماحصلتش: $detail';
+
+  @override
+  String taskSyncError(String detail) => 'مشكلة في مزامنة المهام: $detail';
+  @override
+  String get taskCreateNotAllowed =>
+      'إنشاء المهام الأساسية للقائد أو نائبه بس.';
+  @override
+  String taskCreateFailed(String detail) => 'إنشاء المهمة ماحصلش: $detail';
+  @override
+  String taskStartFailed(String detail) => 'بدء المهمة ماحصلش: $detail';
+  @override
+  String taskBlockerFailed(String detail) => 'تحديث العائق ماحصلش: $detail';
+  @override
+  String get taskDeleteNotAllowed => 'حذف المهمة للقائد بس.';
+  @override
+  String taskDeleteFailed(String detail) => 'حذف المهمة ماحصلش: $detail';
 }
 
 class AppStringsDelegate extends LocalizationsDelegate<AppStrings> {
@@ -1183,3 +1399,6 @@ extension AppStringsContext on BuildContext {
   AppStrings get strings =>
       Localizations.of<AppStrings>(this, AppStrings) ?? const StringsEn();
 }
+
+/// Words a cubit raises, resolved by the screen that shows them.
+typedef MessageText = String Function(AppStrings s);

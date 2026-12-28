@@ -218,7 +218,9 @@ class ChannelReportsScreen extends StatelessWidget {
                 child: BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
                   builder: (context, state) {
                     if (state is ChannelFeedError) {
-                      return ErrorState(message: state.message);
+                      return ErrorState(
+                        message: state.message(context.strings),
+                      );
                     }
                     if (state is! ChannelFeedLoaded) {
                       return const SkeletonList(rows: 3);

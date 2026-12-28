@@ -82,7 +82,7 @@ class TasksView extends StatelessWidget {
           }
           if (state is TaskError) {
             return ErrorState(
-              message: state.message,
+              message: state.message(context.strings),
               onRetry: () => context.read<TaskCubit>().watchTasks(),
             );
           }

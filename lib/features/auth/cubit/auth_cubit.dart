@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/i18n/strings.dart';
 import '../../../core/services/push_service.dart';
 import '../data/models/login_identity.dart';
 import '../data/models/user_model.dart';
@@ -22,7 +23,7 @@ class AuthAuthenticated extends AuthState {
 }
 
 class AuthError extends AuthState {
-  final String message;
+  final MessageText message;
 
   AuthError(this.message);
 }
@@ -79,14 +80,12 @@ class AuthCubit extends Cubit<AuthState> {
   }) async {
     final email = LoginIdentity.emailForName(name);
     if (email == null) {
-      emit(
-        AuthError('Use Latin letters for your name, for example "Ahmed Ali".'),
-      );
+      emit(AuthError((s) => s.authNameLatin));
       return;
     }
     final password = pin.trim();
     if (password.length < minPinLength) {
-      emit(AuthError('The PIN must be at least $minPinLength digits.'));
+      emit(AuthError((s) => s.authPinTooShort(minPinLength)));
       return;
     }
 
@@ -96,44 +95,36 @@ class AuthCubit extends Cubit<AuthState> {
       final doc = await _firestore.collection('users').doc(email).get();
       if (!doc.exists) {
         await _auth.signOut();
-        emit(
-          AuthError(
-            'No membership for "$name" yet. Ask the team leader to add you.',
-          ),
-        );
+        emit(AuthError((s) => s.authNoMembership(name)));
         return;
       }
       emit(AuthAuthenticated(UserModel.fromMap(doc.id, doc.data()!)));
       await _registerDevice();
     } on FirebaseAuthException catch (e) {
       if (e.code == 'user-not-found' || e.code == 'invalid-credential') {
-        emit(
-          AuthError(
-            'No account for "$name" yet. Ask the team leader to add you.',
-          ),
-        );
+        emit(AuthError((s) => s.authNoAccount(name)));
         return;
       }
       emit(AuthError(_messageFor(e)));
     } catch (e) {
-      emit(AuthError('Login failed: $e'));
+      emit(AuthError((s) => s.authLoginFailed('$e')));
     }
   }
 
-  String _messageFor(FirebaseAuthException e) {
+  MessageText _messageFor(FirebaseAuthException e) {
     switch (e.code) {
       case 'wrong-password':
       case 'invalid-credential':
       case 'invalid-login-credentials':
-        return 'Wrong PIN.';
+        return (s) => s.authWrongPin;
       case 'network-request-failed':
-        return 'No connection. Try again.';
+        return (s) => s.authNoConnection;
       case 'too-many-requests':
-        return 'Too many attempts. Wait a moment and try again.';
+        return (s) => s.authTooManyAttempts;
       case 'weak-password':
-        return 'The PIN must be at least $minPinLength digits.';
+        return (s) => s.authPinTooShort(minPinLength);
       default:
-        return 'Login failed: ${e.message ?? e.code}';
+        return (s) => s.authLoginFailed(e.message ?? e.code);
     }
   }
 

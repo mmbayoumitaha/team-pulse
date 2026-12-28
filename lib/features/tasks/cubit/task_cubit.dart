@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/i18n/strings.dart';
+
 import '../../../core/config/app_config_model.dart';
 import '../data/models/task_model.dart';
 
@@ -17,7 +19,7 @@ class TaskLoaded extends TaskState {
 }
 
 class TaskError extends TaskState {
-  final String message;
+  final MessageText message;
 
   TaskError(this.message);
 }
@@ -45,14 +47,14 @@ class TaskCubit extends Cubit<TaskState> {
               snap.docs.map((d) => TaskModel.fromMap(d.id, d.data())).toList(),
             ),
           ),
-          onError: (e) => emit(TaskError('Task sync error: $e')),
+          onError: (e) => emit(TaskError((s) => s.taskSyncError('$e'))),
         );
   }
 
   Future<void> createTask(TaskModel task, {required bool canCreateCore}) async {
     try {
       if (task.type == TaskType.core && !canCreateCore) {
-        emit(TaskError('Only leader/sub-lead can create core tasks.'));
+        emit(TaskError((s) => s.taskCreateNotAllowed));
         return;
       }
       await _firestore.collection('tasks').add({
@@ -60,7 +62,7 @@ class TaskCubit extends Cubit<TaskState> {
         'createdAt': FieldValue.serverTimestamp(),
       });
     } catch (e) {
-      emit(TaskError('Failed to create task: $e'));
+      emit(TaskError((s) => s.taskCreateFailed('$e')));
     }
   }
 
@@ -70,7 +72,7 @@ class TaskCubit extends Cubit<TaskState> {
         'status': TaskStatus.inProgress.name,
       });
     } catch (e) {
-      emit(TaskError('Failed to start task: $e'));
+      emit(TaskError((s) => s.taskStartFailed('$e')));
     }
   }
 
@@ -98,7 +100,7 @@ class TaskCubit extends Cubit<TaskState> {
         });
       }
     } catch (e) {
-      emit(TaskError('Failed to update blocker: $e'));
+      emit(TaskError((s) => s.taskBlockerFailed('$e')));
     }
   }
 
@@ -106,7 +108,7 @@ class TaskCubit extends Cubit<TaskState> {
   /// it raised, so nothing is left hanging off it.
   Future<void> deleteTask(TaskModel task, {required bool isLeader}) async {
     if (!isLeader) {
-      emit(TaskError('Only a leader can delete a task.'));
+      emit(TaskError((s) => s.taskDeleteNotAllowed));
       return;
     }
     try {
@@ -128,7 +130,7 @@ class TaskCubit extends Cubit<TaskState> {
       batch.delete(_firestore.collection('tasks').doc(task.id));
       await batch.commit();
     } catch (e) {
-      emit(TaskError('Failed to delete the task: $e'));
+      emit(TaskError((s) => s.taskDeleteFailed('$e')));
     }
   }
 

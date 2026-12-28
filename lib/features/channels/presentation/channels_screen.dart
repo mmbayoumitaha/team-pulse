@@ -71,7 +71,7 @@ class ChannelsView extends StatelessWidget {
         }
         if (state is ChannelFeedError) {
           return ErrorState(
-            message: state.message,
+            message: state.message(context.strings),
             onRetry: () => context.read<ChannelFeedCubit>().watchChannels(),
           );
         }

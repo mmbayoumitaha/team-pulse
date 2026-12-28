@@ -140,7 +140,7 @@ class _TaskDetailView extends StatelessWidget {
                   reports = const SkeletonList(rows: 2);
                 } else if (state is TaskReportsError) {
                   reports = ErrorState(
-                    message: state.message,
+                    message: state.message(context.strings),
                     onRetry: () =>
                         context.read<TaskReportsCubit>().watch(task.id),
                   );

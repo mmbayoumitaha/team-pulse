@@ -213,7 +213,7 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
                     if (state is ReportError) ...[
                       const SizedBox(height: Space.md),
                       Text(
-                        state.error,
+                        state.error(s),
                         style: TypeScale.bodySmall.copyWith(
                           color: AppColors.rejected,
                         ),

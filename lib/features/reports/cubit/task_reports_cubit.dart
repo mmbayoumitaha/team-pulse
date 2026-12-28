@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/i18n/strings.dart';
 import '../data/models/report_model.dart';
 
 abstract class TaskReportsState {}
@@ -12,7 +13,7 @@ class TaskReportsLoading extends TaskReportsState {}
 class TaskReportsError extends TaskReportsState {
   TaskReportsError(this.message);
 
-  final String message;
+  final MessageText message;
 }
 
 class TaskReportsLoaded extends TaskReportsState {
@@ -42,12 +43,18 @@ class TaskReportsCubit extends Cubit<TaskReportsState> {
         .collection('reports')
         .where('taskId', isEqualTo: taskId)
         .snapshots()
-        .listen((snap) {
-          final reports =
-              snap.docs.map((d) => ReportModel.fromMap(d.id, d.data())).toList()
-                ..sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
-          emit(TaskReportsLoaded(reports));
-        }, onError: (e) => emit(TaskReportsError('$e')));
+        .listen(
+          (snap) {
+            final reports =
+                snap.docs
+                    .map((d) => ReportModel.fromMap(d.id, d.data()))
+                    .toList()
+                  ..sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
+            emit(TaskReportsLoaded(reports));
+          },
+          onError: (e) =>
+              emit(TaskReportsError((s) => s.reportsSyncError('$e'))),
+        );
   }
 
   @override

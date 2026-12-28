@@ -45,6 +45,7 @@ class ReportDetailCard extends StatelessWidget {
     final config = context.read<AppConfigCubit>().state;
     final leads = _leads(context.read<ChannelFeedCubit>().state);
     final messenger = ScaffoldMessenger.of(context);
+    final s = context.strings;
     var reason = '';
     if (!approve) {
       final entered = await showDialog<String>(
@@ -64,9 +65,9 @@ class ReportDetailCard extends StatelessWidget {
     );
     final state = cubit.state;
     final text = state is ReportSuccess
-        ? state.message
+        ? state.message(s)
         : state is ReportError
-        ? state.error
+        ? state.error(s)
         : '';
     if (text.isNotEmpty) {
       messenger.showSnackBar(SnackBar(content: Text(text)));

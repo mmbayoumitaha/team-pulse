@@ -135,7 +135,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                                 child: Text(
-                                  state.message,
+                                  state.message(s),
                                   style: TypeScale.bodySmall.copyWith(
                                     color: AppColors.rejected,
                                   ),

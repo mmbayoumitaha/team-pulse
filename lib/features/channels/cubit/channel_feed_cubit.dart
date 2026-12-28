@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/i18n/strings.dart';
+
 import '../../../core/policies/policy_engine.dart';
 import '../../../core/services/audit_service.dart';
 import '../data/channel_path.dart';
@@ -25,7 +27,7 @@ class ChannelFeedLoaded extends ChannelFeedState {
 }
 
 class ChannelFeedError extends ChannelFeedState {
-  final String message;
+  final MessageText message;
 
   ChannelFeedError(this.message);
 }
@@ -50,18 +52,21 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
 
   void watchChannels() {
     _channelsSub?.cancel();
-    _channelsSub = _firestore.collection('channels').snapshots().listen((snap) {
-      _channels = snap.docs
-          .map((d) => ChannelModel.fromMap(d.id, d.data()))
-          .toList();
-      emit(
-        ChannelFeedLoaded(
-          channels: _channels,
-          entries: _entries,
-          voicesOnly: _voicesOnly,
-        ),
-      );
-    }, onError: (e) => emit(ChannelFeedError('Channels sync error: $e')));
+    _channelsSub = _firestore.collection('channels').snapshots().listen(
+      (snap) {
+        _channels = snap.docs
+            .map((d) => ChannelModel.fromMap(d.id, d.data()))
+            .toList();
+        emit(
+          ChannelFeedLoaded(
+            channels: _channels,
+            entries: _entries,
+            voicesOnly: _voicesOnly,
+          ),
+        );
+      },
+      onError: (e) => emit(ChannelFeedError((s) => s.channelsSyncError('$e'))),
+    );
   }
 
   void watchChannelTree(String rootChannelId, {bool voicesOnly = false}) {
@@ -72,19 +77,23 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
         .collection('reports')
         .where('channelPath', arrayContains: rootChannelId)
         .snapshots()
-        .listen((snap) {
-          _entries = snap.docs
-              .map((d) => {'id': d.id, ...d.data()})
-              .where((e) => !_voicesOnly || e['entryType'] == 'voice')
-              .toList();
-          emit(
-            ChannelFeedLoaded(
-              channels: _channels,
-              entries: _entries,
-              voicesOnly: _voicesOnly,
-            ),
-          );
-        }, onError: (e) => emit(ChannelFeedError('Reports sync error: $e')));
+        .listen(
+          (snap) {
+            _entries = snap.docs
+                .map((d) => {'id': d.id, ...d.data()})
+                .where((e) => !_voicesOnly || e['entryType'] == 'voice')
+                .toList();
+            emit(
+              ChannelFeedLoaded(
+                channels: _channels,
+                entries: _entries,
+                voicesOnly: _voicesOnly,
+              ),
+            );
+          },
+          onError: (e) =>
+              emit(ChannelFeedError((s) => s.reportsSyncError('$e'))),
+        );
   }
 
   Future<void> createChannel({
@@ -98,7 +107,7 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
       isLeader: isLeader,
       isSubLead: isSubLead,
     )) {
-      emit(ChannelFeedError('Only leader/sub-lead can create channels.'));
+      emit(ChannelFeedError((s) => s.channelCreateNotAllowed));
       return;
     }
     try {
@@ -112,7 +121,7 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
         after: channel.toMap(),
       );
     } catch (e) {
-      emit(ChannelFeedError('Failed to create channel: $e'));
+      emit(ChannelFeedError((s) => s.channelCreateFailed('$e')));
     }
   }
 
@@ -127,12 +136,12 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
     required bool isLeader,
   }) async {
     if (!isLeader) {
-      emit(ChannelFeedError('Only a leader can change a channel.'));
+      emit(ChannelFeedError((s) => s.channelChangeNotAllowed));
       return null;
     }
     final name = channel.name.trim();
     if (name.isEmpty) {
-      emit(ChannelFeedError('A channel needs a name.'));
+      emit(ChannelFeedError((s) => s.channelNameRequired));
       return null;
     }
     try {
@@ -175,7 +184,7 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
       );
       return channel.id;
     } catch (e) {
-      emit(ChannelFeedError('Failed to save channel: $e'));
+      emit(ChannelFeedError((s) => s.channelSaveFailed('$e')));
       return null;
     }
   }
@@ -199,7 +208,7 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
     required bool isLeader,
   }) async {
     if (!isLeader) {
-      emit(ChannelFeedError('Only a leader can hand out a channel.'));
+      emit(ChannelFeedError((s) => s.channelLeadNotAllowed));
       return;
     }
     try {
@@ -215,7 +224,7 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
         after: {'leadUserId': leadUserId},
       );
     } catch (e) {
-      emit(ChannelFeedError('Failed to set the channel lead: $e'));
+      emit(ChannelFeedError((s) => s.channelLeadFailed('$e')));
     }
   }
 
@@ -229,7 +238,7 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
     required bool isLeader,
   }) async {
     if (!isLeader) {
-      emit(ChannelFeedError('Only a leader can delete a channel.'));
+      emit(ChannelFeedError((s) => s.channelDeleteNotAllowed));
       return false;
     }
     try {
@@ -267,7 +276,7 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
       );
       return true;
     } catch (e) {
-      emit(ChannelFeedError('Failed to delete the channel: $e'));
+      emit(ChannelFeedError((s) => s.channelDeleteFailed('$e')));
       return false;
     }
   }
@@ -280,7 +289,7 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
     required bool isLeader,
   }) async {
     if (!isLeader) {
-      emit(ChannelFeedError('Only a leader can delete a report.'));
+      emit(ChannelFeedError((s) => s.reportDeleteNotAllowed));
       return;
     }
     try {
@@ -303,7 +312,7 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
         after: const {},
       );
     } catch (e) {
-      emit(ChannelFeedError('Failed to delete the report: $e'));
+      emit(ChannelFeedError((s) => s.reportDeleteFailed('$e')));
     }
   }
 
