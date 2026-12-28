@@ -152,7 +152,7 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
             Text(
               s.wordsOf(words, config.minReportWords),
               style: TypeScale.bodySmall.copyWith(
-                color: enough ? AppColors.accent : AppColors.rejected,
+                color: enough ? context.colors.accent : context.colors.rejected,
               ),
             ),
             const SizedBox(height: Space.lg),
@@ -215,7 +215,7 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
                       Text(
                         state.error(s),
                         style: TypeScale.bodySmall.copyWith(
-                          color: AppColors.rejected,
+                          color: context.colors.rejected,
                         ),
                       ),
                     ],

@@ -114,7 +114,7 @@ class _NotificationsCardState extends State<NotificationsCard> {
           ),
           Align(
             alignment: AlignmentDirectional.centerEnd,
-            child: AppButtons.primary(s.save, _save),
+            child: AppButtons.primary(context, s.save, _save),
           ),
         ],
       ),

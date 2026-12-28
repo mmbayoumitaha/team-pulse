@@ -30,7 +30,7 @@ class AppTopBar extends StatelessWidget {
             padding: const EdgeInsets.only(top: Space.xxs),
             child: Text(
               subtitle!,
-              style: TypeScale.label.copyWith(color: AppColors.textFaint),
+              style: TypeScale.label.copyWith(color: context.colors.textFaint),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -40,8 +40,8 @@ class AppTopBar extends StatelessWidget {
       children: [
         Container(
           decoration: BoxDecoration(
-            color: AppColors.background,
-            border: Border(bottom: BorderSide(color: AppColors.border)),
+            color: context.colors.background,
+            border: Border(bottom: BorderSide(color: context.colors.border)),
           ),
           child: SafeArea(
             bottom: false,
@@ -53,7 +53,7 @@ class AppTopBar extends StatelessWidget {
                     IconButton(
                       onPressed: () => Navigator.of(context).maybePop(),
                       icon: const Icon(Icons.arrow_back),
-                      color: AppColors.textMuted,
+                      color: context.colors.textMuted,
                     )
                   else
                     const SizedBox(width: Space.lg),
@@ -99,7 +99,7 @@ class DirectionalChevron extends StatelessWidget {
       child: Icon(
         Icons.chevron_right,
         size: Sizes.iconSm,
-        color: color ?? AppColors.textFaint,
+        color: color ?? context.colors.textFaint,
       ),
     );
   }

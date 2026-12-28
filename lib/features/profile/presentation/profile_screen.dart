@@ -70,14 +70,14 @@ class ProfileView extends StatelessWidget {
                           width: Sizes.avatar,
                           height: Sizes.avatar,
                           decoration: BoxDecoration(
-                            color: AppColors.accentSoft,
+                            color: context.colors.accentSoft,
                             borderRadius: BorderRadius.circular(Radii.md),
                           ),
                           child: Center(
                             child: Text(
                               _initials(user.name),
                               style: TypeScale.title.copyWith(
-                                color: AppColors.accent,
+                                color: context.colors.accent,
                               ),
                             ),
                           ),
@@ -95,7 +95,7 @@ class ProfileView extends StatelessWidget {
                                   s.subTeam(user.subTeam.name),
                                 ),
                                 style: TypeScale.label.copyWith(
-                                  color: AppColors.textFaint,
+                                  color: context.colors.textFaint,
                                 ),
                               ),
                             ],
@@ -113,8 +113,10 @@ class ProfileView extends StatelessWidget {
                         builder: (_, value, _) => LinearProgressIndicator(
                           value: value,
                           minHeight: Sizes.progress,
-                          backgroundColor: AppColors.border,
-                          valueColor: AlwaysStoppedAnimation(AppColors.accent),
+                          backgroundColor: context.colors.borderStrong,
+                          valueColor: AlwaysStoppedAnimation(
+                            context.colors.accent,
+                          ),
                         ),
                       ),
                     ),
@@ -122,7 +124,7 @@ class ProfileView extends StatelessWidget {
                     Text(
                       s.reportsApproved(approved, reports.length),
                       style: TypeScale.label.copyWith(
-                        color: AppColors.textFaint,
+                        color: context.colors.textFaint,
                       ),
                     ),
                   ],
@@ -137,7 +139,7 @@ class ProfileView extends StatelessWidget {
                       child: Text(
                         s.noAlerts,
                         style: TypeScale.bodySmall.copyWith(
-                          color: AppColors.textMuted,
+                          color: context.colors.textMuted,
                         ),
                       ),
                     );
@@ -152,7 +154,7 @@ class ProfileView extends StatelessWidget {
                               Text(
                                 s.alertKind(alert.type),
                                 style: TypeScale.label.copyWith(
-                                  color: AppColors.accent,
+                                  color: context.colors.accent,
                                 ),
                               ),
                               const SizedBox(width: Space.sm),
@@ -207,7 +209,7 @@ class ProfileView extends StatelessWidget {
                         text: report.whatLearned,
                         maxLines: 2,
                         style: TypeScale.bodySmall.copyWith(
-                          color: AppColors.textMuted,
+                          color: context.colors.textMuted,
                         ),
                       ),
                       if (report.rejectReason != null) ...[
@@ -216,7 +218,7 @@ class ProfileView extends StatelessWidget {
                           label: s.rejectedLabel,
                           text: report.rejectReason!,
                           style: TypeScale.label.copyWith(
-                            color: AppColors.rejected,
+                            color: context.colors.rejected,
                           ),
                         ),
                       ],

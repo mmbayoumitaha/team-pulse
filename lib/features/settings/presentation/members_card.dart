@@ -131,7 +131,11 @@ class MembersCard extends StatelessWidget {
         children: [
           SectionHeader(
             title: s.members,
-            trailing: AppButtons.text(s.addMember, () => _addMember(context)),
+            trailing: AppButtons.text(
+              context,
+              s.addMember,
+              () => _addMember(context),
+            ),
           ),
           if (members.state.isEmpty)
             Padding(
@@ -147,7 +151,9 @@ class MembersCard extends StatelessWidget {
                   s.role(member.role.name),
                   s.subTeam(member.subTeam.name),
                 ),
-                style: TypeScale.label.copyWith(color: AppColors.textFaint),
+                style: TypeScale.label.copyWith(
+                  color: context.colors.textFaint,
+                ),
               ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -174,13 +180,13 @@ class MembersCard extends StatelessWidget {
                     tooltip: s.resetPin,
                     onPressed: () => _resetPin(context, member),
                     icon: const Icon(Icons.password_outlined),
-                    color: AppColors.textFaint,
+                    color: context.colors.textFaint,
                   ),
                   IconButton(
                     tooltip: s.removeMember,
                     onPressed: () => _removeMember(context, member),
                     icon: const Icon(Icons.person_remove_outlined),
-                    color: AppColors.textFaint,
+                    color: context.colors.textFaint,
                   ),
                 ],
               ),

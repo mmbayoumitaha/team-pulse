@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'palette.dart';
 import 'tokens.dart';
 
 class AppTheme {
@@ -29,6 +28,7 @@ class AppTheme {
       useMaterial3: true,
       brightness: palette.brightness,
       colorScheme: scheme,
+      extensions: [palette],
       scaffoldBackgroundColor: palette.background,
       canvasColor: palette.background,
       fontFamily: TypeScale.family,

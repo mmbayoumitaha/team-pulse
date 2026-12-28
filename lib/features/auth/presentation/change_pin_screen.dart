@@ -94,7 +94,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
                 Text(
                   s.changePinMessage,
                   style: TypeScale.bodySmall.copyWith(
-                    color: AppColors.textMuted,
+                    color: context.colors.textMuted,
                   ),
                 ),
                 const SizedBox(height: Space.xl),
@@ -113,9 +113,10 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
                   error: _error,
                 ),
                 const SizedBox(height: Space.lg),
-                AppButtons.primary(s.savePin, _busy ? null : _save),
+                AppButtons.primary(context, s.savePin, _busy ? null : _save),
                 const SizedBox(height: Space.md),
                 AppButtons.text(
+                  context,
                   s.signOut,
                   () => context.read<AuthCubit>().signOut(),
                 ),

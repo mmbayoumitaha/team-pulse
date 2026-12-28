@@ -6,14 +6,18 @@ import 'bidi_text.dart';
 class AppButtons {
   const AppButtons._();
 
-  static Widget primary(String label, VoidCallback? onPressed) {
+  static Widget primary(
+    BuildContext context,
+    String label,
+    VoidCallback? onPressed,
+  ) {
     return FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.onAccent,
-        disabledBackgroundColor: AppColors.borderStrong,
-        disabledForegroundColor: AppColors.textFaint,
+        backgroundColor: context.colors.accent,
+        foregroundColor: context.colors.onAccent,
+        disabledBackgroundColor: context.colors.borderStrong,
+        disabledForegroundColor: context.colors.textFaint,
         textStyle: TypeScale.label.copyWith(
           fontSize: TypeScale.button.fontSize,
         ),
@@ -29,12 +33,16 @@ class AppButtons {
     );
   }
 
-  static Widget tonal(String label, VoidCallback? onPressed) {
+  static Widget tonal(
+    BuildContext context,
+    String label,
+    VoidCallback? onPressed,
+  ) {
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        backgroundColor: AppColors.surfaceRaised,
-        foregroundColor: AppColors.text,
+        backgroundColor: context.colors.surfaceRaised,
+        foregroundColor: context.colors.text,
         textStyle: TypeScale.label.copyWith(
           fontSize: TypeScale.button.fontSize,
         ),
@@ -44,18 +52,44 @@ class AppButtons {
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.md),
-          side: BorderSide(color: AppColors.border),
+          side: BorderSide(color: context.colors.border),
         ),
       ),
       child: Text(label),
     );
   }
 
-  static Widget text(String label, VoidCallback? onPressed) {
+  /// A destructive action: the same shape as [text], in the rejected colour.
+  static Widget danger(
+    BuildContext context,
+    String label,
+    VoidCallback? onPressed,
+  ) {
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.accent,
+        foregroundColor: context.colors.rejected,
+        textStyle: TypeScale.label.copyWith(
+          fontSize: TypeScale.button.fontSize,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.md,
+          vertical: Space.sm,
+        ),
+      ),
+      child: Text(label),
+    );
+  }
+
+  static Widget text(
+    BuildContext context,
+    String label,
+    VoidCallback? onPressed,
+  ) {
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: context.colors.accent,
         textStyle: TypeScale.label.copyWith(
           fontSize: TypeScale.button.fontSize,
         ),
@@ -105,7 +139,7 @@ class AppField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TypeScale.label.copyWith(color: AppColors.textMuted),
+          style: TypeScale.label.copyWith(color: context.colors.textMuted),
         ),
         const SizedBox(height: Space.sm),
         TextField(
@@ -116,13 +150,13 @@ class AppField extends StatelessWidget {
           textCapitalization: textCapitalization,
           onSubmitted: onSubmitted,
           style: TypeScale.body,
-          cursorColor: AppColors.accent,
+          cursorColor: context.colors.accent,
           decoration: InputDecoration(
             isDense: true,
             hintText: hint,
-            hintStyle: TypeScale.body.copyWith(color: AppColors.textFaint),
+            hintStyle: TypeScale.body.copyWith(color: context.colors.hint),
             filled: true,
-            fillColor: AppColors.surface,
+            fillColor: context.colors.surface,
             suffixIcon: suffix,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: Space.md,
@@ -130,18 +164,22 @@ class AppField extends StatelessWidget {
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
-              borderSide: BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: context.colors.borderStrong),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
               borderSide: BorderSide(
-                color: error == null ? AppColors.border : AppColors.rejected,
+                color: error == null
+                    ? context.colors.borderStrong
+                    : context.colors.rejected,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
               borderSide: BorderSide(
-                color: error == null ? AppColors.accent : AppColors.rejected,
+                color: error == null
+                    ? context.colors.accent
+                    : context.colors.rejected,
               ),
             ),
           ),
@@ -151,7 +189,7 @@ class AppField extends StatelessWidget {
             padding: const EdgeInsets.only(top: Space.xs),
             child: Text(
               error!,
-              style: TypeScale.label.copyWith(color: AppColors.rejected),
+              style: TypeScale.label.copyWith(color: context.colors.rejected),
             ),
           )
         else if (helper != null)
@@ -159,7 +197,7 @@ class AppField extends StatelessWidget {
             padding: const EdgeInsets.only(top: Space.xs),
             child: Text(
               helper!,
-              style: TypeScale.label.copyWith(color: AppColors.textFaint),
+              style: TypeScale.label.copyWith(color: context.colors.textMuted),
             ),
           ),
       ],
@@ -175,7 +213,7 @@ Future<T?> showAppSheet<T>({
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surfaceRaised,
+    backgroundColor: context.colors.surfaceRaised,
     builder: (context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
@@ -215,10 +253,10 @@ class AppSwitchRow extends StatelessWidget {
         Switch(
           value: value,
           onChanged: onChanged,
-          activeThumbColor: AppColors.onAccent,
-          activeTrackColor: AppColors.accent,
-          inactiveThumbColor: AppColors.textFaint,
-          inactiveTrackColor: AppColors.surfaceRaised,
+          activeThumbColor: context.colors.onAccent,
+          activeTrackColor: context.colors.accent,
+          inactiveThumbColor: context.colors.borderStrong,
+          inactiveTrackColor: context.colors.surfaceRaised,
         ),
       ],
     );
@@ -250,16 +288,18 @@ class ChoicePill extends StatelessWidget {
           vertical: Space.sm,
         ),
         decoration: BoxDecoration(
-          color: selected ? AppColors.accentSoft : AppColors.surfaceRaised,
+          color: selected
+              ? context.colors.accentSoft
+              : context.colors.surfaceRaised,
           borderRadius: BorderRadius.circular(Radii.pill),
           border: Border.all(
-            color: selected ? AppColors.accent : AppColors.border,
+            color: selected ? context.colors.accent : context.colors.border,
           ),
         ),
         child: BidiText(
           label,
           style: TypeScale.label.copyWith(
-            color: selected ? AppColors.accent : AppColors.textMuted,
+            color: selected ? context.colors.accent : context.colors.textMuted,
           ),
         ),
       ),
@@ -289,39 +329,39 @@ class AppSelect<T> extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TypeScale.label.copyWith(color: AppColors.textMuted),
+          style: TypeScale.label.copyWith(color: context.colors.textMuted),
         ),
         const SizedBox(height: Space.sm),
         DropdownButtonFormField<T>(
           initialValue: value,
           isExpanded: true,
-          dropdownColor: AppColors.surfaceRaised,
+          dropdownColor: context.colors.surfaceRaised,
           borderRadius: BorderRadius.circular(Radii.md),
           icon: Icon(
             Icons.keyboard_arrow_down,
-            color: AppColors.textFaint,
+            color: context.colors.textFaint,
             size: Sizes.iconSm,
           ),
           style: TypeScale.body,
           decoration: InputDecoration(
             isDense: true,
             filled: true,
-            fillColor: AppColors.surface,
+            fillColor: context.colors.surface,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: Space.md,
               vertical: Space.md,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
-              borderSide: BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: context.colors.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
-              borderSide: BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: context.colors.border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
-              borderSide: BorderSide(color: AppColors.accent),
+              borderSide: BorderSide(color: context.colors.accent),
             ),
           ),
           items: items,

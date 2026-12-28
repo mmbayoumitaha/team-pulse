@@ -75,7 +75,7 @@ class TaskCard extends StatelessWidget {
           const SizedBox(height: Space.xs),
           Text(
             s.taskMeta(assignee, task.milestone, formatDate(task.dueDate)),
-            style: TypeScale.label.copyWith(color: AppColors.textFaint),
+            style: TypeScale.label.copyWith(color: context.colors.textFaint),
           ),
           if (task.hasBlocker && (task.blockerNote ?? '').isNotEmpty) ...[
             const SizedBox(height: Space.sm),
@@ -84,13 +84,15 @@ class TaskCard extends StatelessWidget {
                 Icon(
                   Icons.report_problem_outlined,
                   size: Sizes.iconXs,
-                  color: AppColors.rejected,
+                  color: context.colors.rejected,
                 ),
                 const SizedBox(width: Space.xs),
                 Expanded(
                   child: Text(
                     task.blockerNote!,
-                    style: TypeScale.label.copyWith(color: AppColors.rejected),
+                    style: TypeScale.label.copyWith(
+                      color: context.colors.rejected,
+                    ),
                   ),
                 ),
               ],
@@ -101,11 +103,13 @@ class TaskCard extends StatelessWidget {
             children: [
               if (_isMine && task.status == TaskStatus.todo)
                 AppButtons.text(
+                  context,
                   s.start,
                   () => context.read<TaskCubit>().startTask(task),
                 ),
               if (_isMine && task.canSubmitReport)
                 AppButtons.text(
+                  context,
                   s.report,
                   () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -124,10 +128,10 @@ class TaskCard extends StatelessWidget {
                       vertical: Space.xs,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.rejected.withValues(alpha: 0.14),
+                      color: context.colors.rejected.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(Radii.pill),
                       border: Border.all(
-                        color: AppColors.rejected.withValues(alpha: 0.35),
+                        color: context.colors.rejected.withValues(alpha: 0.35),
                       ),
                     ),
                     child: Row(
@@ -136,13 +140,13 @@ class TaskCard extends StatelessWidget {
                         Icon(
                           Icons.report_problem,
                           size: Sizes.iconXs,
-                          color: AppColors.rejected,
+                          color: context.colors.rejected,
                         ),
                         const SizedBox(width: Space.xs),
                         Text(
                           s.blocked,
                           style: TypeScale.label.copyWith(
-                            color: AppColors.rejected,
+                            color: context.colors.rejected,
                           ),
                         ),
                       ],
@@ -150,7 +154,11 @@ class TaskCard extends StatelessWidget {
                   ),
                 )
               else
-                AppButtons.text(s.blocker, () => _setBlocker(context, true)),
+                AppButtons.text(
+                  context,
+                  s.blocker,
+                  () => _setBlocker(context, true),
+                ),
             ],
           ),
         ],

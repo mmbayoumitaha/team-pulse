@@ -93,6 +93,7 @@ class TasksView extends StatelessWidget {
               title: s.noTasksTitle,
               message: s.noTasksMessage,
               action: AppButtons.tonal(
+                context,
                 s.createFirstTask,
                 () => _openCreate(context),
               ),

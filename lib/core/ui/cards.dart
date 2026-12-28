@@ -20,9 +20,9 @@ class AppCard extends StatelessWidget {
     final content = Padding(padding: padding, child: child);
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Material(
         color: Colors.transparent,
@@ -50,7 +50,7 @@ class SectionHeader extends StatelessWidget {
             child: Text(
               title,
               style: TypeScale.label.copyWith(
-                color: AppColors.textFaint,
+                color: context.colors.textFaint,
                 letterSpacing: 0.8,
               ),
             ),

@@ -120,7 +120,6 @@ Widget _screen({
   Locale locale = const Locale('en'),
 }) {
   final palette = Palettes.of(Brightness.dark);
-  AppColors.apply(palette);
   final reportsCubit = TaskReportsCubit()..emit(TaskReportsLoaded(reports));
   final feed = ChannelFeedCubit();
   feed.emit(

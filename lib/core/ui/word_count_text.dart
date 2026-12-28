@@ -26,7 +26,7 @@ class WordCountText extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.strings;
     final textStyle =
-        style ?? TypeScale.label.copyWith(color: AppColors.textFaint);
+        style ?? TypeScale.label.copyWith(color: context.colors.textFaint);
     return Directionality(
       textDirection: Directionality.of(context),
       child: Row(

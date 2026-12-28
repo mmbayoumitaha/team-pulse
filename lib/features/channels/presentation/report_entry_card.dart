@@ -120,7 +120,9 @@ class ReportEntryCard extends StatelessWidget {
             LabeledText(
               label: s.learnedLabel,
               text: report.whatLearned,
-              style: TypeScale.bodySmall.copyWith(color: AppColors.textMuted),
+              style: TypeScale.bodySmall.copyWith(
+                color: context.colors.textMuted,
+              ),
             ),
           ],
           if (report.rejectReason != null) ...[
@@ -128,7 +130,9 @@ class ReportEntryCard extends StatelessWidget {
             LabeledText(
               label: s.rejectedLabel,
               text: report.rejectReason!,
-              style: TypeScale.bodySmall.copyWith(color: AppColors.rejected),
+              style: TypeScale.bodySmall.copyWith(
+                color: context.colors.rejected,
+              ),
             ),
           ],
           const SizedBox(height: Space.md),
@@ -136,7 +140,9 @@ class ReportEntryCard extends StatelessWidget {
             children: [
               BidiText(
                 s.wordsCount(report.wordCount),
-                style: TypeScale.label.copyWith(color: AppColors.textFaint),
+                style: TypeScale.label.copyWith(
+                  color: context.colors.textFaint,
+                ),
               ),
               const Spacer(),
               if (user.isLeader)
@@ -144,15 +150,17 @@ class ReportEntryCard extends StatelessWidget {
                   tooltip: s.deleteReport,
                   onPressed: () => _delete(context),
                   icon: const Icon(Icons.delete_outline),
-                  color: AppColors.textFaint,
+                  color: context.colors.textFaint,
                 ),
               if (canReview) ...[
                 AppButtons.tonal(
+                  context,
                   s.reject,
                   () => _review(context, approve: false),
                 ),
                 const SizedBox(width: Space.sm),
                 AppButtons.primary(
+                  context,
                   s.approve,
                   () => _review(context, approve: true),
                 ),

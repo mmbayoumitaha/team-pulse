@@ -225,7 +225,7 @@ class _TaskSummaryCard extends StatelessWidget {
           const SizedBox(height: Space.sm),
           BidiText(
             task.description.isEmpty ? s.noDescription : task.description,
-            style: TypeScale.body.copyWith(color: AppColors.textMuted),
+            style: TypeScale.body.copyWith(color: context.colors.textMuted),
           ),
           const SizedBox(height: Space.lg),
           Wrap(
@@ -267,10 +267,10 @@ class _TaskSummaryCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(Space.md),
               decoration: BoxDecoration(
-                color: AppColors.rejected.withValues(alpha: 0.12),
+                color: context.colors.rejected.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(Radii.md),
                 border: Border.all(
-                  color: AppColors.rejected.withValues(alpha: 0.3),
+                  color: context.colors.rejected.withValues(alpha: 0.3),
                 ),
               ),
               child: Column(
@@ -281,14 +281,14 @@ class _TaskSummaryCard extends StatelessWidget {
                       Icon(
                         Icons.report_problem_outlined,
                         size: Sizes.iconXs,
-                        color: AppColors.rejected,
+                        color: context.colors.rejected,
                       ),
                       const SizedBox(width: Space.xs),
                       Expanded(
                         child: BidiText(
                           task.blockerNote!,
                           style: TypeScale.bodySmall.copyWith(
-                            color: AppColors.rejected,
+                            color: context.colors.rejected,
                           ),
                         ),
                       ),
@@ -299,7 +299,7 @@ class _TaskSummaryCard extends StatelessWidget {
                     Text(
                       s.blockerRaisedBy(raiser),
                       style: TypeScale.label.copyWith(
-                        color: AppColors.textFaint,
+                        color: context.colors.textFaint,
                       ),
                     ),
                   ],
@@ -312,11 +312,13 @@ class _TaskSummaryCard extends StatelessWidget {
             children: [
               if (isMine && task.status == TaskStatus.todo)
                 AppButtons.text(
+                  context,
                   s.start,
                   () => context.read<TaskCubit>().startTask(task),
                 ),
               if (isMine && task.canSubmitReport)
                 AppButtons.text(
+                  context,
                   s.report,
                   () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -327,10 +329,12 @@ class _TaskSummaryCard extends StatelessWidget {
                 ),
               const Spacer(),
               AppButtons.text(
+                context,
                 task.hasBlocker ? s.blocked : s.blocker,
                 () => onSetBlocker(!task.hasBlocker),
               ),
-              if (user.isLeader) AppButtons.text(s.deleteTask, onDelete),
+              if (user.isLeader)
+                AppButtons.danger(context, s.deleteTask, onDelete),
             ],
           ),
         ],

@@ -67,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text(
                     s.tagline,
                     style: TypeScale.bodySmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: context.colors.textMuted,
                     ),
                   ),
                   const SizedBox(height: Space.xxl),
@@ -92,7 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       icon: Icon(
                         _showPin ? Icons.visibility_off : Icons.visibility,
                         size: Sizes.iconSm,
-                        color: AppColors.textFaint,
+                        color: context.colors.textFaint,
                       ),
                       onPressed: () => setState(() => _showPin = !_showPin),
                     ),
@@ -116,7 +116,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                     ),
                                   )
-                                : AppButtons.primary(s.signIn, _submit),
+                                : AppButtons.primary(
+                                    context,
+                                    s.signIn,
+                                    _submit,
+                                  ),
                           ),
                           if (state is AuthError)
                             Padding(
@@ -124,12 +128,12 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Container(
                                 padding: const EdgeInsets.all(Space.md),
                                 decoration: BoxDecoration(
-                                  color: AppColors.rejected.withValues(
+                                  color: context.colors.rejected.withValues(
                                     alpha: 0.12,
                                   ),
                                   borderRadius: BorderRadius.circular(Radii.md),
                                   border: Border.all(
-                                    color: AppColors.rejected.withValues(
+                                    color: context.colors.rejected.withValues(
                                       alpha: 0.3,
                                     ),
                                   ),
@@ -137,7 +141,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 child: Text(
                                   state.message(s),
                                   style: TypeScale.bodySmall.copyWith(
-                                    color: AppColors.rejected,
+                                    color: context.colors.rejected,
                                   ),
                                 ),
                               ),
@@ -149,7 +153,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: Space.xl),
                   Text(
                     s.firstSignInNote,
-                    style: TypeScale.label.copyWith(color: AppColors.textFaint),
+                    style: TypeScale.label.copyWith(
+                      color: context.colors.textFaint,
+                    ),
                   ),
                 ],
               ),

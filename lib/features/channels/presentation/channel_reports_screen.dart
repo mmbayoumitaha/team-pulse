@@ -98,14 +98,17 @@ class ChannelReportsScreen extends StatelessWidget {
           Text(s.manage, style: TypeScale.title),
           const SizedBox(height: Space.md),
           AppButtons.text(
+            context,
             s.editChannel,
             () => Navigator.of(context).pop('edit'),
           ),
           AppButtons.text(
+            context,
             s.channelLeadLabel,
             () => Navigator.of(context).pop('lead'),
           ),
           AppButtons.text(
+            context,
             s.deleteChannel,
             () => Navigator.of(context).pop('delete'),
           ),
@@ -129,9 +132,14 @@ class ChannelReportsScreen extends StatelessWidget {
         children: [
           Text(s.channelLeadLabel, style: TypeScale.title),
           const SizedBox(height: Space.md),
-          AppButtons.text(s.noLead, () => Navigator.of(context).pop('')),
+          AppButtons.text(
+            context,
+            s.noLead,
+            () => Navigator.of(context).pop(''),
+          ),
           for (final member in members.state)
             AppButtons.text(
+              context,
               member.name,
               () => Navigator.of(context).pop(member.id),
             ),
@@ -194,17 +202,17 @@ class ChannelReportsScreen extends StatelessWidget {
                               tooltip: s.manage,
                               onPressed: () => _manage(context, state),
                               icon: const Icon(Icons.more_vert),
-                              color: AppColors.textMuted,
+                              color: context.colors.textMuted,
                             )
                           : const SizedBox.shrink(),
                     ),
                 ],
                 bottom: TabBar(
-                  indicatorColor: AppColors.accent,
+                  indicatorColor: context.colors.accent,
                   indicatorSize: TabBarIndicatorSize.label,
-                  dividerColor: AppColors.border,
-                  labelColor: AppColors.text,
-                  unselectedLabelColor: AppColors.textFaint,
+                  dividerColor: context.colors.border,
+                  labelColor: context.colors.text,
+                  unselectedLabelColor: context.colors.textFaint,
                   labelStyle: TypeScale.label,
                   unselectedLabelStyle: TypeScale.label,
                   tabs: [

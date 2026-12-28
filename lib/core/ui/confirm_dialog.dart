@@ -30,21 +30,26 @@ class ConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.strings;
     return AlertDialog(
-      backgroundColor: AppColors.surfaceRaised,
+      backgroundColor: context.colors.surfaceRaised,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.lg),
       ),
       title: BidiText(title, style: TypeScale.title),
       content: BidiText(
         message,
-        style: TypeScale.bodySmall.copyWith(color: AppColors.textMuted),
+        style: TypeScale.bodySmall.copyWith(color: context.colors.textMuted),
       ),
       actions: [
         AppButtons.text(
+          context,
           cancelLabel ?? s.cancel,
           () => Navigator.of(context).pop(false),
         ),
-        AppButtons.text(confirmLabel, () => Navigator.of(context).pop(true)),
+        AppButtons.text(
+          context,
+          confirmLabel,
+          () => Navigator.of(context).pop(true),
+        ),
       ],
     );
   }

@@ -10,7 +10,7 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = AppColors.status(status);
+    final color = context.colors.status(status);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: Space.sm,
@@ -66,9 +66,9 @@ class WordMeter extends StatelessWidget {
             builder: (_, value, _) => LinearProgressIndicator(
               value: value,
               minHeight: 4,
-              backgroundColor: AppColors.border,
+              backgroundColor: context.colors.borderStrong,
               valueColor: AlwaysStoppedAnimation(
-                done ? AppColors.approved : AppColors.accent,
+                done ? context.colors.approved : context.colors.accent,
               ),
             ),
           ),
@@ -77,7 +77,7 @@ class WordMeter extends StatelessWidget {
         Text(
           '$count / $required_ words',
           style: TypeScale.label.copyWith(
-            color: done ? AppColors.approved : AppColors.textFaint,
+            color: done ? context.colors.approved : context.colors.textFaint,
           ),
         ),
       ],

@@ -92,7 +92,7 @@ class _ChannelFormSheetState extends State<ChannelFormSheet> {
           const SizedBox(height: Space.xs),
           BidiText(
             widget.parent!.name,
-            style: TypeScale.label.copyWith(color: AppColors.textFaint),
+            style: TypeScale.label.copyWith(color: context.colors.textFaint),
           ),
         ],
         const SizedBox(height: Space.lg),
@@ -135,9 +135,13 @@ class _ChannelFormSheetState extends State<ChannelFormSheet> {
         const SizedBox(height: Space.lg),
         Row(
           children: [
-            AppButtons.text(s.cancel, () => Navigator.of(context).pop()),
+            AppButtons.text(
+              context,
+              s.cancel,
+              () => Navigator.of(context).pop(),
+            ),
             const Spacer(),
-            AppButtons.primary(s.save, _save),
+            AppButtons.primary(context, s.save, _save),
           ],
         ),
       ],

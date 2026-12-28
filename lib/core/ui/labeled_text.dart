@@ -26,7 +26,9 @@ class LabeledText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final screen = Directionality.of(context);
-    final labelStyle = TypeScale.label.copyWith(color: AppColors.textFaint);
+    final labelStyle = TypeScale.label.copyWith(
+      color: context.colors.textFaint,
+    );
     final bodyStyle = style ?? TypeScale.bodySmall;
     final sameDirection =
         (directionOfContent(label) ?? screen) ==

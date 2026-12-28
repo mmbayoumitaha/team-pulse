@@ -23,7 +23,6 @@ void main() {
 
   Future<void> shot(
     WidgetTester tester,
-    SplashBrand brand,
     String name, {
     double surfaceWidth = 390,
   }) async {
@@ -31,7 +30,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        home: SplashScreen(brand: brand),
+        home: const SplashScreen(),
       ),
     );
     // The lockup is a real asset: load it the way the app would, or the
@@ -49,24 +48,11 @@ void main() {
     );
   }
 
-  test('the shipped splash is the sage option', () {
-    expect(kSplashBrand, SplashBrand.sageField);
+  testWidgets('splash on the brand field', (tester) async {
+    await shot(tester, 'splash_sage');
   });
 
-  testWidgets('splash on the logo field', (tester) async {
-    await shot(tester, SplashBrand.purpleField, 'splash_purple');
-  });
-
-  testWidgets('splash on the app accent', (tester) async {
-    await shot(tester, SplashBrand.sageField, 'splash_sage');
-  });
-
-  testWidgets('splash on the app accent, narrow phone', (tester) async {
-    await shot(
-      tester,
-      SplashBrand.sageField,
-      'splash_sage_320',
-      surfaceWidth: 320,
-    );
+  testWidgets('splash on the brand field, narrow phone', (tester) async {
+    await shot(tester, 'splash_sage_320', surfaceWidth: 320);
   });
 }

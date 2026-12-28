@@ -76,7 +76,7 @@ class _TeamSettingsCardState extends State<TeamSettingsCard> {
           const SizedBox(height: Space.lg),
           Text(
             s.alertHour(_draft.dailyAlertHour),
-            style: TypeScale.label.copyWith(color: AppColors.textMuted),
+            style: TypeScale.label.copyWith(color: context.colors.textMuted),
           ),
           Slider(
             value: _draft.dailyAlertHour.toDouble(),
@@ -137,6 +137,7 @@ class _TeamSettingsCardState extends State<TeamSettingsCard> {
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: AppButtons.primary(
+              context,
               _saving ? s.saving : s.save,
               _saving ? null : _save,
             ),

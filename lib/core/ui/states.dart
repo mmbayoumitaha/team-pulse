@@ -30,11 +30,11 @@ class EmptyState extends StatelessWidget {
               width: 56,
               height: Sizes.navItem,
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.colors.surface,
                 borderRadius: BorderRadius.circular(Radii.lg),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: context.colors.border),
               ),
-              child: Icon(icon, color: AppColors.textFaint),
+              child: Icon(icon, color: context.colors.textFaint),
             ),
             const SizedBox(height: Space.lg),
             Text(title, style: TypeScale.title),
@@ -42,7 +42,9 @@ class EmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TypeScale.bodySmall.copyWith(color: AppColors.textMuted),
+              style: TypeScale.bodySmall.copyWith(
+                color: context.colors.textMuted,
+              ),
             ),
             if (action != null) ...[const SizedBox(height: Space.lg), ?action],
           ],
@@ -66,7 +68,7 @@ class ErrorState extends StatelessWidget {
       message: message,
       action: onRetry == null
           ? null
-          : AppButtons.tonal(context.strings.tryAgain, onRetry),
+          : AppButtons.tonal(context, context.strings.tryAgain, onRetry),
     );
   }
 }
@@ -105,9 +107,9 @@ class _SkeletonListState extends State<SkeletonList>
         child: Container(
           height: Sizes.skeletonRow,
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.colors.surface,
             borderRadius: BorderRadius.circular(Radii.lg),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: context.colors.border),
           ),
         ),
       ),

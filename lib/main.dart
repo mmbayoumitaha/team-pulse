@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'core/i18n/locale_cubit.dart';
 import 'core/services/push_service.dart';
 import 'core/i18n/strings.dart';
-import 'core/theme/tokens.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_cubit.dart';
 import 'features/auth/cubit/auth_cubit.dart';
@@ -68,10 +67,6 @@ class TeamPulseApp extends StatelessWidget {
                 AppStringsDelegate(),
                 ...GlobalMaterialLocalizations.delegates,
               ],
-              builder: (context, child) {
-                AppColors.apply(prefs.paletteFor(Theme.of(context).brightness));
-                return child ?? const SizedBox.shrink();
-              },
               home: const _AuthGate(),
             );
           },

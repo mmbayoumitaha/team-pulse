@@ -85,7 +85,11 @@ class ChannelsView extends StatelessWidget {
             title: s.noChannelsTitle,
             message: s.noChannelsMessage,
             action: user.isLeader
-                ? AppButtons.tonal(s.newChannel, () => _createChannel(context))
+                ? AppButtons.tonal(
+                    context,
+                    s.newChannel,
+                    () => _createChannel(context),
+                  )
                 : null,
           );
         }
@@ -105,7 +109,11 @@ class ChannelsView extends StatelessWidget {
             SectionHeader(
               title: s.channelsSection,
               trailing: user.isLeader
-                  ? AppButtons.text(s.newChannel, () => _createChannel(context))
+                  ? AppButtons.text(
+                      context,
+                      s.newChannel,
+                      () => _createChannel(context),
+                    )
                   : null,
             ),
             for (final channel in roots) ...[
@@ -132,7 +140,7 @@ class ChannelsView extends StatelessWidget {
                   Text(
                     s.channelsExplainer,
                     style: TypeScale.bodySmall.copyWith(
-                      color: AppColors.textMuted,
+                      color: context.colors.textMuted,
                     ),
                   ),
                   const SizedBox(height: Space.md),

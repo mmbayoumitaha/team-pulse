@@ -154,7 +154,6 @@ Widget _shell({
   required Widget body,
   required int index,
 }) {
-  AppColors.apply(palette);
   return MultiBlocProvider(
     providers: [
       BlocProvider<AuthCubit>.value(value: AuthCubit()),

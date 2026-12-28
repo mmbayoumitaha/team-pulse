@@ -1,54 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'palette.dart';
+export 'palette.dart';
 
 /// The colour tokens the screens use. They resolve against the palette the
 /// member picked (and the current brightness), so a screen never names a
 /// colour itself.
-class AppColors {
-  const AppColors._();
-
-  static AppPalette _current = Palettes.forestSageDark;
-
-  static AppPalette get palette => _current;
-
-  static void apply(AppPalette palette) => _current = palette;
-
-  static Color get background => _current.background;
-  static Color get surface => _current.surface;
-  static Color get surfaceRaised => _current.surfaceRaised;
-  static Color get border => _current.border;
-  static Color get borderStrong => _current.borderStrong;
-  static Color get accent => _current.accent;
-  static Color get onAccent => _current.onAccent;
-  static Color get accentSoft => _current.accentSoft;
-  static Color get text => _current.text;
-  static Color get textMuted => _current.textMuted;
-  static Color get textFaint => _current.textFaint;
-
-  // Status colours, named for their role rather than their hue.
-  static Color get approved => _current.approved;
-  static Color get rejected => _current.rejected;
-  static Color get pending => _current.pending;
-  static Color get inProgress => _current.inProgress;
-
-  static Color status(String status) {
-    switch (status) {
-      case 'approved':
-        return approved;
-      case 'rejected':
-      case 'overdue':
-        return rejected;
-      case 'pendingReview':
-        return pending;
-      case 'inProgress':
-        return inProgress;
-      default:
-        return textFaint;
-    }
-  }
-}
-
 class Space {
   const Space._();
 

@@ -477,41 +477,43 @@ void main() {
                   padding: const EdgeInsets.all(Space.lg),
                   children: [
                     const SectionHeader(title: 'CHANNELS'),
-                    AppCard(
-                      padding: const EdgeInsets.all(Space.md),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: AppColors.accentSoft,
-                              borderRadius: BorderRadius.circular(Radii.md),
+                    Builder(
+                      builder: (context) => AppCard(
+                        padding: const EdgeInsets.all(Space.md),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: context.colors.accentSoft,
+                                borderRadius: BorderRadius.circular(Radii.md),
+                              ),
+                              child: Icon(
+                                Icons.account_tree_outlined,
+                                size: 20,
+                                color: context.colors.accent,
+                              ),
                             ),
-                            child: Icon(
-                              Icons.account_tree_outlined,
-                              size: 20,
-                              color: AppColors.accent,
-                            ),
-                          ),
-                          const SizedBox(width: Space.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Embedded', style: TypeScale.title),
-                                SizedBox(height: 2),
-                                Text(
-                                  'Hardware · 4 branches',
-                                  style: TypeScale.label.copyWith(
-                                    color: AppColors.textFaint,
+                            const SizedBox(width: Space.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Embedded', style: TypeScale.title),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'Hardware · 4 branches',
+                                    style: TypeScale.label.copyWith(
+                                      color: context.colors.textFaint,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          DirectionalChevron(),
-                        ],
+                            DirectionalChevron(),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: Space.lg),
@@ -554,14 +556,16 @@ void main() {
                       ),
                     ),
                     const SizedBox(height: Space.lg),
-                    Row(
-                      children: [
-                        AppButtons.primary('Approve', () {}),
-                        const SizedBox(width: Space.sm),
-                        AppButtons.tonal('Reject', () {}),
-                        const SizedBox(width: Space.sm),
-                        AppButtons.text('Later', () {}),
-                      ],
+                    Builder(
+                      builder: (context) => Row(
+                        children: [
+                          AppButtons.primary(context, 'Approve', () {}),
+                          const SizedBox(width: Space.sm),
+                          AppButtons.tonal(context, 'Reject', () {}),
+                          const SizedBox(width: Space.sm),
+                          AppButtons.text(context, 'Later', () {}),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: Space.lg),
                     const EmptyState(

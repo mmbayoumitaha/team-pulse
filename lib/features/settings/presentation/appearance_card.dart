@@ -81,7 +81,7 @@ class _Label extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: Space.sm),
       child: Text(
         text,
-        style: TypeScale.label.copyWith(color: AppColors.textMuted),
+        style: TypeScale.label.copyWith(color: context.colors.textMuted),
       ),
     );
   }

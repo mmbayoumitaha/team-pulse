@@ -1,8 +1,9 @@
 import 'dart:async';
-import 'dart:ui' show Color;
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+import '../theme/palette.dart';
 
 /// Push plumbing: the Android channel every notification lands in, the runtime
 /// permission, and the device token the team's alerts are addressed to.
@@ -92,7 +93,7 @@ class PushService {
             importance: Importance.high,
             priority: Priority.high,
             icon: 'ic_notification',
-            color: Color(0xFF4F7A5C),
+            color: kBrandSage,
           ),
         ),
       );

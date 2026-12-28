@@ -15,12 +15,12 @@ class MetaRow extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: Sizes.iconXs, color: AppColors.textFaint),
+        Icon(icon, size: Sizes.iconXs, color: context.colors.textFaint),
         const SizedBox(width: Space.xs),
         Flexible(
           child: BidiText(
             label,
-            style: TypeScale.label.copyWith(color: AppColors.textMuted),
+            style: TypeScale.label.copyWith(color: context.colors.textMuted),
           ),
         ),
       ],
@@ -42,11 +42,11 @@ class StatColumn extends StatelessWidget {
       children: [
         Text(
           value,
-          style: TypeScale.titleLarge.copyWith(color: AppColors.accent),
+          style: TypeScale.titleLarge.copyWith(color: context.colors.accent),
         ),
         Text(
           label,
-          style: TypeScale.label.copyWith(color: AppColors.textFaint),
+          style: TypeScale.label.copyWith(color: context.colors.textFaint),
         ),
       ],
     );

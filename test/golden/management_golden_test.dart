@@ -12,7 +12,6 @@ import 'package:team_pulse/core/config/app_config_model.dart';
 import 'package:team_pulse/core/i18n/locale_cubit.dart';
 import 'package:team_pulse/core/i18n/strings.dart';
 import 'package:team_pulse/core/theme/app_theme.dart';
-import 'package:team_pulse/core/theme/palette.dart';
 import 'package:team_pulse/core/theme/theme_cubit.dart';
 import 'package:team_pulse/core/theme/tokens.dart';
 import 'package:team_pulse/core/ui/confirm_dialog.dart';
@@ -86,7 +85,6 @@ void main() {
     double surfaceWidth = 390,
   }) async {
     final palette = Palettes.of(dark ? Brightness.dark : Brightness.light);
-    AppColors.apply(palette);
     await tester.binding.setSurfaceSize(Size(surfaceWidth, 844));
     if (assets.isNotEmpty) {
       // Warm the image cache first, or the goldens capture an empty box.

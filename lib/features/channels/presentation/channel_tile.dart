@@ -36,13 +36,13 @@ class ChannelTile extends StatelessWidget {
             width: Sizes.avatar,
             height: Sizes.avatar,
             decoration: BoxDecoration(
-              color: AppColors.accentSoft,
+              color: context.colors.accentSoft,
               borderRadius: BorderRadius.circular(Radii.md),
             ),
             child: Icon(
               Icons.account_tree_outlined,
               size: Sizes.iconMd,
-              color: AppColors.accent,
+              color: context.colors.accent,
             ),
           ),
           const SizedBox(width: Space.md),
@@ -54,7 +54,9 @@ class ChannelTile extends StatelessWidget {
                 const SizedBox(height: Space.xs),
                 Text(
                   s.channelSubtitle(subTeam, branches),
-                  style: TypeScale.label.copyWith(color: AppColors.textFaint),
+                  style: TypeScale.label.copyWith(
+                    color: context.colors.textFaint,
+                  ),
                 ),
                 const SizedBox(height: Space.sm),
                 Wrap(

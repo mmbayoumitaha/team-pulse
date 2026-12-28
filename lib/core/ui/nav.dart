@@ -44,8 +44,8 @@ class AppBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.border)),
+        color: context.colors.background,
+        border: Border(top: BorderSide(color: context.colors.border)),
       ),
       child: SafeArea(
         top: false,
@@ -85,7 +85,7 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.accent : AppColors.textFaint;
+    final color = selected ? context.colors.accent : context.colors.textFaint;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(Radii.md),
@@ -94,7 +94,7 @@ class _NavButton extends StatelessWidget {
         curve: Motion.curve,
         padding: const EdgeInsets.symmetric(vertical: Space.sm),
         decoration: BoxDecoration(
-          color: selected ? AppColors.accentSoft : Colors.transparent,
+          color: selected ? context.colors.accentSoft : Colors.transparent,
           borderRadius: BorderRadius.circular(Radii.md),
         ),
         child: Column(
@@ -147,14 +147,16 @@ class GlassBottomNav extends StatelessWidget {
       ),
       child: Builder(
         builder: (context) {
-          final dark = AppColors.palette.brightness == Brightness.dark;
+          final dark = context.colors.brightness == Brightness.dark;
           return DecoratedBox(
             // The shadow lives outside the clip, or it bleeds into the glass.
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(Radii.pill),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.22 : 0.09),
+                  color: context.colors.text.withValues(
+                    alpha: dark ? 0.22 : 0.09,
+                  ),
                   blurRadius: dark ? 28 : 16,
                   offset: Offset(0, dark ? 12 : 6),
                 ),
@@ -171,29 +173,26 @@ class GlassBottomNav extends StatelessWidget {
                 ),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: dark
-                        ? AppColors.surface.withValues(alpha: 0.62)
-                        : Colors.white.withValues(alpha: 0.62),
+                    color: context.colors.surface.withValues(
+                      alpha: dark ? 0.62 : 0.62,
+                    ),
                     borderRadius: BorderRadius.circular(Radii.pill),
                     border: Border.all(
-                      color: dark
-                          ? AppColors.borderStrong.withValues(alpha: 0.55)
-                          : Colors.white.withValues(alpha: 0.95),
+                      color: context.colors.borderStrong.withValues(
+                        alpha: dark ? 0.55 : 0.85,
+                      ),
                     ),
                     gradient: LinearGradient(
                       begin: AlignmentDirectional.topCenter,
                       end: AlignmentDirectional.bottomCenter,
-                      colors: dark
-                          ? [
-                              Colors.white.withValues(alpha: 0.10),
-                              Colors.white.withValues(alpha: 0.02),
-                            ]
-                          // Light glass leans on a white veil, not the blur
-                          // alone, or the blurred ink reads grey.
-                          : [
-                              Colors.white.withValues(alpha: 0.50),
-                              Colors.white.withValues(alpha: 0.26),
-                            ],
+                      colors: [
+                        context.colors.surfaceRaised.withValues(
+                          alpha: dark ? 0.10 : 0.50,
+                        ),
+                        context.colors.surfaceRaised.withValues(
+                          alpha: dark ? 0.02 : 0.26,
+                        ),
+                      ],
                     ),
                   ),
                   padding: const EdgeInsets.all(Space.sm),
@@ -229,12 +228,12 @@ class GlassBottomNav extends StatelessWidget {
                               child: DecoratedBox(
                                 key: const ValueKey('navIndicator'),
                                 decoration: BoxDecoration(
-                                  color: AppColors.accentSoft,
+                                  color: context.colors.accentSoft,
                                   borderRadius: BorderRadius.circular(
                                     Radii.pill,
                                   ),
                                   border: Border.all(
-                                    color: AppColors.accent.withValues(
+                                    color: context.colors.accent.withValues(
                                       alpha: 0.35,
                                     ),
                                   ),
@@ -281,7 +280,7 @@ class _GlassNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.accent : AppColors.textMuted;
+    final color = selected ? context.colors.accent : context.colors.textMuted;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(Radii.pill),

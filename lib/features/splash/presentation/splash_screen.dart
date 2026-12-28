@@ -1,39 +1,16 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/palette.dart';
 import '../../../core/ui/brand_mark.dart';
 
-/// Which splash the app opens with.
-///
-/// The mark on the app's Forest Sage accent, which is what ships: the splash,
-/// the launcher icon and the app all use one colour. The logo's own purple
-/// field stays available as the other option, one line away.
-enum SplashBrand { purpleField, sageField }
-
-const SplashBrand kSplashBrand = SplashBrand.sageField;
-
+/// The splash is the brand field: one colour, the same one the launcher icon
+/// and the app's accent use. There is no second option to choose from.
 class SplashBrandStyle {
-  const SplashBrandStyle({
-    required this.background,
-    required this.statusBarIcons,
-  });
+  const SplashBrandStyle._();
 
-  final Color background;
-  final Brightness statusBarIcons;
-
-  static const purple = SplashBrandStyle(
-    // Sampled from the artwork itself, not the rounded value in the brief.
-    background: Color(0xFF4C1C94),
-    statusBarIcons: Brightness.light,
-  );
-
-  static const sage = SplashBrandStyle(
-    background: Color(0xFF4F7A5C),
-    statusBarIcons: Brightness.light,
-  );
-
-  static SplashBrandStyle of(SplashBrand brand) =>
-      brand == SplashBrand.sageField ? sage : purple;
+  static const background = kBrandSage;
+  static const statusBarIcons = Brightness.light;
 }
 
 /// The first screen: the mark and the wordmark on the brand field.
@@ -42,21 +19,18 @@ class SplashBrandStyle {
 /// there is no timer here, the auth gate swaps it out the moment the answer
 /// arrives.
 class SplashScreen extends StatelessWidget {
-  const SplashScreen({super.key, this.brand = kSplashBrand});
-
-  final SplashBrand brand;
+  const SplashScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final style = SplashBrandStyle.of(brand);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: style.statusBarIcons,
+        statusBarIconBrightness: SplashBrandStyle.statusBarIcons,
         statusBarBrightness: Brightness.dark,
       ),
       child: ColoredBox(
-        color: style.background,
+        color: SplashBrandStyle.background,
         child: Center(
           child: const FractionallySizedBox(
             widthFactor: 0.62,

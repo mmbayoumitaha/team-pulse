@@ -155,7 +155,6 @@ Widget _shell({
   bool showNav = true,
 }) {
   final palette = Palettes.of(Brightness.dark);
-  AppColors.apply(palette);
   return MultiBlocProvider(
     providers: [
       BlocProvider<AuthCubit>.value(value: AuthCubit()),

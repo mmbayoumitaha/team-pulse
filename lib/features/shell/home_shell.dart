@@ -95,7 +95,7 @@ class _HomeShellState extends State<HomeShell> {
                   IconButton(
                     tooltip: s.signOut,
                     icon: const Icon(Icons.logout, size: Sizes.iconSm),
-                    color: AppColors.textFaint,
+                    color: context.colors.textFaint,
                     onPressed: () => context.read<AuthCubit>().signOut(),
                   ),
                 ],

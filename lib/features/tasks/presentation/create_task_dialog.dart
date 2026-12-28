@@ -143,7 +143,9 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
             else
               Text(
                 s.noChannelsToPick,
-                style: TypeScale.bodySmall.copyWith(color: AppColors.textFaint),
+                style: TypeScale.bodySmall.copyWith(
+                  color: context.colors.textFaint,
+                ),
               ),
             // A member's side task is their own: no assignee to pick and no
             // core task to choose, which is what the rules allow them.
