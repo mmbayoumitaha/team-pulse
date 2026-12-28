@@ -1,0 +1,92 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/config/app_config_model.dart';
+import '../data/models/task_model.dart';
+
+abstract class TaskState {}
+
+class TaskLoading extends TaskState {}
+
+class TaskLoaded extends TaskState {
+  final List<TaskModel> tasks;
+
+  TaskLoaded(this.tasks);
+}
+
+class TaskError extends TaskState {
+  final String message;
+
+  TaskError(this.message);
+}
+
+class TaskCubit extends Cubit<TaskState> {
+  final FirebaseFirestore _firestore;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
+
+  TaskCubit({FirebaseFirestore? firestore})
+    : _firestore = firestore ?? FirebaseFirestore.instance,
+      super(TaskLoading());
+
+  void watchTasks() {
+    _sub?.cancel();
+    _sub = _firestore
+        .collection('tasks')
+        .orderBy('dueDate')
+        .snapshots()
+        .listen(
+          (snap) => emit(
+            TaskLoaded(
+              snap.docs.map((d) => TaskModel.fromMap(d.id, d.data())).toList(),
+            ),
+          ),
+          onError: (e) => emit(TaskError('Task sync error: $e')),
+        );
+  }
+
+  Future<void> createTask(TaskModel task, {required bool canCreateCore}) async {
+    try {
+      if (task.type == TaskType.core && !canCreateCore) {
+        emit(TaskError('Only leader/sub-lead can create core tasks.'));
+        return;
+      }
+      await _firestore.collection('tasks').add(task.toMap());
+    } catch (e) {
+      emit(TaskError('Failed to create task: $e'));
+    }
+  }
+
+  Future<void> setBlocker({
+    required TaskModel task,
+    required bool hasBlocker,
+    required BlockerAudience audience,
+    String? note,
+  }) async {
+    try {
+      await _firestore.collection('tasks').doc(task.id).update({
+        'hasBlocker': hasBlocker,
+        'blockerNote': hasBlocker ? note?.trim() : null,
+      });
+      if (hasBlocker) {
+        await _firestore.collection('alerts').add({
+          'type': 'blocker',
+          'taskId': task.id,
+          'audience': audience.name,
+          'channelPath': task.channelPath,
+          'message': note?.trim() ?? '',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+    } catch (e) {
+      emit(TaskError('Failed to update blocker: $e'));
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await _sub?.cancel();
+    return super.close();
+  }
+}
