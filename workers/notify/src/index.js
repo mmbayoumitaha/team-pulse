@@ -413,30 +413,54 @@ async function planNotification(env, token, kind, targetId, caller) {
 
 /** Leaders, plus the nearest lead on the task's channel path. */
 async function leadersAndChannelLeads(env, token, channelPath = []) {
-  const users = await listDocs(env, token, 'users');
-  const leaders = users.filter((u) => u.role === 'leader');
+  // Two queries, not one read per person: the leaders, and every push token in
+  // one collection-group query. The old shape listed the roster and then read
+  // each member's private token document one at a time, which is what made a
+  // push take four to seven seconds.
+  const [leaders, tokens] = await Promise.all([
+    queryDocs(env, token, {
+      from: [{ collectionId: 'users' }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: 'role' },
+          op: 'EQUAL',
+          value: { stringValue: 'leader' },
+        },
+      },
+      limit: 200,
+    }),
+    queryDocs(env, token, {
+      from: [{ collectionId: 'private', allDescendants: true }],
+      limit: 500,
+    }),
+  ]);
+
+  const tokenByEmail = new Map();
+  for (const doc of tokens) {
+    // users/<email>/private/push
+    if (doc.path.length === 4 && doc.path[3] === 'push' && doc.fcmToken) {
+      tokenByEmail.set(doc.path[1], doc.fcmToken);
+    }
+  }
+
+  const picked = [...leaders];
   const path = Array.isArray(channelPath) ? [...channelPath].reverse() : [];
-  let channelLead = null;
   for (const channelId of path) {
     const channel = await getDoc(env, token, `channels/${channelId}`);
     if (channel && channel.leadUserId) {
-      channelLead = users.find((u) => u.id === channel.leadUserId) || null;
+      if (!picked.some((u) => u.id === channel.leadUserId)) {
+        const lead = await getDoc(env, token, `users/${channel.leadUserId}`);
+        if (lead) picked.push(lead);
+      }
       break;
     }
   }
-  const picked = [...leaders];
-  if (channelLead && !picked.some((u) => u.id === channelLead.id)) {
-    picked.push(channelLead);
-  }
-  const out = [];
-  for (const user of picked) {
-    out.push({
-      email: user.id,
-      token: await pushToken(env, token, user.id),
-      prefs: user.notificationPrefs,
-    });
-  }
-  return out;
+
+  return picked.map((user) => ({
+    email: user.id,
+    token: tokenByEmail.get(user.id) || null,
+    prefs: user.notificationPrefs,
+  }));
 }
 
 /** Whether this member kept the sound on for this event kind. */
@@ -705,6 +729,35 @@ async function listDocs(env, token, collection, pageSize = 300) {
     id: doc.name.split('/').pop(),
     ...decodeFields(doc.fields || {}),
   }));
+}
+
+/**
+ * One structured query. Used to resolve a whole audience in a single round
+ * trip instead of a read per person: on a cold Worker every extra read is
+ * latency the caller waits for, and the caller is a phone on a timer.
+ */
+async function queryDocs(env, token, structuredQuery) {
+  const response = await fetch(`${firestoreBase(env)}:runQuery`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ structuredQuery }),
+  });
+  if (!response.ok) throw new Error(`firestore query ${response.status}`);
+  const rows = await response.json();
+  return rows
+    .filter((row) => row.document)
+    .map((row) => {
+      const name = row.document.name;
+      const parts = name.split('/');
+      return {
+        id: parts[parts.length - 1],
+        path: parts.slice(parts.indexOf('documents') + 1),
+        ...decodeFields(row.document.fields || {}),
+      };
+    });
 }
 
 async function patchDoc(env, token, path, values) {
