@@ -45,11 +45,19 @@ class ConfirmDialog extends StatelessWidget {
           cancelLabel ?? s.cancel,
           () => Navigator.of(context).pop(false),
         ),
-        AppButtons.text(
-          context,
-          confirmLabel,
-          () => Navigator.of(context).pop(true),
-        ),
+        // A confirmation that removes something is the last place a
+        // destructive action should look like an ordinary one.
+        destructive
+            ? AppButtons.danger(
+                context,
+                confirmLabel,
+                () => Navigator.of(context).pop(true),
+              )
+            : AppButtons.text(
+                context,
+                confirmLabel,
+                () => Navigator.of(context).pop(true),
+              ),
       ],
     );
   }
