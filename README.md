@@ -34,6 +34,18 @@ The Dart sources follow Amr's project spec (the "TeamPulse" PDF). Where the PDF 
 
 Everything else is as written in the PDF.
 
+## Design system
+
+All styling comes from `lib/core/theme/tokens.dart` (colours, spacing, radii, motion, type scale) and `lib/core/ui/app_ui.dart` (top bar, bottom nav, cards, status chips, word meter, buttons in three weights, fields, selects, empty, error and skeleton states). Screens use those and nothing else.
+
+- Dark, warm neutral surfaces with a single amber accent; status colours are sage, clay and sand.
+- IBM Plex Sans Arabic for both scripts, so the Arabic pass shares the Latin family.
+- One motion constant (240ms, ease out) for the nav indicator, meters and chips.
+- Borders and surface tints instead of shadows.
+- Padding is `EdgeInsetsDirectional` throughout and the chevron flips with `Directionality`, so the RTL pass needs no layout rewrite.
+
+`test/golden/` renders each screen to a PNG at 390x844 with the real fonts. Those tests are tagged `golden` and skipped by default, because pixel comparisons depend on the machine; run them with `flutter test --run-skipped --tags golden`.
+
 ## Layout
 
 ```

@@ -1,0 +1,7 @@
+# Golden renders are pixel comparisons, so they depend on the machine's font
+# rendering. They are skipped in a normal run; run them with
+# `flutter test --run-skipped --tags golden` (or --update-goldens after an
+# intended design change).
+tags:
+  golden:
+    skip: "golden renders: run with --run-skipped --tags golden"
