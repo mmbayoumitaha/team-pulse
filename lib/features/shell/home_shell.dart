@@ -28,59 +28,78 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final user = widget.user;
     return Scaffold(
-      body: Column(
+      body: Stack(
         children: [
-          AppTopBar(
-            title: _titles[_index],
-            subtitle: '${user.name} · ${user.role.name}',
-            actions: [
-              IconButton(
-                tooltip: 'Sign out',
-                icon: const Icon(Icons.logout, size: 20),
-                color: AppColors.textFaint,
-                onPressed: () => context.read<AuthCubit>().signOut(),
+          Column(
+            children: [
+              AppTopBar(
+                title: _titles[_index],
+                subtitle: '${user.name} · ${user.role.name}',
+                actions: [
+                  IconButton(
+                    tooltip: 'Sign out',
+                    icon: const Icon(Icons.logout, size: 20),
+                    color: AppColors.textFaint,
+                    onPressed: () => context.read<AuthCubit>().signOut(),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: IndexedStack(
+                  index: _index,
+                  children: [
+                    ChannelsScreen(user: user),
+                    TasksScreen(user: user),
+                    ProfileScreen(user: user),
+                    SettingsScreen(user: user),
+                  ],
+                ),
               ),
             ],
           ),
-          Expanded(
-            child: IndexedStack(
-              index: _index,
-              children: [
-                ChannelsScreen(user: user),
-                TasksScreen(user: user),
-                ProfileScreen(user: user),
-                SettingsScreen(user: user),
-              ],
+          if (useGlassNav)
+            PositionedDirectional(
+              start: 0,
+              end: 0,
+              bottom: 0,
+              child: GlassBottomNav(
+                index: _index,
+                onSelected: (index) => setState(() => _index = index),
+                items: _items,
+              ),
             ),
-          ),
         ],
       ),
-      bottomNavigationBar: AppBottomNav(
-        index: _index,
-        onSelected: (index) => setState(() => _index = index),
-        items: const [
-          AppNavItem(
-            icon: Icons.account_tree_outlined,
-            activeIcon: Icons.account_tree,
-            label: 'Channels',
-          ),
-          AppNavItem(
-            icon: Icons.checklist_outlined,
-            activeIcon: Icons.checklist,
-            label: 'Tasks',
-          ),
-          AppNavItem(
-            icon: Icons.person_outline,
-            activeIcon: Icons.person,
-            label: 'Profile',
-          ),
-          AppNavItem(
-            icon: Icons.tune_outlined,
-            activeIcon: Icons.tune,
-            label: 'Settings',
-          ),
-        ],
-      ),
+      bottomNavigationBar: useGlassNav
+          ? null
+          : AppBottomNav(
+              index: _index,
+              onSelected: (index) => setState(() => _index = index),
+              items: _items,
+            ),
     );
   }
+
+  static const List<AppNavItem> _items = [
+    AppNavItem(
+      icon: Icons.account_tree_outlined,
+      activeIcon: Icons.account_tree,
+      label: 'Channels',
+    ),
+    AppNavItem(
+      icon: Icons.checklist_outlined,
+      activeIcon: Icons.checklist,
+      label: 'Tasks',
+    ),
+    AppNavItem(
+      icon: Icons.person_outline,
+      activeIcon: Icons.person,
+      label: 'Profile',
+    ),
+    AppNavItem(
+      icon: Icons.tune_outlined,
+      activeIcon: Icons.tune,
+      label: 'Settings',
+    ),
+  ];
 }

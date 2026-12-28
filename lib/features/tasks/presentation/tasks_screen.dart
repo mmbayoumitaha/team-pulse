@@ -84,7 +84,7 @@ class TasksView extends StatelessWidget {
               Space.lg,
               Space.lg,
               Space.lg,
-              Space.huge * 2,
+              kNavClearance,
             ),
             itemCount: tasks.length,
             separatorBuilder: (_, _) => const SizedBox(height: Space.sm),
@@ -93,10 +93,15 @@ class TasksView extends StatelessWidget {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openCreate(context),
-        icon: const Icon(Icons.add),
-        label: const Text('New task'),
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(
+          bottom: useGlassNav ? kNavClearance - Space.xl : 0,
+        ),
+        child: FloatingActionButton.extended(
+          onPressed: () => _openCreate(context),
+          icon: const Icon(Icons.add),
+          label: const Text('New task'),
+        ),
       ),
     );
   }

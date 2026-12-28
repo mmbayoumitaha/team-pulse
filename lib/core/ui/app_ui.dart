@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -84,6 +86,13 @@ class AppTopBar extends StatelessWidget {
     );
   }
 }
+
+/// Set to false to go back to the full-width bar below; every screen reads
+/// the clearance from [kNavClearance], so one line switches the look.
+const bool useGlassNav = true;
+
+/// Space a scrollable screen must leave at the bottom for the floating nav.
+const double kNavClearance = 112;
 
 /// Bottom navigation with a pill indicator that slides between items.
 class AppBottomNav extends StatelessWidget {
@@ -745,6 +754,151 @@ class AppSwitchRow extends StatelessWidget {
           inactiveTrackColor: AppColors.surfaceRaised,
         ),
       ],
+    );
+  }
+}
+
+/// Floating glass bar: a translucent pill over a blurred copy of the content,
+/// detached from the edges, with the active item marked by a sliding accent
+/// pill. Content scrolls underneath it.
+class GlassBottomNav extends StatelessWidget {
+  const GlassBottomNav({
+    super.key,
+    required this.index,
+    required this.onSelected,
+    required this.items,
+  });
+
+  final int index;
+  final ValueChanged<int> onSelected;
+  final List<AppNavItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = items.length;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        Space.lg,
+        Space.sm,
+        Space.lg,
+        Space.lg,
+      ),
+      child: DecoratedBox(
+        // The shadow lives outside the clip, or it bleeds into the glass.
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(Radii.pill),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.22),
+              blurRadius: 28,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(Radii.pill),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface.withValues(
+                  // Light glass needs more tint or the blurred ink turns grey.
+                  alpha: AppColors.palette.brightness == Brightness.dark
+                      ? 0.62
+                      : 0.88,
+                ),
+                borderRadius: BorderRadius.circular(Radii.pill),
+                border: Border.all(
+                  color: AppColors.borderStrong.withValues(alpha: 0.55),
+                ),
+                gradient: LinearGradient(
+                  begin: AlignmentDirectional.topCenter,
+                  end: AlignmentDirectional.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.10),
+                    Colors.white.withValues(alpha: 0.02),
+                  ],
+                ),
+              ),
+              padding: const EdgeInsets.all(Space.sm),
+              child: SizedBox(
+                height: 56,
+                child: Stack(
+                  children: [
+                    AnimatedAlign(
+                      duration: Motion.normal,
+                      curve: Motion.curve,
+                      alignment: Alignment(
+                        count == 1 ? 0 : -1 + (2 * index) / (count - 1),
+                        0,
+                      ),
+                      child: FractionallySizedBox(
+                        widthFactor: 1 / count,
+                        heightFactor: 1,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.accentSoft,
+                            borderRadius: BorderRadius.circular(Radii.pill),
+                            border: Border.all(
+                              color: AppColors.accent.withValues(alpha: 0.35),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        for (var i = 0; i < count; i++)
+                          Expanded(
+                            child: _GlassNavButton(
+                              item: items[i],
+                              selected: i == index,
+                              onTap: () => onSelected(i),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassNavButton extends StatelessWidget {
+  const _GlassNavButton({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AppNavItem item;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.accent : AppColors.textMuted;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Radii.pill),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(selected ? item.activeIcon : item.icon, size: 20, color: color),
+          const SizedBox(height: Space.xxs),
+          Text(
+            item.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TypeScale.label.copyWith(color: color, fontSize: 11.5),
+          ),
+        ],
+      ),
     );
   }
 }

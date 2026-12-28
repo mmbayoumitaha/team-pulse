@@ -45,7 +45,12 @@ class ProfileView extends StatelessWidget {
             .length;
         final progress = reports.isEmpty ? 0.0 : approved / reports.length;
         return ListView(
-          padding: const EdgeInsets.all(Space.lg),
+          padding: const EdgeInsets.fromLTRB(
+            Space.lg,
+            Space.lg,
+            Space.lg,
+            kNavClearance,
+          ),
           children: [
             AppCard(
               child: Column(

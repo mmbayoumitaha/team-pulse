@@ -69,7 +69,12 @@ class ChannelsView extends StatelessWidget {
             .length;
         final members = context.watch<MembersCubit>();
         return ListView(
-          padding: const EdgeInsets.all(Space.lg),
+          padding: const EdgeInsets.fromLTRB(
+            Space.lg,
+            Space.lg,
+            Space.lg,
+            kNavClearance,
+          ),
           children: [
             const SectionHeader(title: 'CHANNELS'),
             for (final channel in roots) ...[

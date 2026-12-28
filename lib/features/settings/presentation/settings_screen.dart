@@ -18,7 +18,12 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      padding: const EdgeInsets.fromLTRB(
+        Space.lg,
+        Space.lg,
+        Space.lg,
+        kNavClearance,
+      ),
       children: [
         const _AppearanceCard(),
         const SizedBox(height: Space.lg),
