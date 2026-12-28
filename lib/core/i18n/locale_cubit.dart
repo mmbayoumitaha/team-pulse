@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Holds the app language and keeps it on the device. A null locale means the
-/// device language, which is also the first-run default.
+/// device language; the first-run default is English, whatever the phone is
+/// set to, because the app is written in English first and Arabic is a choice
+/// the member makes.
 class LocaleCubit extends Cubit<Locale?> {
   LocaleCubit(this._prefs, super.initial);
 
@@ -16,7 +18,7 @@ class LocaleCubit extends Cubit<Locale?> {
     final code = prefs.getString(_key);
     return LocaleCubit(
       prefs,
-      code == null || code.isEmpty ? null : Locale(code),
+      code == null || code.isEmpty ? const Locale('en') : Locale(code),
     );
   }
 

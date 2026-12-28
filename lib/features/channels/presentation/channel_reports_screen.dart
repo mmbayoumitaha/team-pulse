@@ -256,45 +256,41 @@ class ChannelReportsScreen extends StatelessWidget {
       child: DefaultTabController(
         length: 3,
         child: Scaffold(
-          body: LayoutBuilder(
-            builder: (context, box) => Center(
-              child: SizedBox(
-                width: box.maxWidth > Sizes.contentWidth
-                    ? Sizes.contentWidth
-                    : box.maxWidth,
-                height: box.maxHeight,
-                child: Column(
-                  children: [
-                    AppTopBar(
-                      title: channel.name,
-                      subtitle: s.subTeam(channel.subTeam),
-                      showBack: true,
-                      actions: [
-                        if (user.isLeader)
-                          BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
-                            builder: (context, state) =>
-                                state is ChannelFeedLoaded
-                                ? IconButton(
-                                    tooltip: s.manage,
-                                    onPressed: () => _manage(context, state),
-                                    icon: const Icon(Icons.more_vert),
-                                    color: context.colors.textMuted,
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
-                        BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
-                          builder: (context, state) =>
-                              state is ChannelFeedLoaded
-                              ? IconButton(
-                                  tooltip: s.exportTitle,
-                                  onPressed: () => _export(context, state),
-                                  icon: const Icon(Icons.download_outlined),
-                                  color: context.colors.textMuted,
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
-                      bottom: TabBar(
+          body: Column(
+            children: [
+              AppTopBar(
+                title: channel.name,
+                subtitle: s.subTeam(channel.subTeam),
+                showBack: true,
+                actions: [
+                  if (user.isLeader)
+                    BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
+                      builder: (context, state) => state is ChannelFeedLoaded
+                          ? IconButton(
+                              tooltip: s.manage,
+                              onPressed: () => _manage(context, state),
+                              icon: const Icon(Icons.more_vert),
+                              color: context.colors.textMuted,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
+                    builder: (context, state) => state is ChannelFeedLoaded
+                        ? IconButton(
+                            tooltip: s.exportTitle,
+                            onPressed: () => _export(context, state),
+                            icon: const Icon(Icons.download_outlined),
+                            color: context.colors.textMuted,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: ContentWidth(
+                  child: Column(
+                    children: [
+                      TabBar(
                         indicatorColor: context.colors.accent,
                         indicatorSize: TabBarIndicatorSize.label,
                         dividerColor: context.colors.border,
@@ -308,58 +304,59 @@ class ChannelReportsScreen extends StatelessWidget {
                           Tab(text: s.tabKnowledge),
                         ],
                       ),
-                    ),
-                    Expanded(
-                      child: BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
-                        builder: (context, state) {
-                          if (state is ChannelFeedError) {
-                            return ErrorState(
-                              message: state.message(context.strings),
+                      Expanded(
+                        child: BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
+                          builder: (context, state) {
+                            if (state is ChannelFeedError) {
+                              return ErrorState(
+                                message: state.message(context.strings),
+                              );
+                            }
+                            if (state is! ChannelFeedLoaded) {
+                              return const SkeletonList(rows: 3);
+                            }
+                            final leads = <String, String?>{
+                              for (final c in state.channels)
+                                c.id: c.leadUserId,
+                            };
+                            final all = state.entries;
+                            final voice = all
+                                .where((e) => e['entryType'] == 'voice')
+                                .toList();
+                            final knowledge = all
+                                .where(
+                                  (e) =>
+                                      e['entryType'] == 'report' ||
+                                      e['entryType'] == 'message',
+                                )
+                                .toList();
+                            return TabBarView(
+                              children: [
+                                ReportEntryList(
+                                  entries: all,
+                                  user: user,
+                                  leads: leads,
+                                ),
+                                ReportEntryList(
+                                  entries: voice,
+                                  user: user,
+                                  leads: leads,
+                                ),
+                                ReportEntryList(
+                                  entries: knowledge,
+                                  user: user,
+                                  leads: leads,
+                                ),
+                              ],
                             );
-                          }
-                          if (state is! ChannelFeedLoaded) {
-                            return const SkeletonList(rows: 3);
-                          }
-                          final leads = <String, String?>{
-                            for (final c in state.channels) c.id: c.leadUserId,
-                          };
-                          final all = state.entries;
-                          final voice = all
-                              .where((e) => e['entryType'] == 'voice')
-                              .toList();
-                          final knowledge = all
-                              .where(
-                                (e) =>
-                                    e['entryType'] == 'report' ||
-                                    e['entryType'] == 'message',
-                              )
-                              .toList();
-                          return TabBarView(
-                            children: [
-                              ReportEntryList(
-                                entries: all,
-                                user: user,
-                                leads: leads,
-                              ),
-                              ReportEntryList(
-                                entries: voice,
-                                user: user,
-                                leads: leads,
-                              ),
-                              ReportEntryList(
-                                entries: knowledge,
-                                user: user,
-                                leads: leads,
-                              ),
-                            ],
-                          );
-                        },
+                          },
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),

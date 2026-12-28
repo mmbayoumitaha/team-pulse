@@ -129,73 +129,64 @@ class _TaskDetailView extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.strings;
     return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, box) => Center(
-          child: SizedBox(
-            width: box.maxWidth > Sizes.contentWidth
-                ? Sizes.contentWidth
-                : box.maxWidth,
-            height: box.maxHeight,
-            child: Column(
-              children: [
-                AppTopBar(title: task.title, showBack: true),
-                Expanded(
-                  child: BlocBuilder<TaskReportsCubit, TaskReportsState>(
-                    builder: (context, state) {
-                      final Widget reports;
-                      if (state is TaskReportsLoading) {
-                        reports = const SkeletonList(rows: 2);
-                      } else if (state is TaskReportsError) {
-                        reports = ErrorState(
-                          message: state.message(context.strings),
-                          onRetry: () =>
-                              context.read<TaskReportsCubit>().watch(task.id),
-                        );
-                      } else {
-                        final latest = (state as TaskReportsLoaded).latest;
-                        reports = latest == null
-                            ? EmptyState(
-                                icon: Icons.description_outlined,
-                                title: s.noReportTitle,
-                                message: s.noReportMessage,
-                              )
-                            : ReportDetailCard(
-                                report: latest,
-                                task: task,
-                                user: user,
-                                onReviewed: () => context
-                                    .read<TaskReportsCubit>()
-                                    .watch(task.id),
-                              );
-                      }
-                      return ListView(
-                        padding: const EdgeInsets.fromLTRB(
-                          Space.lg,
-                          Space.lg,
-                          Space.lg,
-                          Space.xxl,
-                        ),
-                        children: [
-                          _TaskSummaryCard(
+      body: Column(
+        children: [
+          AppTopBar(title: task.title, showBack: true),
+          Expanded(
+            child: ContentWidth(
+              child: BlocBuilder<TaskReportsCubit, TaskReportsState>(
+                builder: (context, state) {
+                  final Widget reports;
+                  if (state is TaskReportsLoading) {
+                    reports = const SkeletonList(rows: 2);
+                  } else if (state is TaskReportsError) {
+                    reports = ErrorState(
+                      message: state.message(context.strings),
+                      onRetry: () =>
+                          context.read<TaskReportsCubit>().watch(task.id),
+                    );
+                  } else {
+                    final latest = (state as TaskReportsLoaded).latest;
+                    reports = latest == null
+                        ? EmptyState(
+                            icon: Icons.description_outlined,
+                            title: s.noReportTitle,
+                            message: s.noReportMessage,
+                          )
+                        : ReportDetailCard(
+                            report: latest,
                             task: task,
                             user: user,
-                            isMine: _isMine,
-                            onSetBlocker: (blocked) =>
-                                _setBlocker(context, blocked),
-                            onDelete: () => _deleteTask(context),
-                          ),
-                          const SizedBox(height: Space.xl),
-                          SectionHeader(title: s.reportSection),
-                          reports,
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ],
+                            onReviewed: () =>
+                                context.read<TaskReportsCubit>().watch(task.id),
+                          );
+                  }
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.lg,
+                      Space.lg,
+                      Space.lg,
+                      Space.xxl,
+                    ),
+                    children: [
+                      _TaskSummaryCard(
+                        task: task,
+                        user: user,
+                        isMine: _isMine,
+                        onSetBlocker: (blocked) =>
+                            _setBlocker(context, blocked),
+                        onDelete: () => _deleteTask(context),
+                      ),
+                      const SizedBox(height: Space.xl),
+                      SectionHeader(title: s.reportSection),
+                      reports,
+                    ],
+                  );
+                },
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
