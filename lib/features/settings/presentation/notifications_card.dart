@@ -53,39 +53,8 @@ class _NotificationsCardState extends State<NotificationsCard> {
               label: s.push,
               selected: pref.push,
               onTap: () => setState(
-                () => _prefs = update(
-                  NotificationChannelPref(
-                    push: !pref.push,
-                    popup: pref.popup,
-                    sound: pref.sound,
-                  ),
-                ),
-              ),
-            ),
-            ChoicePill(
-              label: s.popup,
-              selected: pref.popup,
-              onTap: () => setState(
-                () => _prefs = update(
-                  NotificationChannelPref(
-                    push: pref.push,
-                    popup: !pref.popup,
-                    sound: pref.sound,
-                  ),
-                ),
-              ),
-            ),
-            ChoicePill(
-              label: s.sound,
-              selected: pref.sound,
-              onTap: () => setState(
-                () => _prefs = update(
-                  NotificationChannelPref(
-                    push: pref.push,
-                    popup: pref.popup,
-                    sound: !pref.sound,
-                  ),
-                ),
+                () =>
+                    _prefs = update(NotificationChannelPref(push: !pref.push)),
               ),
             ),
           ],

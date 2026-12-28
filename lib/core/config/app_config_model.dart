@@ -61,31 +61,23 @@ class AppConfigModel {
   };
 }
 
+/// One kind of alert, and whether the member wants it pushed at all.
+///
+/// It holds `push` and nothing else on purpose: a switch the app cannot
+/// honour is worse than no switch. Android delivers everything through one
+/// notification channel, so a separate popup or sound setting would have to be
+/// a second channel to mean anything, and it is not built.
 class NotificationChannelPref {
   final bool push;
-  final bool popup;
-  final bool sound;
 
-  const NotificationChannelPref({
-    this.push = true,
-    this.popup = true,
-    this.sound = true,
-  });
+  const NotificationChannelPref({this.push = true});
 
   factory NotificationChannelPref.fromMap(Map<String, dynamic>? map) {
     final data = map ?? const {};
-    return NotificationChannelPref(
-      push: data['push'] ?? true,
-      popup: data['popup'] ?? true,
-      sound: data['sound'] ?? true,
-    );
+    return NotificationChannelPref(push: data['push'] ?? true);
   }
 
-  Map<String, dynamic> toMap() => {
-    'push': push,
-    'popup': popup,
-    'sound': sound,
-  };
+  Map<String, dynamic> toMap() => {'push': push};
 }
 
 class UserNotificationPrefs {
@@ -97,10 +89,7 @@ class UserNotificationPrefs {
   const UserNotificationPrefs({
     this.blocker = const NotificationChannelPref(),
     this.overdue = const NotificationChannelPref(),
-    this.reportSubmitted = const NotificationChannelPref(
-      push: false,
-      sound: false,
-    ),
+    this.reportSubmitted = const NotificationChannelPref(push: false),
     this.reportRejected = const NotificationChannelPref(),
   });
 

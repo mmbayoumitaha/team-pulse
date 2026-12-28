@@ -449,7 +449,12 @@ async function dailyRun(env) {
       const assigneeToken = assignee
         ? await pushToken(env, token, assignee.id)
         : null;
-      if (assignee && assigneeToken) {
+      // The member's own preference decides, exactly as the daily digest
+      // above does: a silenced overdue alert is not sent.
+      if (
+        assignee &&
+        wantsPush({ token: assigneeToken, prefs: assignee.notificationPrefs }, 'overdue')
+      ) {
         await sendPush(
           env,
           token,
@@ -463,6 +468,9 @@ async function dailyRun(env) {
         for (const leader of members.filter((m) => m.role === 'leader')) {
           const leaderToken = await pushToken(env, token, leader.id);
           if (!leaderToken) continue;
+          if (!wantsPush({ token: leaderToken, prefs: leader.notificationPrefs }, 'overdue')) {
+            continue;
+          }
           await sendPush(
             env,
             token,
