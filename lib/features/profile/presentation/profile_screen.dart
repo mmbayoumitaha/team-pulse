@@ -6,6 +6,8 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../../core/ui/bidi_text.dart';
 import '../../../core/ui/labeled_text.dart';
+import '../../alerts/cubit/alerts_cubit.dart';
+import '../../alerts/data/models/alert_model.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../reports/data/models/report_model.dart';
 import '../cubit/my_reports_cubit.dart';
@@ -42,141 +44,191 @@ class ProfileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
-    return BlocBuilder<MyReportsCubit, List<ReportModel>>(
-      builder: (context, reports) {
-        final approved = reports
-            .where((r) => r.status == ReportStatus.approved)
-            .length;
-        final progress = reports.isEmpty ? 0.0 : approved / reports.length;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(
-            Space.lg,
-            Space.lg,
-            Space.lg,
-            kNavClearance,
-          ),
-          children: [
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: Sizes.avatar,
-                        height: Sizes.avatar,
-                        decoration: BoxDecoration(
-                          color: AppColors.accentSoft,
-                          borderRadius: BorderRadius.circular(Radii.md),
-                        ),
-                        child: Center(
-                          child: Text(
-                            _initials(user.name),
-                            style: TypeScale.title.copyWith(
-                              color: AppColors.accent,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: Space.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(user.name, style: TypeScale.title),
-                            const SizedBox(height: Space.xxs),
-                            Text(
-                              s.topBarSubtitle(
-                                s.role(user.role.name),
-                                s.subTeam(user.subTeam.name),
-                              ),
-                              style: TypeScale.label.copyWith(
-                                color: AppColors.textFaint,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: Space.lg),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(Radii.pill),
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: progress),
-                      duration: Motion.normal,
-                      curve: Motion.curve,
-                      builder: (_, value, _) => LinearProgressIndicator(
-                        value: value,
-                        minHeight: Sizes.progress,
-                        backgroundColor: AppColors.border,
-                        valueColor: AlwaysStoppedAnimation(AppColors.accent),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: Space.sm),
-                  Text(
-                    s.reportsApproved(approved, reports.length),
-                    style: TypeScale.label.copyWith(color: AppColors.textFaint),
-                  ),
-                ],
-              ),
+    return BlocProvider(
+      create: (_) => AlertsCubit()..watch(user.id),
+      child: BlocBuilder<MyReportsCubit, List<ReportModel>>(
+        builder: (context, reports) {
+          final approved = reports
+              .where((r) => r.status == ReportStatus.approved)
+              .length;
+          final progress = reports.isEmpty ? 0.0 : approved / reports.length;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              Space.lg,
+              Space.lg,
+              Space.lg,
+              kNavClearance,
             ),
-            const SizedBox(height: Space.xl),
-            SectionHeader(title: s.history),
-            if (reports.isEmpty)
-              EmptyState(
-                icon: Icons.history,
-                title: s.noReportsTitle,
-                message: s.noReportsMessage,
-              ),
-            for (final report in reports) ...[
+            children: [
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: BidiText(
-                            report.whatDone,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TypeScale.body,
+                        Container(
+                          width: Sizes.avatar,
+                          height: Sizes.avatar,
+                          decoration: BoxDecoration(
+                            color: AppColors.accentSoft,
+                            borderRadius: BorderRadius.circular(Radii.md),
+                          ),
+                          child: Center(
+                            child: Text(
+                              _initials(user.name),
+                              style: TypeScale.title.copyWith(
+                                color: AppColors.accent,
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(width: Space.sm),
-                        StatusChip(status: report.status.name),
+                        const SizedBox(width: Space.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(user.name, style: TypeScale.title),
+                              const SizedBox(height: Space.xxs),
+                              Text(
+                                s.topBarSubtitle(
+                                  s.role(user.role.name),
+                                  s.subTeam(user.subTeam.name),
+                                ),
+                                style: TypeScale.label.copyWith(
+                                  color: AppColors.textFaint,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: Space.sm),
-                    LabeledText(
-                      label: s.learnedLabel,
-                      text: report.whatLearned,
-                      maxLines: 2,
-                      style: TypeScale.bodySmall.copyWith(
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                    if (report.rejectReason != null) ...[
-                      const SizedBox(height: Space.sm),
-                      LabeledText(
-                        label: s.rejectedLabel,
-                        text: report.rejectReason!,
-                        style: TypeScale.label.copyWith(
-                          color: AppColors.rejected,
+                    const SizedBox(height: Space.lg),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: progress),
+                        duration: Motion.normal,
+                        curve: Motion.curve,
+                        builder: (_, value, _) => LinearProgressIndicator(
+                          value: value,
+                          minHeight: Sizes.progress,
+                          backgroundColor: AppColors.border,
+                          valueColor: AlwaysStoppedAnimation(AppColors.accent),
                         ),
                       ),
-                    ],
+                    ),
+                    const SizedBox(height: Space.sm),
+                    Text(
+                      s.reportsApproved(approved, reports.length),
+                      style: TypeScale.label.copyWith(
+                        color: AppColors.textFaint,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: Space.sm),
+              const SizedBox(height: Space.xl),
+              SectionHeader(title: s.alerts),
+              BlocBuilder<AlertsCubit, List<AlertModel>>(
+                builder: (context, alerts) {
+                  if (alerts.isEmpty) {
+                    return AppCard(
+                      child: Text(
+                        s.noAlerts,
+                        style: TypeScale.bodySmall.copyWith(
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (final alert in alerts.take(5)) ...[
+                        AppCard(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s.alertKind(alert.type),
+                                style: TypeScale.label.copyWith(
+                                  color: AppColors.accent,
+                                ),
+                              ),
+                              const SizedBox(width: Space.sm),
+                              Expanded(
+                                child: BidiText(
+                                  alert.message,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TypeScale.bodySmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: Space.sm),
+                      ],
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: Space.xl),
+              SectionHeader(title: s.history),
+              if (reports.isEmpty)
+                EmptyState(
+                  icon: Icons.history,
+                  title: s.noReportsTitle,
+                  message: s.noReportsMessage,
+                ),
+              for (final report in reports) ...[
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: BidiText(
+                              report.whatDone,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TypeScale.body,
+                            ),
+                          ),
+                          const SizedBox(width: Space.sm),
+                          StatusChip(status: report.status.name),
+                        ],
+                      ),
+                      const SizedBox(height: Space.sm),
+                      LabeledText(
+                        label: s.learnedLabel,
+                        text: report.whatLearned,
+                        maxLines: 2,
+                        style: TypeScale.bodySmall.copyWith(
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                      if (report.rejectReason != null) ...[
+                        const SizedBox(height: Space.sm),
+                        LabeledText(
+                          label: s.rejectedLabel,
+                          text: report.rejectReason!,
+                          style: TypeScale.label.copyWith(
+                            color: AppColors.rejected,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: Space.sm),
+              ],
             ],
-          ],
-        );
-      },
+          );
+        },
+      ),
     );
   }
 

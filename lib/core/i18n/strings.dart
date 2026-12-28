@@ -129,6 +129,9 @@ abstract class AppStrings {
   String get profile;
   String get settings;
   String get signOut;
+  String get alerts;
+  String get noAlerts;
+  String alertKind(String type);
 
   // Channels
   String get channelsSection;
@@ -451,6 +454,16 @@ class StringsEn extends AppStrings {
   String get settings => 'Settings';
   @override
   String get signOut => 'Sign out';
+  @override
+  String get alerts => 'Your alerts';
+  @override
+  String get noAlerts => 'Nothing has been raised about your work.';
+  @override
+  String alertKind(String type) => switch (type) {
+    'blocker' => 'Blocker',
+    'overdue' => 'Overdue',
+    _ => 'Alert',
+  };
 
   @override
   String get channelsSection => 'CHANNELS';
@@ -1015,6 +1028,16 @@ class StringsAr extends AppStrings {
   String get settings => 'الإعدادات';
   @override
   String get signOut => 'خروج';
+  @override
+  String get alerts => 'تنبيهاتك';
+  @override
+  String get noAlerts => 'مفيش حاجة اترفعت عن شغلك.';
+  @override
+  String alertKind(String type) => switch (type) {
+    'blocker' => 'عائق',
+    'overdue' => 'متأخرة',
+    _ => 'تنبيه',
+  };
 
   @override
   String get channelsSection => 'القنوات';
