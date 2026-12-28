@@ -41,6 +41,7 @@ class MembersCard extends StatelessWidget {
       'not_a_leader' => s.onlyLeaderManages,
       'already_a_member' => s.alreadyMember,
       'short_pin' => s.pinTooShort,
+      'bad_pin' => s.pinNotDigits,
       'bad_name' => s.memberNotAdded,
       _ => s.memberNotAdded,
     };
@@ -59,13 +60,15 @@ class MembersCard extends StatelessWidget {
       email: member.id,
       pin: pin,
     );
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          failure.isEmpty ? s.pinReset(member.name) : s.workerFailed,
-        ),
-      ),
-    );
+    final message = switch (failure) {
+      '' => s.pinReset(member.name),
+      'bad_pin' => s.pinNotDigits,
+      'short_pin' => s.pinTooShort,
+      'not_a_leader' => s.onlyLeaderManages,
+      'unreachable' => s.workerUnreachable,
+      _ => s.workerFailed,
+    };
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _setRole(

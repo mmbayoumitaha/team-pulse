@@ -56,4 +56,22 @@ void main() {
       contains('crons'),
     );
   });
+
+  test('the Worker refuses a PIN that is not six digits', () {
+    // The app's PIN field is a numeric keypad: a letter PIN could never be
+    // typed on a phone, so the Worker must not create one.
+    expect(source, contains('export function isValidPin'));
+    expect(source, contains(r'/^[0-9]{6,}$/'));
+    expect(source, contains("error: 'bad_pin'"));
+  });
+
+  test('the app shows a digits-only PIN error in both languages', () {
+    final strings = File('lib/core/i18n/strings.dart').readAsStringSync();
+    expect(strings, contains('pinNotDigits'));
+    final definitions = strings
+        .split('\n')
+        .where((line) => line.contains('String get pinNotDigits =>'))
+        .length;
+    expect(definitions, 2, reason: 'one English, one Arabic');
+  });
 }

@@ -56,6 +56,14 @@ export default {
   },
 };
 
+/**
+ * A PIN is six digits or more and nothing else: the app's field is a numeric
+ * keypad, so a PIN with letters in it could never be typed on a phone.
+ */
+export function isValidPin(pin) {
+  return /^[0-9]{6,}$/.test(String(pin ?? ''));
+}
+
 const ROUTES = {
   '/notify': handleNotify,
   '/members': handleCreateMember,
@@ -89,7 +97,7 @@ async function handleCreateMember({ env, caller, body }) {
     : 'hardware';
   const email = emailForName(name);
   if (!email) return json({ error: 'bad_name' }, 400);
-  if (pin.length < 6) return json({ error: 'short_pin' }, 400);
+  if (!isValidPin(pin)) return json({ error: 'bad_pin' }, 400);
 
   const existing = await getDoc(env, token, `users/${email}`);
   if (existing) return json({ error: 'already_a_member' }, 409);
@@ -119,7 +127,7 @@ async function handleResetPin({ env, caller, body }) {
   }
   const email = String(body.email ?? '');
   const pin = String(body.pin ?? '');
-  if (pin.length < 6) return json({ error: 'short_pin' }, 400);
+  if (!isValidPin(pin)) return json({ error: 'bad_pin' }, 400);
   const member = await getDoc(env, token, `users/${email}`);
   if (!member) return json({ error: 'not_a_member' }, 404);
   const uid = await uidForEmail(env, token, email);
@@ -158,7 +166,7 @@ async function handleChangePin({ env, caller, body }) {
   const member = await getDoc(env, token, `users/${caller.email}`);
   if (!member) return json({ error: 'not_a_member' }, 403);
   const pin = String(body.pin ?? '');
-  if (pin.length < 6) return json({ error: 'short_pin' }, 400);
+  if (!isValidPin(pin)) return json({ error: 'bad_pin' }, 400);
   await setAuthPassword(env, token, caller.uid, pin);
   await patchDoc(env, token, `users/${caller.email}`, { mustChangePin: false });
   return json({ ok: true });

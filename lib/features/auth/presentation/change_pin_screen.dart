@@ -71,6 +71,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
 
   String _message(AppStrings s, String code) => switch (code) {
     'short_pin' => s.pinTooShort,
+    'bad_pin' => s.pinNotDigits,
     'unreachable' => s.workerUnreachable,
     'not_a_member' => s.workerNotMember,
     _ => s.workerFailed,

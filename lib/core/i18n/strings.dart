@@ -117,6 +117,7 @@ abstract class AppStrings {
   String get pinLabel;
   String get pinHelper;
   String get pinTooShort;
+  String get pinNotDigits;
   String get nameRequired;
   String get signIn;
   String get firstSignInNote;
@@ -431,6 +432,8 @@ class StringsEn extends AppStrings {
   String get pinHelper => 'At least 6 digits.';
   @override
   String get pinTooShort => 'The PIN must be at least 6 digits.';
+  @override
+  String get pinNotDigits => 'The PIN must be numbers only, at least 6 digits.';
   @override
   String get nameRequired => 'Enter your name.';
   @override
@@ -1006,6 +1009,8 @@ class StringsAr extends AppStrings {
   String get pinHelper => '6 أرقام على الأقل.';
   @override
   String get pinTooShort => 'الرقم السري لازم 6 أرقام على الأقل.';
+  @override
+  String get pinNotDigits => 'الرقم السري لازم أرقام بس، 6 أرقام على الأقل.';
   @override
   String get nameRequired => 'اكتب اسمك.';
   @override
