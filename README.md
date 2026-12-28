@@ -15,16 +15,20 @@ The data layer and the screens are in place. What runs today:
 - Tasks: list, create (core tasks for leader and sub-lead, side tasks for anyone), start, blocker button with audience choice, and report submission.
 - Reports: submit with a live word counter against `minReportWords`, approve or reject with a mandatory reason. Rejecting sends the task back to overdue.
 - Profile: the member's reports, approval progress and history.
-- Settings: team settings for the leader, member management (add with a temporary PIN, reset a PIN, remove, change role), and per-member notification preferences.
+- Settings: team settings for the leader, member management (add with a temporary PIN, reset a PIN, remove, change role), and per-member notification preferences. Removing a member hands back what they held: the channels they led go to the team and their open tasks are left unassigned, while their reports stay as history.
+- Only a leader creates, renames or deletes a channel. A sub-lead works inside a channel with tasks and reports. Deleting a channel takes its branches, tasks, the reports filed under them and the alerts those tasks raised with it.
+- A tap on a push opens the task it is about, for report, blocker and overdue events, and the report's task for a review.
 
 Verified in this repository:
 
 - `flutter analyze --fatal-infos` reports no issues.
-- `flutter test` passes: 85 tests over the rules text, the name-to-email table, the Worker source, the channel path, the nav indicator, the policy engine, the notify client and the screens that can run headless.
+- `flutter test` passes: 92 tests over the rules text, the rules' coverage of every collection the app uses, the name-to-email table, the Worker source, the channel path, the nav indicator, the policy engine, the push token's home, the notify client and the screens that can run headless.
 - `flutter test test/golden --run-skipped` renders every screen to a PNG at 390x844 with the real fonts and passes.
-- `node --check workers/notify/src/index.js` and `node --test workers/notify/test/` pass.
+- `node --check workers/notify/src/index.js` and `node --test workers/notify/test/*.test.mjs` pass. (Node 22 will not take the bare directory.)
 
 Deployed and outside this repository's checks: the Firestore rules were published from a Cloud Shell session with the Rules API, the notification Worker is live, and an Android debug APK was built on a machine with the Android SDK. Republishing is needed after any change to `firestore.rules` or `workers/notify`.
+
+Release signing: `android/app/build.gradle.kts` reads `android/key.properties` (gitignored) and signs the release build with the keystore it names; with no such file it falls back to the debug key, so a fresh clone still builds.
 
 Not verified: no iOS build, and no run on a device or emulator from here, so the APK's screens have not been exercised by this repository. The Worker's endpoints have not been called against the live project.
 
