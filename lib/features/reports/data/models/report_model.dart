@@ -20,6 +20,8 @@ class ReportModel {
   final int? voiceDurationSec;
   final ReportStatus status;
   final String? rejectReason;
+  final String? reviewedBy;
+  final DateTime? reviewedAt;
   final int wordCount;
   final DateTime submittedAt;
 
@@ -39,6 +41,8 @@ class ReportModel {
     this.voiceDurationSec,
     this.status = ReportStatus.pendingReview,
     this.rejectReason,
+    this.reviewedBy,
+    this.reviewedAt,
     required this.wordCount,
     required this.submittedAt,
   });
@@ -66,6 +70,8 @@ class ReportModel {
           orElse: () => ReportStatus.pendingReview,
         ),
         rejectReason: map['rejectReason'],
+        reviewedBy: map['reviewedBy'],
+        reviewedAt: (map['reviewedAt'] as Timestamp?)?.toDate(),
         wordCount: map['wordCount'] ?? 0,
         submittedAt:
             (map['submittedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
@@ -86,6 +92,8 @@ class ReportModel {
     'voiceDurationSec': voiceDurationSec,
     'status': status.name,
     'rejectReason': rejectReason,
+    if (reviewedBy != null) 'reviewedBy': reviewedBy,
+    if (reviewedAt != null) 'reviewedAt': Timestamp.fromDate(reviewedAt!),
     'wordCount': wordCount,
     'submittedAt': Timestamp.fromDate(submittedAt),
   };

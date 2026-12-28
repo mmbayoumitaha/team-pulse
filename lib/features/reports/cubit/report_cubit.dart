@@ -134,6 +134,10 @@ class ReportCubit extends Cubit<ReportState> {
       batch.update(_firestore.collection('reports').doc(report.id), {
         'status': approve ? 'approved' : 'rejected',
         'rejectReason': approve ? null : rejectReason.trim(),
+        // The reviewer and the time are written together, and the rules tie
+        // reviewedBy to the caller so it cannot be forged.
+        'reviewedBy': reviewer.id,
+        'reviewedAt': FieldValue.serverTimestamp(),
       });
       batch.update(_firestore.collection('tasks').doc(report.taskId), {
         'status': approve ? 'approved' : 'overdue',

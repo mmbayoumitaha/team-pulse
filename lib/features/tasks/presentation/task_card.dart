@@ -12,6 +12,7 @@ import '../../reports/presentation/submit_report_screen.dart';
 import '../cubit/task_cubit.dart';
 import '../data/models/task_model.dart';
 import 'blocker_dialog.dart';
+import 'task_detail_screen.dart';
 
 class TaskCard extends StatelessWidget {
   const TaskCard({super.key, required this.task, required this.user});
@@ -41,6 +42,7 @@ class TaskCard extends StatelessWidget {
       hasBlocker: true,
       audience: result.$1,
       note: result.$2,
+      raisedBy: user.id,
     );
   }
 
@@ -55,6 +57,11 @@ class TaskCard extends StatelessWidget {
         Space.md,
         Space.sm,
         Space.sm,
+      ),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => TaskDetailScreen(task: task, user: user),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

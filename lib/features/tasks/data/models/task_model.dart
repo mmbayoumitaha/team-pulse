@@ -18,6 +18,10 @@ class TaskModel {
   final bool hasBlocker;
   final String? blockerNote;
 
+  /// Who raised the current blocker, and when the task was created.
+  final String? blockerBy;
+  final DateTime? createdAt;
+
   const TaskModel({
     required this.id,
     required this.title,
@@ -31,6 +35,8 @@ class TaskModel {
     required this.dueDate,
     this.hasBlocker = false,
     this.blockerNote,
+    this.blockerBy,
+    this.createdAt,
   });
 
   bool get canSubmitReport =>
@@ -55,6 +61,8 @@ class TaskModel {
     dueDate: (map['dueDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
     hasBlocker: map['hasBlocker'] ?? false,
     blockerNote: map['blockerNote'],
+    blockerBy: map['blockerBy'],
+    createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
   );
 
   Map<String, dynamic> toMap() => {
@@ -69,5 +77,7 @@ class TaskModel {
     'dueDate': Timestamp.fromDate(dueDate),
     'hasBlocker': hasBlocker,
     'blockerNote': blockerNote,
+    if (blockerBy != null) 'blockerBy': blockerBy,
+    if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),
   };
 }

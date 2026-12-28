@@ -1,0 +1,298 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/config/app_config_model.dart';
+import '../../../core/i18n/strings.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/app_ui.dart';
+import '../../../core/ui/meta_row.dart';
+import '../../../core/utils/dates.dart';
+import '../../auth/data/models/user_model.dart';
+import '../../channels/cubit/channel_feed_cubit.dart';
+import '../../members/cubit/members_cubit.dart';
+import '../../reports/cubit/report_cubit.dart';
+import '../../reports/cubit/task_reports_cubit.dart';
+import '../../reports/presentation/submit_report_screen.dart';
+import '../cubit/task_cubit.dart';
+import '../data/models/task_model.dart';
+import 'blocker_dialog.dart';
+import 'report_detail_card.dart';
+
+/// One task in full: what it asks for, who holds it, and the report that came
+/// back for it.
+class TaskDetailScreen extends StatelessWidget {
+  const TaskDetailScreen({
+    super.key,
+    required this.task,
+    required this.user,
+    this.reportsCubit,
+    this.taskCubit,
+    this.feedCubit,
+  });
+
+  final TaskModel task;
+  final UserModel user;
+
+  /// Supplied by previews and tests; the app builds its own.
+  final TaskReportsCubit? reportsCubit;
+  final TaskCubit? taskCubit;
+  final ChannelFeedCubit? feedCubit;
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: [
+        if (reportsCubit != null)
+          BlocProvider<TaskReportsCubit>.value(value: reportsCubit!)
+        else
+          BlocProvider(create: (_) => TaskReportsCubit()..watch(task.id)),
+        if (taskCubit != null)
+          BlocProvider<TaskCubit>.value(value: taskCubit!)
+        else
+          BlocProvider(create: (_) => TaskCubit()..watchTasks()),
+        BlocProvider(create: (_) => ReportCubit()),
+        if (feedCubit != null)
+          BlocProvider<ChannelFeedCubit>.value(value: feedCubit!)
+        else
+          BlocProvider(create: (_) => ChannelFeedCubit()..watchChannels()),
+      ],
+      child: _TaskDetailView(task: task, user: user),
+    );
+  }
+}
+
+class _TaskDetailView extends StatelessWidget {
+  const _TaskDetailView({required this.task, required this.user});
+
+  final TaskModel task;
+  final UserModel user;
+
+  bool get _isMine => task.assignedTo == user.id;
+
+  Future<void> _setBlocker(BuildContext context, bool blocked) async {
+    final cubit = context.read<TaskCubit>();
+    if (!blocked) {
+      await cubit.setBlocker(
+        task: task,
+        hasBlocker: false,
+        audience: BlockerAudience.channelTreeAndLeader,
+      );
+      return;
+    }
+    final result = await showDialog<(BlockerAudience, String)>(
+      context: context,
+      builder: (_) => const BlockerDialog(),
+    );
+    if (result == null) return;
+    await cubit.setBlocker(
+      task: task,
+      hasBlocker: true,
+      audience: result.$1,
+      note: result.$2,
+      raisedBy: user.id,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    return Scaffold(
+      body: Column(
+        children: [
+          AppTopBar(title: task.title, showBack: true),
+          Expanded(
+            child: BlocBuilder<TaskReportsCubit, TaskReportsState>(
+              builder: (context, state) {
+                final Widget reports;
+                if (state is TaskReportsLoading) {
+                  reports = const SkeletonList(rows: 2);
+                } else if (state is TaskReportsError) {
+                  reports = ErrorState(
+                    message: state.message,
+                    onRetry: () =>
+                        context.read<TaskReportsCubit>().watch(task.id),
+                  );
+                } else {
+                  final latest = (state as TaskReportsLoaded).latest;
+                  reports = latest == null
+                      ? EmptyState(
+                          icon: Icons.description_outlined,
+                          title: s.noReportTitle,
+                          message: s.noReportMessage,
+                        )
+                      : ReportDetailCard(
+                          report: latest,
+                          task: task,
+                          user: user,
+                          onReviewed: () =>
+                              context.read<TaskReportsCubit>().watch(task.id),
+                        );
+                }
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.lg,
+                    Space.lg,
+                    Space.lg,
+                    Space.xxl,
+                  ),
+                  children: [
+                    _TaskSummaryCard(
+                      task: task,
+                      user: user,
+                      isMine: _isMine,
+                      onSetBlocker: (blocked) => _setBlocker(context, blocked),
+                    ),
+                    const SizedBox(height: Space.xl),
+                    SectionHeader(title: s.reportSection),
+                    reports,
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TaskSummaryCard extends StatelessWidget {
+  const _TaskSummaryCard({
+    required this.task,
+    required this.user,
+    required this.isMine,
+    required this.onSetBlocker,
+  });
+
+  final TaskModel task;
+  final UserModel user;
+  final bool isMine;
+  final ValueChanged<bool> onSetBlocker;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    final members = context.watch<MembersCubit>();
+    final assignee = members.nameOf(task.assignedTo);
+    final raiser = task.blockerBy == null
+        ? null
+        : members.nameOf(task.blockerBy!);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(task.title, style: TypeScale.titleLarge)),
+              StatusChip(status: task.status.name),
+            ],
+          ),
+          const SizedBox(height: Space.sm),
+          Text(
+            task.description.isEmpty ? s.noDescription : task.description,
+            style: TypeScale.body.copyWith(color: AppColors.textMuted),
+          ),
+          const SizedBox(height: Space.lg),
+          Wrap(
+            spacing: Space.lg,
+            runSpacing: Space.sm,
+            children: [
+              MetaRow(icon: Icons.person_outline, label: assignee),
+              MetaRow(
+                icon: Icons.call_split,
+                label: task.channelPath.isEmpty
+                    ? s.channelLabel
+                    : task.channelPath.join(' / '),
+              ),
+              MetaRow(
+                icon: Icons.flag_outlined,
+                label: task.milestone.isEmpty
+                    ? s.milestoneLabel
+                    : task.milestone,
+              ),
+              MetaRow(
+                icon: Icons.event_outlined,
+                label: s.dueDate(formatDate(task.dueDate)),
+              ),
+              if (task.createdAt != null)
+                MetaRow(
+                  icon: Icons.add_circle_outline,
+                  label: s.createdOn(formatDate(task.createdAt!)),
+                ),
+            ],
+          ),
+          if (task.hasBlocker && (task.blockerNote ?? '').isNotEmpty) ...[
+            const SizedBox(height: Space.lg),
+            Container(
+              padding: const EdgeInsets.all(Space.md),
+              decoration: BoxDecoration(
+                color: AppColors.rejected.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(Radii.md),
+                border: Border.all(
+                  color: AppColors.rejected.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.report_problem_outlined,
+                        size: Sizes.iconXs,
+                        color: AppColors.rejected,
+                      ),
+                      const SizedBox(width: Space.xs),
+                      Expanded(
+                        child: Text(
+                          task.blockerNote!,
+                          style: TypeScale.bodySmall.copyWith(
+                            color: AppColors.rejected,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (raiser != null) ...[
+                    const SizedBox(height: Space.xs),
+                    Text(
+                      s.blockerRaisedBy(raiser),
+                      style: TypeScale.label.copyWith(
+                        color: AppColors.textFaint,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: Space.md),
+          Row(
+            children: [
+              if (isMine && task.status == TaskStatus.todo)
+                AppButtons.text(
+                  s.start,
+                  () => context.read<TaskCubit>().startTask(task),
+                ),
+              if (isMine && task.canSubmitReport)
+                AppButtons.text(
+                  s.report,
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          SubmitReportScreen(task: task, user: user),
+                    ),
+                  ),
+                ),
+              const Spacer(),
+              AppButtons.text(
+                task.hasBlocker ? s.blocked : s.blocker,
+                () => onSetBlocker(!task.hasBlocker),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

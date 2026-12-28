@@ -148,6 +148,17 @@ abstract class AppStrings {
   String get deviceLanguage;
   String get signOutConfirm;
   String get noMembersYet;
+  String get noDescription;
+  String createdOn(String date);
+  String get channelLabel;
+  String blockerRaisedBy(String name);
+  String get reportSection;
+  String get noReportTitle;
+  String get noReportMessage;
+  String get tagsLabel;
+  String get proofLabel;
+  String get voiceLabel;
+  String reviewedBy(String name, String date);
   String get changeRole;
   String get add;
   String get signOutQuestion;
@@ -432,6 +443,29 @@ class StringsEn extends AppStrings {
   String get signOutQuestion => 'Sign out of TeamPulse?';
   @override
   String get noMembersYet => 'No members yet.';
+  @override
+  String get noDescription => 'No description.';
+  @override
+  String createdOn(String date) => 'Created $date';
+  @override
+  String get channelLabel => 'Channel';
+  @override
+  String blockerRaisedBy(String name) => 'Raised by $name';
+  @override
+  String get reportSection => 'REPORT';
+  @override
+  String get noReportTitle => 'No report yet';
+  @override
+  String get noReportMessage =>
+      'The report appears here once the assignee submits it.';
+  @override
+  String get tagsLabel => 'Tags';
+  @override
+  String get proofLabel => 'Proof';
+  @override
+  String get voiceLabel => 'Voice note';
+  @override
+  String reviewedBy(String name, String date) => 'Reviewed by $name on $date';
   @override
   String get changeRole => 'Change role';
   @override
@@ -732,6 +766,28 @@ class StringsAr extends AppStrings {
   String get signOutQuestion => 'تخرج من TeamPulse؟';
   @override
   String get noMembersYet => 'مفيش أعضاء لسه.';
+  @override
+  String get noDescription => 'مفيش وصف.';
+  @override
+  String createdOn(String date) => 'اتعملت $date';
+  @override
+  String get channelLabel => 'القناة';
+  @override
+  String blockerRaisedBy(String name) => 'رفعها $name';
+  @override
+  String get reportSection => 'التقرير';
+  @override
+  String get noReportTitle => 'مفيش تقرير لسه';
+  @override
+  String get noReportMessage => 'التقرير هيظهر هنا لما المسؤول يبعته.';
+  @override
+  String get tagsLabel => 'تاجات';
+  @override
+  String get proofLabel => 'الإثبات';
+  @override
+  String get voiceLabel => 'الفويس';
+  @override
+  String reviewedBy(String name, String date) => 'راجعها $name في $date';
   @override
   String get changeRole => 'تغيير الدور';
   @override

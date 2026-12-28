@@ -55,7 +55,10 @@ class TaskCubit extends Cubit<TaskState> {
         emit(TaskError('Only leader/sub-lead can create core tasks.'));
         return;
       }
-      await _firestore.collection('tasks').add(task.toMap());
+      await _firestore.collection('tasks').add({
+        ...task.toMap(),
+        'createdAt': FieldValue.serverTimestamp(),
+      });
     } catch (e) {
       emit(TaskError('Failed to create task: $e'));
     }
@@ -76,11 +79,13 @@ class TaskCubit extends Cubit<TaskState> {
     required bool hasBlocker,
     required BlockerAudience audience,
     String? note,
+    String? raisedBy,
   }) async {
     try {
       await _firestore.collection('tasks').doc(task.id).update({
         'hasBlocker': hasBlocker,
         'blockerNote': hasBlocker ? note?.trim() : null,
+        'blockerBy': hasBlocker ? raisedBy : null,
       });
       if (hasBlocker) {
         await _firestore.collection('alerts').add({

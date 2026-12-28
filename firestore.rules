@@ -84,8 +84,17 @@ service cloud.firestore {
       allow read: if isMember();
       allow create: if isMember()
         && request.resource.data.userId == email()
-        && request.resource.data.status == 'pendingReview';
-      allow update: if isManager() && changedFields().hasOnly(['status', 'rejectReason']);
+        && request.resource.data.status == 'pendingReview'
+        // A new report is unreviewed; the review fields arrive later.
+        && !request.resource.data.keys().hasAny(['reviewedBy', 'reviewedAt']);
+      allow update: if isManager()
+        && resource.data.status == 'pendingReview'
+        && changedFields().hasOnly(
+          ['status', 'rejectReason', 'reviewedBy', 'reviewedAt']
+        )
+        // The reviewer can only sign as themselves, at the server's time.
+        && request.resource.data.reviewedBy == email()
+        && request.resource.data.reviewedAt == request.time;
       allow delete: if isLeader();
     }
 
