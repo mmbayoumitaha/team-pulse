@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 /// The Worker URL. It is fixed here so a plain `flutter build apk` still
@@ -76,13 +77,20 @@ class NotifyClient {
         'Authorization': 'Bearer $token',
       };
       final send = post ?? _httpPost;
+      // The Worker resolves the audience and calls FCM, which took four to
+      // seven seconds on a cold start. At five the app was cutting the request
+      // off before it could answer, so the push never went out and nothing
+      // said why. It is fire and forget: waiting longer costs the screen
+      // nothing.
       await send(
         Uri.parse(url),
         headers,
         body,
-      ).timeout(const Duration(seconds: 5));
-    } catch (_) {
-      // A notification that does not go out must never reach the caller.
+      ).timeout(const Duration(seconds: 20));
+    } catch (e) {
+      // A notification that does not go out must never reach the caller, but
+      // it must not vanish without a trace in a debug build either.
+      if (kDebugMode) debugPrint('notify failed: $e');
     }
   }
 
