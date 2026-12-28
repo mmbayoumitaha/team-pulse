@@ -8,6 +8,7 @@ It runs from one Flutter codebase with `flutter_bloc` (Cubit) for state, Firebas
 
 The data layer and the screens are in place. What runs today:
 
+- A PIN is six digits or more, digits only, checked by the Worker on account creation and on a PIN change, because the app's field is a numeric keypad and a letter PIN could never be typed on a phone.
 - Login with name and PIN. The app derives an email from the name (the rule in `workers/notify/src/name_to_email.js`) and signs in with Firebase Email/Password. The member never sees an email field, and the app never creates an account: a leader does, through the Worker. A sign-in with no account says so and stops.
 - Membership is the `users/{email}` document. A signed-in user with no such document is signed out and told to ask the leader.
 - First sign-in with a leader-set PIN lands on a change-PIN screen that cannot be skipped; the Worker changes the password and clears the flag. A missing `mustChangePin` means false, so an older member document needs no migration.
@@ -22,7 +23,7 @@ The data layer and the screens are in place. What runs today:
 Verified in this repository:
 
 - `flutter analyze --fatal-infos` reports no issues.
-- `flutter test` passes: 98 tests over the rules text, the rules' coverage of every collection the app uses, the name-to-email table, the Worker source, the channel path, the nav indicator, the policy engine, the push token's home, the notify client and the screens that can run headless.
+- `flutter test` passes: 100 tests over the rules text, the rules' coverage of every collection the app uses, the name-to-email table, the Worker source, the channel path, the nav indicator, the policy engine, the push token's home, the notify client and the screens that can run headless.
 - `flutter test test/golden --run-skipped` renders every screen to a PNG at 390x844 with the real fonts and passes.
 - `node --check workers/notify/src/index.js` and `node --test workers/notify/test/*.test.mjs` pass. (Node 22 will not take the bare directory.)
 
