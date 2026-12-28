@@ -1,0 +1,155 @@
+@Tags(['golden'])
+library;
+
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:team_pulse/core/config/app_config_model.dart';
+import 'package:team_pulse/core/i18n/locale_cubit.dart';
+import 'package:team_pulse/core/i18n/strings.dart';
+import 'package:team_pulse/core/theme/app_theme.dart';
+import 'package:team_pulse/core/theme/palette.dart';
+import 'package:team_pulse/core/theme/theme_cubit.dart';
+import 'package:team_pulse/core/theme/tokens.dart';
+import 'package:team_pulse/core/ui/confirm_dialog.dart';
+import 'package:team_pulse/features/auth/cubit/auth_cubit.dart';
+import 'package:team_pulse/features/auth/data/models/user_model.dart';
+import 'package:team_pulse/features/channels/presentation/channel_form_sheet.dart';
+import 'package:team_pulse/features/members/cubit/members_cubit.dart';
+import 'package:team_pulse/features/settings/cubit/app_config_cubit.dart';
+
+Future<void> _loadFonts() async {
+  final loader = FontLoader('Plex');
+  for (final weight in ['Regular', 'Medium', 'SemiBold']) {
+    final data = await File('assets/fonts/IBMPlexSansArabic-$weight.ttf')
+        .readAsBytes();
+    loader.addFont(Future.value(ByteData.sublistView(data)));
+  }
+  await loader.load();
+  final icons = File(
+    '/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  );
+  if (icons.existsSync()) {
+    final iconLoader = FontLoader('MaterialIcons')
+      ..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())));
+    await iconLoader.load();
+  }
+}
+
+const _members = [
+  UserModel(
+    id: 'ahmed.ali@teampulse.app',
+    name: 'أحمد علي',
+    role: UserRole.leader,
+    subTeam: SubTeam.hardware,
+  ),
+  UserModel(
+    id: 'mona.saeed@teampulse.app',
+    name: 'منى سعيد',
+    role: UserRole.member,
+    subTeam: SubTeam.software,
+  ),
+];
+
+void main() {
+  SharedPreferences? prefs;
+
+  setUpAll(() async {
+    await _loadFonts();
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
+  });
+
+  Future<void> shot(
+    WidgetTester tester,
+    Widget child,
+    String name, {
+    bool dark = true,
+  }) async {
+    final palette = Palettes.of(
+      'forestSage',
+      dark ? Brightness.dark : Brightness.light,
+    );
+    AppColors.apply(palette);
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthCubit>.value(value: AuthCubit()),
+          BlocProvider<MembersCubit>.value(
+            value: MembersCubit()..emit(_members),
+          ),
+          BlocProvider<AppConfigCubit>.value(
+            value: AppConfigCubit()..emit(const AppConfigModel()),
+          ),
+          BlocProvider<LocaleCubit>.value(
+            value: LocaleCubit(prefs!, const Locale('ar')),
+          ),
+          BlocProvider<ThemeCubit>.value(
+            value: ThemeCubit(
+              prefs!,
+              ThemePrefs(
+                paletteId: 'forestSage',
+                mode: dark ? ThemeMode.dark : ThemeMode.light,
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('en'), Locale('ar')],
+          localizationsDelegates: const [
+            AppStringsDelegate(),
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          theme: AppTheme.of(palette),
+          builder: (context, inner) =>
+              Directionality(textDirection: TextDirection.rtl, child: inner!),
+          home: Scaffold(
+            body: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(Space.lg),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  }
+
+  testWidgets('channel form in Arabic, dark', (tester) async {
+    await shot(
+      tester,
+      const ChannelFormSheet(members: _members),
+      'ar_channel_form',
+    );
+  });
+
+  testWidgets('delete channel confirmation in Arabic, light', (tester) async {
+    const s = StringsAr();
+    await shot(
+      tester,
+      Align(
+        alignment: Alignment.topCenter,
+        child: ConfirmDialog(
+          title: s.deleteChannelTitle('الموصلات'),
+          message: s.deleteChannelMessage('الموصلات', 2, 5),
+          confirmLabel: s.deleteChannelConfirm,
+        ),
+      ),
+      'ar_delete_channel',
+      dark: false,
+    );
+  });
+}

@@ -668,8 +668,18 @@ class StringsAr extends AppStrings {
   @override
   String deleteChannelMessage(String name, int branches, int reports) {
     final parts = <String>[
-      if (branches > 0) branches == 1 ? 'فرع واحد' : '$branches فروع',
-      if (reports > 0) reports == 1 ? 'تقرير واحد' : '$reports تقارير',
+      if (branches > 0)
+        branches == 1
+            ? 'فرع واحد'
+            : branches == 2
+            ? 'فرعين'
+            : '$branches فروع',
+      if (reports > 0)
+        reports == 1
+            ? 'تقرير واحد'
+            : reports == 2
+            ? 'تقريرين'
+            : '$reports تقارير',
     ];
     if (parts.isEmpty) return 'هيتم حذف القناة للجميع.';
     return 'هيتم حذف القناة للجميع، ومعاها ${parts.join(' و')} مسجّلة تحتها.';
@@ -698,7 +708,12 @@ class StringsAr extends AppStrings {
   @override
   String deleteTaskMessage(String title, int reports) {
     if (reports == 0) return 'هيتم حذف المهمة للجميع.';
-    return 'هيتم حذف المهمة للجميع، ومعاها ${reports == 1 ? 'تقرير واحد' : '$reports تقارير'} مقدّمة عليها.';
+    final count = reports == 1
+        ? 'تقرير واحد'
+        : reports == 2
+        ? 'تقريرين'
+        : '$reports تقارير';
+    return 'هيتم حذف المهمة للجميع، ومعاها $count مقدّمة عليها.';
   }
 
   @override
