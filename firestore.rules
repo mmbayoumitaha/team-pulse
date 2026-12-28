@@ -1,0 +1,114 @@
+rules_version = '2';
+
+// TeamPulse access rules.
+//
+// Every rule here assumes a signed-in Firebase user whose uid has a document
+// in users/{uid}: that document is the member's role. The app does not sign in
+// with Firebase Auth yet (login is name + PIN against users/{userId}), so until
+// it does, request.auth is null and every rule below denies access.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profilePath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function isMember() {
+      return signedIn() && exists(profilePath());
+    }
+
+    function role() {
+      return isMember() ? get(profilePath()).data.role : '';
+    }
+
+    function isLeader() {
+      return isMember() && role() == 'leader';
+    }
+
+    function isSubLead() {
+      return isMember() && role() == 'subLead';
+    }
+
+    function isManager() {
+      return isLeader() || isSubLead();
+    }
+
+    function changedFields() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // Members and their profile fields.
+    match /users/{userId} {
+      allow read: if isMember();
+      allow create, delete: if isLeader();
+      allow update: if isLeader()
+        || (userId == request.auth.uid && changedFields().hasOnly(['fcmToken', 'streakDays']));
+    }
+
+    // Channels (sub-tracks). Sub-leads create sub-channels; only a leader
+    // hands out or removes a channel lead.
+    match /channels/{channelId} {
+      allow read: if isMember();
+      allow create: if isManager();
+      allow update: if isLeader()
+        || (isSubLead() && !changedFields().hasAny(['leadUserId']));
+      allow delete: if isLeader();
+    }
+
+    // Tasks. Members may add side tasks and move their own task forward;
+    // core tasks, approvals and deletions belong to managers.
+    match /tasks/{taskId} {
+      allow read: if isMember();
+      allow create: if isManager() || request.resource.data.type == 'side';
+      allow update: if isManager()
+        || (resource.data.assignedTo == request.auth.uid
+          && changedFields().hasOnly(['status', 'hasBlocker', 'blockerNote'])
+          && request.resource.data.status in ['inProgress', 'pendingReview']);
+      allow delete: if isLeader();
+    }
+
+    // Reports. A member writes their own report, for review only. Reviewing is
+    // a manager action here; the finer rule in PolicyEngine (nearest channel
+    // lead in the path, gated by allowChannelLeadReview) needs a loop over the
+    // path and stays in the app.
+    match /reports/{reportId} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pendingReview';
+      allow update: if isManager() && changedFields().hasOnly(['status', 'rejectReason']);
+      allow delete: if isLeader();
+    }
+
+    // Alerts. Any member can raise a blocker alert; only a leader changes or
+    // removes one. The overdue cron writes here with the Admin SDK, which
+    // bypasses these rules.
+    match /alerts/{alertId} {
+      allow read: if isMember();
+      allow create: if isMember();
+      allow update, delete: if isLeader();
+    }
+
+    // Audit log: append-only, and the entry must name its author.
+    match /audit_logs/{logId} {
+      allow read: if isLeader();
+      allow create: if isMember() && request.resource.data.actorId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // App settings, read by everyone and written by the leader.
+    match /settings/{docId} {
+      allow read: if isMember();
+      allow write: if isLeader();
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
