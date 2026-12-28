@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/i18n/locale_cubit.dart';
 import '../../../core/i18n/strings.dart';
-import '../../../core/theme/palette.dart';
 import '../../../core/theme/theme_cubit.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
@@ -41,20 +40,7 @@ class AppearanceCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: Space.lg),
-          _Label(text: s.paletteLabel),
-          Wrap(
-            spacing: Space.sm,
-            runSpacing: Space.sm,
-            children: [
-              for (final id in Palettes.ids)
-                ChoicePill(
-                  label: Palettes.labels[id] ?? id,
-                  selected: prefs.paletteId == id,
-                  onTap: () => theme.setPalette(id),
-                ),
-            ],
-          ),
+
           const SizedBox(height: Space.lg),
           _Label(text: s.languageLabel),
           Wrap(

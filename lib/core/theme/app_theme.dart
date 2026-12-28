@@ -7,7 +7,7 @@ class AppTheme {
   const AppTheme._();
 
   /// Builds the theme for one palette. Every colour comes from the palette, so
-  /// switching palette or brightness changes the whole app at once.
+  /// switching between light and dark changes the whole app at once.
   static ThemeData of(AppPalette palette) {
     final scheme = ColorScheme(
       brightness: palette.brightness,
@@ -98,5 +98,5 @@ class AppTheme {
     );
   }
 
-  static ThemeData dark() => of(Palettes.warmSandDark);
+  static ThemeData dark() => of(Palettes.forestSageDark);
 }

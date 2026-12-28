@@ -119,7 +119,7 @@ Widget _screen({
   required List<ReportModel> reports,
   Locale locale = const Locale('en'),
 }) {
-  final palette = Palettes.of('forestSage', Brightness.dark);
+  final palette = Palettes.of(Brightness.dark);
   AppColors.apply(palette);
   final reportsCubit = TaskReportsCubit()..emit(TaskReportsLoaded(reports));
   final feed = ChannelFeedCubit();
@@ -152,10 +152,7 @@ Widget _screen({
       ),
       BlocProvider<LocaleCubit>.value(value: LocaleCubit(_prefs!, locale)),
       BlocProvider<ThemeCubit>.value(
-        value: ThemeCubit(
-          _prefs!,
-          const ThemePrefs(paletteId: 'forestSage', mode: ThemeMode.dark),
-        ),
+        value: ThemeCubit(_prefs!, const ThemePrefs(mode: ThemeMode.dark)),
       ),
     ],
     child: MaterialApp(

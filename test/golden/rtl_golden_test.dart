@@ -154,7 +154,7 @@ Widget _shell({
   int index = 0,
   bool showNav = true,
 }) {
-  final palette = Palettes.of('forestSage', Brightness.dark);
+  final palette = Palettes.of(Brightness.dark);
   AppColors.apply(palette);
   return MultiBlocProvider(
     providers: [
@@ -167,10 +167,7 @@ Widget _shell({
         value: LocaleCubit(_prefs!, const Locale('ar')),
       ),
       BlocProvider<ThemeCubit>.value(
-        value: ThemeCubit(
-          _prefs!,
-          const ThemePrefs(paletteId: 'forestSage', mode: ThemeMode.dark),
-        ),
+        value: ThemeCubit(_prefs!, const ThemePrefs(mode: ThemeMode.dark)),
       ),
     ],
     child: MaterialApp(

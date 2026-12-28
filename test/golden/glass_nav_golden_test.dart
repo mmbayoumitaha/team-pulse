@@ -199,7 +199,7 @@ void main() {
   setUpAll(_loadFonts);
 
   for (final brightness in [Brightness.dark, Brightness.light]) {
-    final palette = Palettes.of('forestSage', brightness);
+    final palette = Palettes.of(brightness);
     final mode = brightness == Brightness.dark ? 'dark' : 'light';
 
     testWidgets('glass nav on tasks $mode', (tester) async {

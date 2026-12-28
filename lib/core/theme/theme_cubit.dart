@@ -5,18 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'palette.dart';
 
 class ThemePrefs {
-  const ThemePrefs({required this.paletteId, required this.mode});
+  const ThemePrefs({required this.mode});
 
-  final String paletteId;
   final ThemeMode mode;
 
-  AppPalette paletteFor(Brightness brightness) =>
-      Palettes.of(paletteId, brightness);
+  AppPalette paletteFor(Brightness brightness) => Palettes.of(brightness);
 
-  ThemePrefs copyWith({String? paletteId, ThemeMode? mode}) => ThemePrefs(
-    paletteId: paletteId ?? this.paletteId,
-    mode: mode ?? this.mode,
-  );
+  ThemePrefs copyWith({ThemeMode? mode}) => ThemePrefs(mode: mode ?? this.mode);
 }
 
 /// Holds the palette and the light/dark choice, and keeps them on the device.
@@ -25,23 +20,21 @@ class ThemeCubit extends Cubit<ThemePrefs> {
 
   final SharedPreferences _prefs;
 
-  static const _paletteKey = 'theme.palette';
   static const _modeKey = 'theme.mode';
+
+  /// The palette key is gone with the palette choice; a device that still
+  /// holds it has it removed on the next start rather than left behind.
+  static const _deadPaletteKey = 'theme.palette';
 
   static Future<ThemeCubit> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final paletteId = prefs.getString(_paletteKey) ?? Palettes.ids.first;
+    await prefs.remove(_deadPaletteKey);
     final mode = switch (prefs.getString(_modeKey)) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
-    return ThemeCubit(prefs, ThemePrefs(paletteId: paletteId, mode: mode));
-  }
-
-  Future<void> setPalette(String paletteId) async {
-    emit(state.copyWith(paletteId: paletteId));
-    await _prefs.setString(_paletteKey, paletteId);
+    return ThemeCubit(prefs, ThemePrefs(mode: mode));
   }
 
   Future<void> setMode(ThemeMode mode) async {

@@ -90,10 +90,7 @@ Widget _screen(Widget child, {required String title, String? subtitle}) {
       BlocProvider<MembersCubit>.value(value: MembersCubit()..emit(_members)),
       BlocProvider<AppConfigCubit>.value(value: AppConfigCubit()),
       BlocProvider<ThemeCubit>.value(
-        value: ThemeCubit(
-          _prefs!,
-          const ThemePrefs(paletteId: 'forestSage', mode: ThemeMode.dark),
-        ),
+        value: ThemeCubit(_prefs!, const ThemePrefs(mode: ThemeMode.dark)),
       ),
       BlocProvider<LocaleCubit>.value(
         value: LocaleCubit(_prefs!, const Locale('ar')),

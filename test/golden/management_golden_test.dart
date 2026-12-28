@@ -85,10 +85,7 @@ void main() {
     List<String> assets = const [],
     double surfaceWidth = 390,
   }) async {
-    final palette = Palettes.of(
-      'forestSage',
-      dark ? Brightness.dark : Brightness.light,
-    );
+    final palette = Palettes.of(dark ? Brightness.dark : Brightness.light);
     AppColors.apply(palette);
     await tester.binding.setSurfaceSize(Size(surfaceWidth, 844));
     if (assets.isNotEmpty) {
@@ -117,10 +114,7 @@ void main() {
           BlocProvider<ThemeCubit>.value(
             value: ThemeCubit(
               prefs!,
-              ThemePrefs(
-                paletteId: 'forestSage',
-                mode: dark ? ThemeMode.dark : ThemeMode.light,
-              ),
+              ThemePrefs(mode: dark ? ThemeMode.dark : ThemeMode.light),
             ),
           ),
         ],

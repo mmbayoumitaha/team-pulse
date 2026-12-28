@@ -242,7 +242,6 @@ abstract class AppStrings {
   String topBarSubtitle(String name, String role);
   String channelSubtitle(String subTeam, int branches);
   String get appearance;
-  String get paletteLabel;
   String get modeLabel;
   String get systemMode;
   String get lightMode;
@@ -675,7 +674,6 @@ class StringsEn extends AppStrings {
   @override
   String get appearance => 'APPEARANCE';
   @override
-  String get paletteLabel => 'Palette';
   @override
   String get modeLabel => 'Mode';
   @override
@@ -1248,7 +1246,6 @@ class StringsAr extends AppStrings {
   @override
   String get appearance => 'المظهر';
   @override
-  String get paletteLabel => 'الألوان';
   @override
   String get modeLabel => 'الوضع';
   @override
