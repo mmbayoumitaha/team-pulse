@@ -107,8 +107,6 @@ async function handleCreateMember({ env, caller, body }) {
     role,
     subTeam,
     mustChangePin: true,
-    streakDays: 0,
-    rejectRate: 0,
   });
   return json({ email, uid });
 }

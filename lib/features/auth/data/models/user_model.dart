@@ -10,8 +10,6 @@ class UserModel {
   final String name;
   final UserRole role;
   final SubTeam subTeam;
-  final int streakDays;
-  final double rejectRate;
 
   /// True until the member sets their own PIN. The app keeps them on the
   /// change-PIN screen while it is set; only the Worker can clear it.
@@ -23,8 +21,6 @@ class UserModel {
     required this.name,
     required this.role,
     required this.subTeam,
-    this.streakDays = 0,
-    this.rejectRate = 0.0,
     this.mustChangePin = false,
     this.notificationPrefs = const UserNotificationPrefs(),
   });
@@ -45,8 +41,6 @@ class UserModel {
       (e) => e.name == map['subTeam'],
       orElse: () => SubTeam.software,
     ),
-    streakDays: map['streakDays'] ?? 0,
-    rejectRate: (map['rejectRate'] as num?)?.toDouble() ?? 0.0,
     mustChangePin: map['mustChangePin'] ?? false,
     notificationPrefs: UserNotificationPrefs.fromMap(
       Map<String, dynamic>.from(map['notificationPrefs'] ?? const {}),
@@ -57,8 +51,6 @@ class UserModel {
     'name': name,
     'role': role.name,
     'subTeam': subTeam.name,
-    'streakDays': streakDays,
-    'rejectRate': rejectRate,
     'mustChangePin': mustChangePin,
     'notificationPrefs': notificationPrefs.toMap(),
   };
