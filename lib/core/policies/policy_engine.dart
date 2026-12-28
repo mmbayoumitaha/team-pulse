@@ -39,8 +39,7 @@ class PolicyEngine {
     return false;
   }
 
-  static bool canCreateChannel({
-    required bool isLeader,
-    required bool isSubLead,
-  }) => isLeader || isSubLead;
+  /// Only a leader shapes the team's structure. A sub-lead works inside a
+  /// channel with tasks and reports, and does not create or rename one.
+  static bool canCreateChannel({required bool isLeader}) => isLeader;
 }

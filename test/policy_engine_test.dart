@@ -95,22 +95,13 @@ void main() {
   });
 
   group('PolicyEngine.canCreateChannel', () {
-    test('leader and sub-lead can create channels', () {
-      expect(
-        PolicyEngine.canCreateChannel(isLeader: true, isSubLead: false),
-        isTrue,
-      );
-      expect(
-        PolicyEngine.canCreateChannel(isLeader: false, isSubLead: true),
-        isTrue,
-      );
+    test('a leader creates channels', () {
+      expect(PolicyEngine.canCreateChannel(isLeader: true), isTrue);
     });
 
-    test('a member cannot create channels', () {
-      expect(
-        PolicyEngine.canCreateChannel(isLeader: false, isSubLead: false),
-        isFalse,
-      );
+    test('nobody else creates channels', () {
+      // A sub-lead works inside a channel; the structure is the leader's.
+      expect(PolicyEngine.canCreateChannel(isLeader: false), isFalse);
     });
   });
 }

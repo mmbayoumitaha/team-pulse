@@ -101,12 +101,8 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
     required String actorId,
     required String actorName,
     required bool isLeader,
-    required bool isSubLead,
   }) async {
-    if (!PolicyEngine.canCreateChannel(
-      isLeader: isLeader,
-      isSubLead: isSubLead,
-    )) {
+    if (!PolicyEngine.canCreateChannel(isLeader: isLeader)) {
       emit(ChannelFeedError((s) => s.channelCreateNotAllowed));
       return;
     }

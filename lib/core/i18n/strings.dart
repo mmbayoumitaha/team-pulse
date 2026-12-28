@@ -759,8 +759,7 @@ class StringsEn extends AppStrings {
   @override
   String reportsSyncError(String detail) => 'Reports sync error: $detail';
   @override
-  String get channelCreateNotAllowed =>
-      'Only a leader or a sub-lead can create channels.';
+  String get channelCreateNotAllowed => 'Only a leader can create a channel.';
   @override
   String channelCreateFailed(String detail) =>
       'Failed to create channel: $detail';
@@ -1321,7 +1320,7 @@ class StringsAr extends AppStrings {
   @override
   String reportsSyncError(String detail) => 'مشكلة في مزامنة التقارير: $detail';
   @override
-  String get channelCreateNotAllowed => 'إنشاء القنوات للقائد أو نائبه بس.';
+  String get channelCreateNotAllowed => 'إنشاء القنوات للقائد بس.';
   @override
   String channelCreateFailed(String detail) => 'إنشاء القناة ماحصلش: $detail';
   @override

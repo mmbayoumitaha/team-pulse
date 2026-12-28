@@ -86,11 +86,9 @@ service cloud.firestore {
     // a lead, on create or on update; only a leader does that.
     match /channels/{channelId} {
       allow read: if isMember();
-      allow create: if isLeader()
-        || (isSubLead() && request.resource.data.leadUserId == null);
-      allow update: if isLeader()
-        || (isSubLead() && !changedFields().hasAny(['leadUserId']));
-      allow delete: if isLeader();
+      // The structure of the team is the leader's: a sub-lead works inside a
+      // channel with tasks and reports, and does not create or reshape one.
+      allow create, update, delete: if isLeader();
     }
 
     // Tasks. Managers own the shape of a task. A member may move their own

@@ -88,14 +88,14 @@ void main() {
       expect(update, isNot(contains('isManager()')));
     });
 
-    test('a sub-lead cannot set a lead on create either', () {
-      final create = statements().firstWhere(
-        (s) => s.startsWith('allow create') && s.contains('leadUserId'),
+    test('only a leader creates, renames or deletes a channel', () {
+      final channel = statements().firstWhere(
+        (s) =>
+            s.startsWith('allow create, update, delete') &&
+            s.contains('isLeader()'),
       );
-      expect(
-        create,
-        contains('isSubLead() && request.resource.data.leadUserId == null'),
-      );
+      expect(channel, isNot(contains('isSubLead()')));
+      expect(channel, isNot(contains('isManager()')));
     });
   });
 
