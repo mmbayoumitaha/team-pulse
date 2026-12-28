@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "149696955641",
+    "project_id": "teampulse-bde39",
+    "storage_bucket": "teampulse-bde39.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:149696955641:android:ed9aa390da5cf23fbb0e28",
+        "android_client_info": {
+          "package_name": "com.teampulse.team_pulse"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDGZpLbC1XetoUpXEYUl0t4uHG97n-FKcU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
