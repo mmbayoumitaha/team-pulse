@@ -58,6 +58,16 @@ class TaskCubit extends Cubit<TaskState> {
     }
   }
 
+  Future<void> startTask(TaskModel task) async {
+    try {
+      await _firestore.collection('tasks').doc(task.id).update({
+        'status': TaskStatus.inProgress.name,
+      });
+    } catch (e) {
+      emit(TaskError('Failed to start task: $e'));
+    }
+  }
+
   Future<void> setBlocker({
     required TaskModel task,
     required bool hasBlocker,

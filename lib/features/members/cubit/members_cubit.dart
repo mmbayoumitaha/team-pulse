@@ -1,0 +1,84 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/config/app_config_model.dart';
+import '../../auth/data/models/login_identity.dart';
+import '../../auth/data/models/user_model.dart';
+
+/// The team roster, used to resolve names, assign tasks and pick reviewers.
+class MembersCubit extends Cubit<List<UserModel>> {
+  final FirebaseFirestore _firestore;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
+
+  MembersCubit({FirebaseFirestore? firestore})
+    : _firestore = firestore ?? FirebaseFirestore.instance,
+      super(const []);
+
+  void watch() {
+    _sub?.cancel();
+    _sub = _firestore
+        .collection('users')
+        .snapshots()
+        .listen(
+          (snap) => emit(
+            snap.docs.map((d) => UserModel.fromMap(d.id, d.data())).toList(),
+          ),
+          onError: (_) {},
+        );
+  }
+
+  UserModel? byId(String id) {
+    for (final member in state) {
+      if (member.id == id) return member;
+    }
+    return null;
+  }
+
+  String nameOf(String id) => byId(id)?.name ?? id;
+
+  /// Creates the member's document. The document id is the email the member's
+  /// name derives to, so their first sign-in finds it.
+  Future<String> addMember({
+    required String name,
+    required UserRole role,
+    required SubTeam subTeam,
+  }) async {
+    final email = LoginIdentity.emailForName(name);
+    if (email == null) {
+      throw ArgumentError('The name needs Latin letters.');
+    }
+    await _firestore
+        .collection('users')
+        .doc(email)
+        .set(
+          UserModel(
+            id: email,
+            name: name.trim(),
+            role: role,
+            subTeam: subTeam,
+          ).toMap(),
+        );
+    return email;
+  }
+
+  Future<void> setRole(String id, UserRole role) async {
+    await _firestore.collection('users').doc(id).update({'role': role.name});
+  }
+
+  Future<void> saveNotificationPrefs(
+    String id,
+    UserNotificationPrefs prefs,
+  ) async {
+    await _firestore.collection('users').doc(id).update({
+      'notificationPrefs': prefs.toMap(),
+    });
+  }
+
+  @override
+  Future<void> close() async {
+    await _sub?.cancel();
+    return super.close();
+  }
+}

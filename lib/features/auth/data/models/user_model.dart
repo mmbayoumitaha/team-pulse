@@ -1,3 +1,5 @@
+import '../../../../core/config/app_config_model.dart';
+
 enum UserRole { leader, subLead, member }
 
 enum SubTeam { software, hardware, mechanical }
@@ -11,6 +13,7 @@ class UserModel {
   final String? fcmToken;
   final int streakDays;
   final double rejectRate;
+  final UserNotificationPrefs notificationPrefs;
 
   const UserModel({
     required this.id,
@@ -20,6 +23,7 @@ class UserModel {
     this.fcmToken,
     this.streakDays = 0,
     this.rejectRate = 0.0,
+    this.notificationPrefs = const UserNotificationPrefs(),
   });
 
   bool get isLeader => role == UserRole.leader;
@@ -41,6 +45,9 @@ class UserModel {
     fcmToken: map['fcmToken'],
     streakDays: map['streakDays'] ?? 0,
     rejectRate: (map['rejectRate'] as num?)?.toDouble() ?? 0.0,
+    notificationPrefs: UserNotificationPrefs.fromMap(
+      Map<String, dynamic>.from(map['notificationPrefs'] ?? const {}),
+    ),
   );
 
   Map<String, dynamic> toMap() => {
@@ -50,5 +57,6 @@ class UserModel {
     'fcmToken': fcmToken,
     'streakDays': streakDays,
     'rejectRate': rejectRate,
+    'notificationPrefs': notificationPrefs.toMap(),
   };
 }

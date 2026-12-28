@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/config/app_config_model.dart';
+import '../../../core/policies/policy_engine.dart';
+import '../../auth/data/models/user_model.dart';
 import '../../tasks/data/models/task_model.dart';
 import '../data/models/report_model.dart';
 
@@ -94,6 +96,49 @@ class ReportCubit extends Cubit<ReportState> {
       emit(ReportSuccess('Report submitted for review.'));
     } catch (e) {
       emit(ReportError('Failed to submit report: $e'));
+    }
+  }
+
+  /// Approving closes the task; rejecting sends it back to overdue with the
+  /// reviewer's reason, as the spec requires.
+  Future<void> reviewReport({
+    required ReportModel report,
+    required bool approve,
+    required String rejectReason,
+    required UserModel reviewer,
+    required AppConfigModel config,
+    required Map<String, String?> channelLeadsById,
+  }) async {
+    final allowed = PolicyEngine.canReviewChannelReport(
+      userId: reviewer.id,
+      isLeader: reviewer.isLeader,
+      config: config,
+      channelPath: report.channelPath,
+      channelLeadsById: channelLeadsById,
+    );
+    if (!allowed) {
+      emit(ReportError('You cannot review reports in this channel.'));
+      return;
+    }
+    if (!approve && rejectReason.trim().isEmpty) {
+      emit(ReportError('A rejection needs a reason.'));
+      return;
+    }
+
+    emit(ReportLoading());
+    try {
+      final batch = _firestore.batch();
+      batch.update(_firestore.collection('reports').doc(report.id), {
+        'status': approve ? 'approved' : 'rejected',
+        'rejectReason': approve ? null : rejectReason.trim(),
+      });
+      batch.update(_firestore.collection('tasks').doc(report.taskId), {
+        'status': approve ? 'approved' : 'overdue',
+      });
+      await batch.commit();
+      emit(ReportSuccess(approve ? 'Report approved.' : 'Report rejected.'));
+    } catch (e) {
+      emit(ReportError('Review failed: $e'));
     }
   }
 }
