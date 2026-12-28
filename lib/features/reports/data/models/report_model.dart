@@ -1,0 +1,92 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+enum ReportStatus { pendingReview, approved, rejected }
+
+enum EntryType { report, message, voice }
+
+class ReportModel {
+  final String id;
+  final String taskId;
+  final String userId;
+  final String userName;
+  final List<String> channelPath;
+  final EntryType entryType;
+  final String whatDone;
+  final String whatLearned;
+  final List<String> tags;
+  final String? blockersSolutions;
+  final String? proofUrl;
+  final String? voiceUrl;
+  final int? voiceDurationSec;
+  final ReportStatus status;
+  final String? rejectReason;
+  final int wordCount;
+  final DateTime submittedAt;
+
+  const ReportModel({
+    required this.id,
+    required this.taskId,
+    required this.userId,
+    required this.userName,
+    required this.channelPath,
+    this.entryType = EntryType.report,
+    required this.whatDone,
+    required this.whatLearned,
+    this.tags = const [],
+    this.blockersSolutions,
+    this.proofUrl,
+    this.voiceUrl,
+    this.voiceDurationSec,
+    this.status = ReportStatus.pendingReview,
+    this.rejectReason,
+    required this.wordCount,
+    required this.submittedAt,
+  });
+
+  factory ReportModel.fromMap(String id, Map<String, dynamic> map) =>
+      ReportModel(
+        id: id,
+        taskId: map['taskId'] ?? '',
+        userId: map['userId'] ?? '',
+        userName: map['userName'] ?? '',
+        channelPath: List<String>.from(map['channelPath'] ?? const []),
+        entryType: EntryType.values.firstWhere(
+          (e) => e.name == map['entryType'],
+          orElse: () => EntryType.report,
+        ),
+        whatDone: map['whatDone'] ?? '',
+        whatLearned: map['whatLearned'] ?? '',
+        tags: List<String>.from(map['tags'] ?? const []),
+        blockersSolutions: map['blockersSolutions'],
+        proofUrl: map['proofUrl'],
+        voiceUrl: map['voiceUrl'],
+        voiceDurationSec: map['voiceDurationSec'],
+        status: ReportStatus.values.firstWhere(
+          (e) => e.name == map['status'],
+          orElse: () => ReportStatus.pendingReview,
+        ),
+        rejectReason: map['rejectReason'],
+        wordCount: map['wordCount'] ?? 0,
+        submittedAt:
+            (map['submittedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      );
+
+  Map<String, dynamic> toMap() => {
+    'taskId': taskId,
+    'userId': userId,
+    'userName': userName,
+    'channelPath': channelPath,
+    'entryType': entryType.name,
+    'whatDone': whatDone,
+    'whatLearned': whatLearned,
+    'tags': tags,
+    'blockersSolutions': blockersSolutions,
+    'proofUrl': proofUrl,
+    'voiceUrl': voiceUrl,
+    'voiceDurationSec': voiceDurationSec,
+    'status': status.name,
+    'rejectReason': rejectReason,
+    'wordCount': wordCount,
+    'submittedAt': Timestamp.fromDate(submittedAt),
+  };
+}
