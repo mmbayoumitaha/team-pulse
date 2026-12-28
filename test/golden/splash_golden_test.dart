@@ -21,8 +21,13 @@ Future<void> _loadFonts() async {
 void main() {
   setUpAll(_loadFonts);
 
-  Future<void> shot(WidgetTester tester, SplashBrand brand, String name) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
+  Future<void> shot(
+    WidgetTester tester,
+    SplashBrand brand,
+    String name, {
+    double surfaceWidth = 390,
+  }) async {
+    await tester.binding.setSurfaceSize(Size(surfaceWidth, 844));
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -54,5 +59,14 @@ void main() {
 
   testWidgets('splash on the app accent', (tester) async {
     await shot(tester, SplashBrand.sageField, 'splash_sage');
+  });
+
+  testWidgets('splash on the app accent, narrow phone', (tester) async {
+    await shot(
+      tester,
+      SplashBrand.sageField,
+      'splash_sage_320',
+      surfaceWidth: 320,
+    );
   });
 }

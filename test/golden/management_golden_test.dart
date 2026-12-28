@@ -83,13 +83,14 @@ void main() {
     Locale locale = const Locale('ar'),
     bool padded = true,
     List<String> assets = const [],
+    double surfaceWidth = 390,
   }) async {
     final palette = Palettes.of(
       'forestSage',
       dark ? Brightness.dark : Brightness.light,
     );
     AppColors.apply(palette);
-    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.binding.setSurfaceSize(Size(surfaceWidth, 844));
     if (assets.isNotEmpty) {
       // Warm the image cache first, or the goldens capture an empty box.
       await tester.pumpWidget(const MaterialApp(home: SizedBox()));
@@ -168,21 +169,25 @@ void main() {
 
   for (final locale in const [Locale('ar'), Locale('en')]) {
     for (final dark in const [true, false]) {
-      testWidgets('login with the mark, ${locale.languageCode}, '
-          '${dark ? 'dark' : 'light'}', (tester) async {
-        await shot(
-          tester,
-          const LoginScreen(),
-          'login_${locale.languageCode}_${dark ? 'dark' : 'light'}',
-          dark: dark,
-          locale: locale,
-          padded: false,
-          assets: const [
-            'assets/brand/lockup_white.png',
-            'assets/brand/lockup_sage.png',
-          ],
-        );
-      });
+      for (final width in const [390.0, 320.0]) {
+        testWidgets('login with the mark, ${locale.languageCode}, '
+            '${dark ? 'dark' : 'light'}, ${width.toInt()}dp', (tester) async {
+          await shot(
+            tester,
+            const LoginScreen(),
+            'login_${locale.languageCode}_${dark ? 'dark' : 'light'}'
+            '_${width.toInt()}',
+            dark: dark,
+            locale: locale,
+            padded: false,
+            surfaceWidth: width,
+            assets: const [
+              'assets/brand/lockup_white.png',
+              'assets/brand/lockup_sage.png',
+            ],
+          );
+        });
+      }
     }
   }
 

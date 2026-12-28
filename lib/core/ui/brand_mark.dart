@@ -9,8 +9,12 @@ import 'package:material_ui/material_ui.dart';
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.width, this.onField = false});
 
-  /// Drawn width. Null means fill the width offered by the parent.
+  /// Drawn width. Null means as wide as the parent allows, up to the cap.
   final double? width;
+
+  /// The lockup never runs edge to edge: it takes two thirds of the width it
+  /// is offered at most, so the wordmark keeps real margin on a narrow phone.
+  static const maxWidthFactor = 0.66;
 
   /// Set when the mark sits on the brand colour rather than a screen surface.
   final bool onField;
@@ -23,9 +27,13 @@ class BrandMark extends StatelessWidget {
     final dark = onField || Theme.of(context).brightness == Brightness.dark;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final w =
+        final offered =
             width ??
             (constraints.hasBoundedWidth ? constraints.maxWidth : 180.0);
+        final cap = constraints.hasBoundedWidth
+            ? constraints.maxWidth * maxWidthFactor
+            : offered;
+        final w = offered < cap ? offered : cap;
         return Image.asset(
           dark
               ? 'assets/brand/lockup_white.png'
