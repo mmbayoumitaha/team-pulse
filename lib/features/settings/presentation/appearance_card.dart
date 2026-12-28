@@ -18,11 +18,9 @@ class AppearanceCard extends StatelessWidget {
     final theme = context.watch<ThemeCubit>();
     final prefs = theme.state;
     final locale = context.watch<LocaleCubit>();
-    final modes = {
-      ThemeMode.system: s.systemMode,
-      ThemeMode.light: s.lightMode,
-      ThemeMode.dark: s.darkMode,
-    };
+    // Two modes, not three: the app's first run is dark by design, so
+    // "follow the device" is not one of the choices it offers.
+    final modes = {ThemeMode.dark: s.darkMode, ThemeMode.light: s.lightMode};
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
