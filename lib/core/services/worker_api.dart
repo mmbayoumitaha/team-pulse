@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:http/http.dart' as http;
 
 import 'notify_client.dart';
 
@@ -82,18 +82,13 @@ class WorkerApi {
       if (token == null || token.isEmpty) return null;
       final send_ =
           send ??
+          // package:http sends through the browser on the web and through a
+          // real socket on Android and desktop, so one path serves every
+          // platform. dart:io's HttpClient throws in a browser, which made
+          // every Worker call look like a dead connection.
           (Uri url, Map<String, String> headers, String body) async {
-            final client = HttpClient();
-            try {
-              final request = await client.postUrl(url);
-              headers.forEach(request.headers.set);
-              request.write(body);
-              final response = await request.close();
-              final text = await response.transform(utf8.decoder).join();
-              return WorkerReply(response.statusCode, text);
-            } finally {
-              client.close(force: true);
-            }
+            final response = await http.post(url, headers: headers, body: body);
+            return WorkerReply(response.statusCode, response.body);
           };
       return await send_(Uri.parse('$base$path'), {
         'Content-Type': 'application/json',

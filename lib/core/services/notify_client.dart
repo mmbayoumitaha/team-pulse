@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:http/http.dart' as http;
 
 /// The Worker URL. It is fixed here so a plain `flutter build apk` still
 /// notifies: the address is public and not a secret, and a build that quietly
@@ -86,20 +86,13 @@ class NotifyClient {
     }
   }
 
+  /// package:http, because dart:io's HttpClient does not exist in a browser
+  /// and every notification sent from the web build died on construction.
   static Future<void> _httpPost(
     Uri url,
     Map<String, String> headers,
     String body,
   ) async {
-    final client = HttpClient();
-    try {
-      final request = await client.postUrl(url);
-      headers.forEach(request.headers.set);
-      request.write(body);
-      final response = await request.close();
-      await response.drain<void>();
-    } finally {
-      client.close(force: true);
-    }
+    await http.post(url, headers: headers, body: body);
   }
 }
