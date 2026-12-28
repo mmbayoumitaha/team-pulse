@@ -1,9 +1,8 @@
-import 'dart:convert';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:crypto/crypto.dart';
+import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../data/models/login_identity.dart';
 import '../data/models/user_model.dart';
 
 abstract class AuthState {}
@@ -25,42 +24,112 @@ class AuthError extends AuthState {
 }
 
 class AuthCubit extends Cubit<AuthState> {
+  final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
 
-  AuthCubit({FirebaseFirestore? firestore})
-    : _firestore = firestore ?? FirebaseFirestore.instance,
+  AuthCubit({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _firestore = firestore ?? FirebaseFirestore.instance,
       super(AuthInitial());
 
-  String _hashPin(String pin) =>
-      sha256.convert(utf8.encode(pin.trim())).toString();
+  static const int minPinLength = 6;
 
-  Future<void> loginWithPin({
-    required String userId,
+  /// First login creates the Firebase account for the derived email; later
+  /// logins sign in with the same email and PIN. Membership is separate: the
+  /// users document has to exist, and only a leader can create it.
+  Future<void> loginWithNameAndPin({
+    required String name,
     required String pin,
   }) async {
+    final email = LoginIdentity.emailForName(name);
+    if (email == null) {
+      emit(
+        AuthError('Use Latin letters for your name, for example "Ahmed Ali".'),
+      );
+      return;
+    }
+    final password = pin.trim();
+    if (password.length < minPinLength) {
+      emit(AuthError('The PIN must be at least $minPinLength characters.'));
+      return;
+    }
+
+    emit(AuthLoading());
     try {
-      emit(AuthLoading());
-      final doc = await _firestore.collection('users').doc(userId).get();
-      if (!doc.exists || doc.data() == null) {
-        emit(AuthError('User not found.'));
+      await _signInOrCreate(email: email, password: password);
+      final doc = await _firestore.collection('users').doc(email).get();
+      if (!doc.exists) {
+        await _auth.signOut();
+        emit(
+          AuthError(
+            'No membership for "$name" yet. Ask the team leader to add you.',
+          ),
+        );
         return;
       }
-      final user = UserModel.fromMap(doc.id, doc.data()!);
-      if (user.pinHash != _hashPin(pin)) {
-        emit(AuthError('Invalid PIN.'));
-        return;
-      }
-      emit(AuthAuthenticated(user));
+      emit(AuthAuthenticated(UserModel.fromMap(doc.id, doc.data()!)));
+    } on FirebaseAuthException catch (e) {
+      emit(AuthError(_messageFor(e)));
     } catch (e) {
       emit(AuthError('Login failed: $e'));
     }
   }
 
-  Future<void> updateFcmToken(String userId, String token) async {
-    await _firestore.collection('users').doc(userId).update({
+  Future<void> _signInOrCreate({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      await _auth.signInWithEmailAndPassword(email: email, password: password);
+      return;
+    } on FirebaseAuthException catch (e) {
+      if (e.code != 'user-not-found' && e.code != 'invalid-credential') {
+        rethrow;
+      }
+    }
+    try {
+      await _auth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'email-already-in-use') {
+        throw FirebaseAuthException(
+          code: 'wrong-password',
+          message: 'Wrong PIN.',
+        );
+      }
+      rethrow;
+    }
+  }
+
+  String _messageFor(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'wrong-password':
+      case 'invalid-credential':
+      case 'invalid-login-credentials':
+        return 'Wrong PIN.';
+      case 'network-request-failed':
+        return 'No connection. Try again.';
+      case 'too-many-requests':
+        return 'Too many attempts. Wait a moment and try again.';
+      case 'weak-password':
+        return 'The PIN must be at least $minPinLength characters.';
+      default:
+        return 'Login failed: ${e.message ?? e.code}';
+    }
+  }
+
+  Future<void> updateFcmToken(String token) async {
+    final current = state;
+    if (current is! AuthAuthenticated) return;
+    await _firestore.collection('users').doc(current.user.id).update({
       'fcmToken': token,
     });
   }
 
-  void logout() => emit(AuthInitial());
+  Future<void> signOut() async {
+    await _auth.signOut();
+    emit(AuthInitial());
+  }
 }

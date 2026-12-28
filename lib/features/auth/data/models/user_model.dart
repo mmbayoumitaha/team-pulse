@@ -3,9 +3,9 @@ enum UserRole { leader, subLead, member }
 enum SubTeam { software, hardware, mechanical }
 
 class UserModel {
+  /// The document id, which is the member's derived login email.
   final String id;
   final String name;
-  final String pinHash;
   final UserRole role;
   final SubTeam subTeam;
   final String? fcmToken;
@@ -15,7 +15,6 @@ class UserModel {
   const UserModel({
     required this.id,
     required this.name,
-    required this.pinHash,
     required this.role,
     required this.subTeam,
     this.fcmToken,
@@ -31,7 +30,6 @@ class UserModel {
   factory UserModel.fromMap(String id, Map<String, dynamic> map) => UserModel(
     id: id,
     name: map['name'] ?? '',
-    pinHash: map['pinHash'] ?? '',
     role: UserRole.values.firstWhere(
       (e) => e.name == map['role'],
       orElse: () => UserRole.member,
@@ -47,7 +45,6 @@ class UserModel {
 
   Map<String, dynamic> toMap() => {
     'name': name,
-    'pinHash': pinHash,
     'role': role.name,
     'subTeam': subTeam.name,
     'fcmToken': fcmToken,
