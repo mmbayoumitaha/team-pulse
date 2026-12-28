@@ -30,8 +30,63 @@ const ANDROID_CHANNEL = 'teampulse_default';
 // so muting one event means sending it down the silent channel.
 const ANDROID_SILENT_CHANNEL = 'teampulse_silent';
 
+/**
+ * Origins the app is served from. The web build runs in a browser, so every
+ * call is cross-origin and the browser asks permission first; without these
+ * headers the request never leaves the page. The app is served from Firebase
+ * hosting in production and from a local server while it is being built, so
+ * both families are allowed. The origin is echoed back rather than wildcarded,
+ * because the request carries an Authorization header and a wildcard cannot
+ * be used with credentials.
+ */
+const ALLOWED_ORIGINS = [
+  /^https:\/\/[a-z0-9-]+\.web\.app$/,
+  /^https:\/\/[a-z0-9-]+\.firebaseapp\.com$/,
+  /^http:\/\/localhost(:\d+)?$/,
+  /^http:\/\/127\.0\.0\.1(:\d+)?$/,
+];
+
+function corsHeaders(request) {
+  const origin = request.headers.get('Origin') || '';
+  const allowed = ALLOWED_ORIGINS.some((pattern) => pattern.test(origin));
+  return {
+    'Access-Control-Allow-Origin': allowed ? origin : 'null',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
+/** Puts the CORS headers on whatever the Worker answers. */
+function withCors(response, cors) {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(cors)) headers.set(key, value);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export default {
   async fetch(request, env) {
+    const cors = corsHeaders(request);
+    // The browser's permission question, answered before anything else runs.
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: cors });
+    }
+    const answer = await handle(request, env);
+    return withCors(answer, cors);
+  },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(dailyRun(env));
+  },
+};
+
+async function handle(request, env) {
+  {
     const url = new URL(request.url);
     if (request.method !== 'POST') return json({ error: 'not_found' }, 404);
     const handler = ROUTES[url.pathname];
@@ -52,12 +107,8 @@ export default {
     } catch (e) {
       return json({ error: 'failed', detail: String(e) }, 500);
     }
-  },
-
-  async scheduled(event, env, ctx) {
-    ctx.waitUntil(dailyRun(env));
-  },
-};
+  }
+}
 
 /**
  * A PIN is six digits or more and nothing else: the app's field is a numeric
