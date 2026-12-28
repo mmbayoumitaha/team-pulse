@@ -34,6 +34,24 @@ class AuthCubit extends Cubit<AuthState> {
 
   static const int minPinLength = 6;
 
+  /// A signed-in Firebase user survives a restart; load their membership so
+  /// the app does not ask for the PIN again.
+  Future<void> restoreSession() async {
+    final current = _auth.currentUser;
+    final email = current?.email;
+    if (email == null) return;
+    try {
+      final doc = await _firestore.collection('users').doc(email).get();
+      if (!doc.exists) {
+        await _auth.signOut();
+        return;
+      }
+      emit(AuthAuthenticated(UserModel.fromMap(doc.id, doc.data()!)));
+    } catch (_) {
+      // Offline or a rules error: stay on the login screen.
+    }
+  }
+
   /// First login creates the Firebase account for the derived email; later
   /// logins sign in with the same email and PIN. Membership is separate: the
   /// users document has to exist, and only a leader can create it.

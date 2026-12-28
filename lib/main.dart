@@ -30,7 +30,7 @@ class TeamPulseApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => AuthCubit()),
+        BlocProvider(create: (_) => AuthCubit()..restoreSession()),
         BlocProvider(create: (_) => AppConfigCubit()..watch()),
         BlocProvider(create: (_) => MembersCubit()..watch()),
       ],
