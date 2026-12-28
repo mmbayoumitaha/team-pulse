@@ -67,8 +67,11 @@ service cloud.firestore {
       // A member owns their notification preferences and nothing else: the
       // streak and the reject rate are written by the server, never by the
       // member they describe.
-      allow update: if isLeader()
-        || (userId == email() && changedFields().hasOnly(['notificationPrefs']));
+      // The change-PIN flag is not writable here at all: only the Worker, with
+      // the Admin SDK, raises or clears it.
+      allow update: if (isLeader()
+          || (userId == email() && changedFields().hasOnly(['notificationPrefs'])))
+        && !changedFields().has('mustChangePin');
 
       // The push token lives away from the readable member document, so the
       // roster does not hand every member everyone else's device token. Only

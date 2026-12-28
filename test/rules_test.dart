@@ -65,6 +65,10 @@ void main() {
       expect(source, contains('userId == email()'));
     });
 
+    test('the change-PIN flag belongs to the Worker alone', () {
+      expect(source, contains("!changedFields().has('mustChangePin')"));
+    });
+
     test('a blocker is signed by the member raising it', () {
       expect(source, contains('blockerBy == email()'));
       expect(source, contains('blockerBy == null'));

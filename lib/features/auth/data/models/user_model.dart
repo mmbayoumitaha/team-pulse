@@ -13,6 +13,10 @@ class UserModel {
   final String? fcmToken;
   final int streakDays;
   final double rejectRate;
+
+  /// True until the member sets their own PIN. The app keeps them on the
+  /// change-PIN screen while it is set; only the Worker can clear it.
+  final bool mustChangePin;
   final UserNotificationPrefs notificationPrefs;
 
   const UserModel({
@@ -23,6 +27,7 @@ class UserModel {
     this.fcmToken,
     this.streakDays = 0,
     this.rejectRate = 0.0,
+    this.mustChangePin = false,
     this.notificationPrefs = const UserNotificationPrefs(),
   });
 
@@ -45,6 +50,7 @@ class UserModel {
     fcmToken: map['fcmToken'],
     streakDays: map['streakDays'] ?? 0,
     rejectRate: (map['rejectRate'] as num?)?.toDouble() ?? 0.0,
+    mustChangePin: map['mustChangePin'] ?? false,
     notificationPrefs: UserNotificationPrefs.fromMap(
       Map<String, dynamic>.from(map['notificationPrefs'] ?? const {}),
     ),
@@ -57,6 +63,7 @@ class UserModel {
     'fcmToken': fcmToken,
     'streakDays': streakDays,
     'rejectRate': rejectRate,
+    'mustChangePin': mustChangePin,
     'notificationPrefs': notificationPrefs.toMap(),
   };
 }

@@ -35,6 +35,20 @@ void main() {
     expect(source, contains('allTeam'));
   });
 
+  test('the account endpoints exist and check the caller is a leader', () {
+    expect(source, contains("'/members': handleCreateMember"));
+    expect(source, contains("'/members/pin': handleResetPin"));
+    expect(source, contains("'/members/delete': handleDeleteMember"));
+    expect(source, contains("'/pin': handleChangePin"));
+    expect(source, contains('isLeader(env, token, caller)'));
+  });
+
+  test('the Worker creates accounts with the shared name rule', () {
+    expect(source, contains("from './name_to_email.js'"));
+    expect(source, contains('createAuthUser'));
+    expect(source, contains('mustChangePin: true'));
+  });
+
   test('the daily reminder runs from a cron trigger', () {
     expect(source, contains('async scheduled'));
     expect(

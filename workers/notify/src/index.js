@@ -18,7 +18,11 @@
 const SCOPES = [
   'https://www.googleapis.com/auth/firebase.messaging',
   'https://www.googleapis.com/auth/datastore',
+  'https://www.googleapis.com/auth/identitytoolkit',
 ].join(' ');
+
+// The one name-to-email rule, shared with the app through the case table.
+import { emailForName } from './name_to_email.js';
 
 const ALLOWED_KINDS = new Set(['report', 'blocker', 'review']);
 const ANDROID_CHANNEL = 'teampulse_default';
@@ -26,12 +30,12 @@ const ANDROID_CHANNEL = 'teampulse_default';
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (request.method !== 'POST' || url.pathname !== '/notify') {
-      return json({ error: 'not_found' }, 404);
-    }
+    if (request.method !== 'POST') return json({ error: 'not_found' }, 404);
+    const handler = ROUTES[url.pathname];
+    if (!handler) return json({ error: 'not_found' }, 404);
+
     const idToken = bearer(request.headers.get('Authorization'));
     if (!idToken) return json({ error: 'missing_token' }, 401);
-
     let caller;
     try {
       caller = await verifyIdToken(idToken, env.FIREBASE_PROJECT_ID);
@@ -40,42 +44,10 @@ export default {
     }
 
     const body = await request.json().catch(() => ({}));
-    const kind = body.kind;
-    const targetId = body.targetId;
-    if (!ALLOWED_KINDS.has(kind) || typeof targetId !== 'string' || !targetId) {
-      return json({ error: 'bad_request' }, 400);
-    }
-
     try {
-      const token = await accessToken(env);
-      const callerDoc = await getDoc(env, token, `users/${caller.email}`);
-      if (!callerDoc) return json({ error: 'not_a_member' }, 403);
-
-      const plan = await planNotification(env, token, kind, targetId, {
-        email: caller.email,
-        name: callerDoc.name || caller.email,
-        role: callerDoc.role,
-      });
-      const callerToken = await pushToken(env, token, caller.email);
-      if (!plan) return json({ sent: 0 });
-
-      let sent = 0;
-      for (const message of plan.messages) {
-        const recipients = message.recipients.filter(
-          (r) => r.token && r.token !== callerToken,
-        );
-        for (const person of recipients) {
-          if (!wantsPush(person, message.pref)) continue;
-          const ok = await sendPush(env, token, person.token, message.title, message.body, {
-            kind,
-            targetId,
-          });
-          if (ok) sent += 1;
-        }
-      }
-      return json({ sent });
+      return await handler({ env, caller, body });
     } catch (e) {
-      return json({ error: 'notify_failed', detail: String(e) }, 500);
+      return json({ error: 'failed', detail: String(e) }, 500);
     }
   },
 
@@ -83,6 +55,228 @@ export default {
     ctx.waitUntil(dailyRun(env));
   },
 };
+
+const ROUTES = {
+  '/notify': handleNotify,
+  '/members': handleCreateMember,
+  '/members/pin': handleResetPin,
+  '/members/delete': handleDeleteMember,
+  '/pin': handleChangePin,
+};
+
+/* ---------------------------------------------------------------- accounts */
+
+/**
+ * Creates a member: the Auth account under the derived email with the
+ * temporary PIN the leader typed, then the member document with the flag that
+ * makes the app ask for a new PIN before anything else.
+ *
+ * The app never creates an account, so nobody can claim a member's name by
+ * signing in first.
+ */
+async function handleCreateMember({ env, caller, body }) {
+  const token = await accessToken(env);
+  if (!(await isLeader(env, token, caller))) {
+    return json({ error: 'not_a_leader' }, 403);
+  }
+  const name = String(body.name ?? '').trim();
+  const pin = String(body.pin ?? '');
+  const role = ['leader', 'subLead', 'member'].includes(body.role)
+    ? body.role
+    : 'member';
+  const subTeam = ['software', 'hardware', 'mechanical'].includes(body.subTeam)
+    ? body.subTeam
+    : 'hardware';
+  const email = emailForName(name);
+  if (!email) return json({ error: 'bad_name' }, 400);
+  if (pin.length < 6) return json({ error: 'short_pin' }, 400);
+
+  const existing = await getDoc(env, token, `users/${email}`);
+  if (existing) return json({ error: 'already_a_member' }, 409);
+
+  let uid = await uidForEmail(env, token, email);
+  if (uid) {
+    // An account left over from an earlier removal: take it over rather than
+    // fail, and give it the new temporary PIN.
+    await setAuthPassword(env, token, uid, pin);
+  } else {
+    uid = await createAuthUser(env, token, email, pin, name);
+  }
+  await setDoc(env, token, `users/${email}`, {
+    name,
+    role,
+    subTeam,
+    mustChangePin: true,
+    streakDays: 0,
+    rejectRate: 0,
+  });
+  return json({ email, uid });
+}
+
+/** Sets a new temporary PIN and makes the app ask for another one. */
+async function handleResetPin({ env, caller, body }) {
+  const token = await accessToken(env);
+  if (!(await isLeader(env, token, caller))) {
+    return json({ error: 'not_a_leader' }, 403);
+  }
+  const email = String(body.email ?? '');
+  const pin = String(body.pin ?? '');
+  if (pin.length < 6) return json({ error: 'short_pin' }, 400);
+  const member = await getDoc(env, token, `users/${email}`);
+  if (!member) return json({ error: 'not_a_member' }, 404);
+  const uid = await uidForEmail(env, token, email);
+  if (!uid) return json({ error: 'no_account' }, 404);
+  await setAuthPassword(env, token, uid, pin);
+  await patchDoc(env, token, `users/${email}`, { mustChangePin: true });
+  return json({ ok: true });
+}
+
+/** Removes a member: the document and the account behind it. */
+async function handleDeleteMember({ env, caller, body }) {
+  const token = await accessToken(env);
+  if (!(await isLeader(env, token, caller))) {
+    return json({ error: 'not_a_leader' }, 403);
+  }
+  const email = String(body.email ?? '');
+  const member = await getDoc(env, token, `users/${email}`);
+  if (!member) return json({ error: 'not_a_member' }, 404);
+  if (member.role === 'leader') {
+    const users = await listDocs(env, token, 'users');
+    const leaders = users.filter((u) => u.role === 'leader');
+    if (leaders.length <= 1) return json({ error: 'last_leader' }, 409);
+  }
+  const uid = await uidForEmail(env, token, email);
+  if (uid) await deleteAuthUser(env, token, uid);
+  await deleteDoc(env, token, `users/${email}`);
+  return json({ ok: true });
+}
+
+/**
+ * The member sets their own new PIN. The app never talks to Auth for this:
+ * the Worker holds the Admin credentials and clears the flag in the same step.
+ */
+async function handleChangePin({ env, caller, body }) {
+  const token = await accessToken(env);
+  const member = await getDoc(env, token, `users/${caller.email}`);
+  if (!member) return json({ error: 'not_a_member' }, 403);
+  const pin = String(body.pin ?? '');
+  if (pin.length < 6) return json({ error: 'short_pin' }, 400);
+  await setAuthPassword(env, token, caller.uid, pin);
+  await patchDoc(env, token, `users/${caller.email}`, { mustChangePin: false });
+  return json({ ok: true });
+}
+
+async function isLeader(env, token, caller) {
+  const doc = await getDoc(env, token, `users/${caller.email}`);
+  return Boolean(doc && doc.role === 'leader');
+}
+
+function identityBase(env) {
+  return `https://identitytoolkit.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}`;
+}
+
+async function createAuthUser(env, token, email, password, displayName) {
+  const response = await fetch(`${identityBase(env)}/accounts`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email, password, displayName }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(`auth create ${response.status}: ${body.error?.message}`);
+  }
+  return body.localId;
+}
+
+async function uidForEmail(env, token, email) {
+  const response = await fetch(`${identityBase(env)}/accounts:lookup`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email: [email] }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(`auth lookup ${response.status}: ${body.error?.message}`);
+  }
+  return body.users && body.users[0] ? body.users[0].localId : null;
+}
+
+async function setAuthPassword(env, token, uid, password) {
+  const response = await fetch(`${identityBase(env)}/accounts:update`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ localId: uid, password }),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(`auth update ${response.status}: ${body.error?.message}`);
+  }
+}
+
+async function deleteAuthUser(env, token, uid) {
+  const response = await fetch(`${identityBase(env)}/accounts:delete`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ localId: uid }),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(`auth delete ${response.status}: ${body.error?.message}`);
+  }
+}
+
+/* ------------------------------------------------------------------ notify */
+
+async function handleNotify({ env, caller, body }) {
+  const kind = body.kind;
+  const targetId = body.targetId;
+  if (!ALLOWED_KINDS.has(kind) || typeof targetId !== 'string' || !targetId) {
+    return json({ error: 'bad_request' }, 400);
+  }
+  const token = await accessToken(env);
+  const callerDoc = await getDoc(env, token, `users/${caller.email}`);
+  if (!callerDoc) return json({ error: 'not_a_member' }, 403);
+
+  const plan = await planNotification(env, token, kind, targetId, {
+    email: caller.email,
+    name: callerDoc.name || caller.email,
+    role: callerDoc.role,
+  });
+  if (!plan) return json({ sent: 0 });
+  const callerToken = await pushToken(env, token, caller.email);
+
+  let sent = 0;
+  for (const message of plan.messages) {
+    const recipients = message.recipients.filter(
+      (r) => r.token && r.token !== callerToken,
+    );
+    for (const person of recipients) {
+      if (!wantsPush(person, message.pref)) continue;
+      const ok = await sendPush(
+        env,
+        token,
+        person.token,
+        message.title,
+        message.body,
+        { kind, targetId },
+      );
+      if (ok) sent += 1;
+    }
+  }
+  return json({ sent });
+}
 
 /* ------------------------------------------------------------------ events */
 
@@ -446,6 +640,30 @@ async function patchDoc(env, token, path, values) {
   });
   if (!response.ok) throw new Error(`firestore patch ${response.status}`);
   return response.json();
+}
+
+async function setDoc(env, token, path, values) {
+  const response = await fetch(`${firestoreBase(env)}/${path}`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ fields: encodeFields(values) }),
+  });
+  if (!response.ok) throw new Error(`firestore set ${response.status}`);
+  return response.json();
+}
+
+async function deleteDoc(env, token, path) {
+  const response = await fetch(`${firestoreBase(env)}/${path}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`firestore delete ${response.status}`);
+  }
+  return true;
 }
 
 async function createDoc(env, token, collection, values) {

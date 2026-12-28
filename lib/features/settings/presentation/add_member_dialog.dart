@@ -3,10 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
+import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/data/models/user_model.dart';
 
-/// Collects a new member's name, role and sub-team. The name has to be in
-/// Latin letters because it becomes the account email.
+/// Collects a new member's name, role, sub-team and the temporary PIN they
+/// sign in with. The name has to be in Latin letters because it becomes the
+/// account email; the account itself is created by the Worker, not by the
+/// member's phone.
 class AddMemberDialog extends StatefulWidget {
   const AddMemberDialog({super.key});
 
@@ -16,12 +19,14 @@ class AddMemberDialog extends StatefulWidget {
 
 class _AddMemberDialogState extends State<AddMemberDialog> {
   final _nameController = TextEditingController();
+  final _pinController = TextEditingController();
   UserRole _role = UserRole.member;
   SubTeam _subTeam = SubTeam.software;
 
   @override
   void dispose() {
     _nameController.dispose();
+    _pinController.dispose();
     super.dispose();
   }
 
@@ -39,6 +44,17 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
             textCapitalization: TextCapitalization.words,
             decoration: InputDecoration(
               labelText: s.nameLatinLabel,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: Space.md),
+          TextField(
+            controller: _pinController,
+            keyboardType: TextInputType.number,
+            obscureText: true,
+            decoration: InputDecoration(
+              labelText: s.tempPinLabel,
+              helperText: s.tempPinHelper,
               border: const OutlineInputBorder(),
             ),
           ),
@@ -92,8 +108,10 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
         FilledButton(
           onPressed: () {
             final name = _nameController.text.trim();
+            final pin = _pinController.text.trim();
             if (name.isEmpty) return;
-            Navigator.of(context).pop((name, _role, _subTeam));
+            if (pin.length < AuthCubit.minPinLength) return;
+            Navigator.of(context).pop((name, pin, _role, _subTeam));
           },
           child: Text(s.add),
         ),

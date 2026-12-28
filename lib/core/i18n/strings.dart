@@ -11,6 +11,25 @@ abstract class AppStrings {
   TextDirection get direction;
   String get languageName;
 
+  // Accounts
+  String get changePinTitle;
+  String get changePinMessage;
+  String get newPinLabel;
+  String get confirmPinLabel;
+  String get savePin;
+  String get pinMismatch;
+  String get pinUpdated;
+  String get tempPinLabel;
+  String get tempPinHelper;
+  String get workerUnreachable;
+  String get workerNotMember;
+  String get workerFailed;
+  String get resetPin;
+  String pinReset(String name);
+  String get memberNotAdded;
+  String get alreadyMember;
+  String get lastLeaderOnServer;
+
   // Leader management
   String get channelFieldLabel;
   String get noChannelsToPick;
@@ -219,6 +238,46 @@ class StringsEn extends AppStrings {
   TextDirection get direction => TextDirection.ltr;
   @override
   String get languageName => 'English';
+
+  // Accounts
+  @override
+  String get changePinTitle => 'Choose your PIN';
+  @override
+  String get changePinMessage =>
+      'The PIN you signed in with was set by your leader. Pick one only you know.';
+  @override
+  String get newPinLabel => 'New PIN';
+  @override
+  String get confirmPinLabel => 'Repeat the PIN';
+  @override
+  String get savePin => 'Save PIN';
+  @override
+  String get pinMismatch => 'The two PINs do not match.';
+  @override
+  String get pinUpdated => 'PIN saved.';
+  @override
+  String get tempPinLabel => 'Temporary PIN';
+  @override
+  String get tempPinHelper =>
+      'Six digits or more. Tell the member; they change it on first sign-in.';
+  @override
+  String get workerUnreachable =>
+      'Could not reach the server. Check the connection and try again.';
+  @override
+  String get workerNotMember => 'You are not a member of this team.';
+  @override
+  String get workerFailed => 'That did not go through. Try again.';
+  @override
+  String get resetPin => 'Reset PIN';
+  @override
+  String pinReset(String name) => 'A new temporary PIN is set for $name.';
+  @override
+  String get memberNotAdded =>
+      'The account was not created. Ask the leader to try again.';
+  @override
+  String get alreadyMember => 'That name already has a member.';
+  @override
+  String get lastLeaderOnServer => 'The team needs one leader.';
 
   // Leader management
   @override
@@ -642,6 +701,45 @@ class StringsAr extends AppStrings {
   TextDirection get direction => TextDirection.rtl;
   @override
   String get languageName => 'العربية';
+
+  // Accounts
+  @override
+  String get changePinTitle => 'اختار رقمك السري';
+  @override
+  String get changePinMessage =>
+      'الرقم اللي دخلت بيه القائد هو اللي حدده. اختار رقم يعرفه انت بس.';
+  @override
+  String get newPinLabel => 'الرقم السري الجديد';
+  @override
+  String get confirmPinLabel => 'أعد كتابة الرقم';
+  @override
+  String get savePin => 'حفظ الرقم';
+  @override
+  String get pinMismatch => 'الرقمين مش زي بعض.';
+  @override
+  String get pinUpdated => 'تم حفظ الرقم.';
+  @override
+  String get tempPinLabel => 'رقم سري مؤقت';
+  @override
+  String get tempPinHelper =>
+      'ستة أرقام أو أكتر. قوله للعضو، وهو بيغيّره أول ما يدخل.';
+  @override
+  String get workerUnreachable =>
+      'مش قادر أوصل للسيرفر. اتأكد من الاتصال وجرب تاني.';
+  @override
+  String get workerNotMember => 'انت مش عضو في الفريق ده.';
+  @override
+  String get workerFailed => 'ماحصلش. جرب تاني.';
+  @override
+  String get resetPin => 'إعادة تعيين الرقم';
+  @override
+  String pinReset(String name) => 'تم تعيين رقم سري مؤقت جديد لـ $name.';
+  @override
+  String get memberNotAdded => 'الحساب ماتعملش. قول للقائد يجرب تاني.';
+  @override
+  String get alreadyMember => 'الاسم ده ليه عضو بالفعل.';
+  @override
+  String get lastLeaderOnServer => 'الفريق محتاج قائد واحد.';
 
   // Leader management
   @override

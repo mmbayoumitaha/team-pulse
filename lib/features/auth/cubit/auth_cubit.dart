@@ -59,9 +59,12 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  /// First login creates the Firebase account for the derived email; later
-  /// logins sign in with the same email and PIN. Membership is separate: the
-  /// users document has to exist, and only a leader can create it.
+  /// Signs in with the derived email and the PIN.
+  ///
+  /// The app never creates an account: if the account does not exist, the
+  /// leader has not added this person yet and the screen says so. Otherwise
+  /// anyone who knew a member's name could claim that account with a PIN of
+  /// their choosing.
   Future<void> loginWithNameAndPin({
     required String name,
     required String pin,
@@ -81,7 +84,7 @@ class AuthCubit extends Cubit<AuthState> {
 
     emit(AuthLoading());
     try {
-      await _signInOrCreate(email: email, password: password);
+      await _auth.signInWithEmailAndPassword(email: email, password: password);
       final doc = await _firestore.collection('users').doc(email).get();
       if (!doc.exists) {
         await _auth.signOut();
@@ -95,37 +98,17 @@ class AuthCubit extends Cubit<AuthState> {
       emit(AuthAuthenticated(UserModel.fromMap(doc.id, doc.data()!)));
       await _registerDevice();
     } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found' || e.code == 'invalid-credential') {
+        emit(
+          AuthError(
+            'No account for "$name" yet. Ask the team leader to add you.',
+          ),
+        );
+        return;
+      }
       emit(AuthError(_messageFor(e)));
     } catch (e) {
       emit(AuthError('Login failed: $e'));
-    }
-  }
-
-  Future<void> _signInOrCreate({
-    required String email,
-    required String password,
-  }) async {
-    try {
-      await _auth.signInWithEmailAndPassword(email: email, password: password);
-      return;
-    } on FirebaseAuthException catch (e) {
-      if (e.code != 'user-not-found' && e.code != 'invalid-credential') {
-        rethrow;
-      }
-    }
-    try {
-      await _auth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'email-already-in-use') {
-        throw FirebaseAuthException(
-          code: 'wrong-password',
-          message: 'Wrong PIN.',
-        );
-      }
-      rethrow;
     }
   }
 
@@ -172,6 +155,23 @@ class AuthCubit extends Cubit<AuthState> {
           'fcmToken': token,
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
+  }
+
+  /// Re-reads the member document, so a cleared change-PIN flag takes effect
+  /// without signing out.
+  Future<void> reloadMember() async {
+    final current = state;
+    if (current is! AuthAuthenticated) return;
+    try {
+      final doc = await _firestore
+          .collection('users')
+          .doc(current.user.id)
+          .get();
+      if (!doc.exists) return;
+      emit(AuthAuthenticated(UserModel.fromMap(doc.id, doc.data()!)));
+    } catch (_) {
+      // Offline: the screen stays where it is.
+    }
   }
 
   Future<void> signOut() async {

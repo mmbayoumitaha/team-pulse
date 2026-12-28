@@ -6,6 +6,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/ui/app_ui.dart';
 import '../auth/cubit/auth_cubit.dart';
 import '../auth/data/models/user_model.dart';
+import '../auth/presentation/change_pin_screen.dart';
 import '../channels/presentation/channels_screen.dart';
 import '../profile/presentation/profile_screen.dart';
 import '../settings/presentation/settings_screen.dart';
@@ -27,6 +28,10 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final user = widget.user;
     final s = context.strings;
+    // Until the member has set their own PIN there is nothing else to do.
+    if (user.mustChangePin) {
+      return ChangePinScreen(user: user);
+    }
     final titles = [s.channels, s.tasks, s.profile, s.settings];
     final items = _items(s);
     return Scaffold(

@@ -8,13 +8,6 @@ UserModel _member(String id, String name, UserRole role) =>
 
 void main() {
   group('the last leader stays', () {
-    test('the only leader cannot be removed', () async {
-      final cubit = MembersCubit();
-      cubit.emit([_member('a@x.app', 'Ahmed', UserRole.leader)]);
-      await expectLater(cubit.removeMember('a@x.app'), throwsStateError);
-      await cubit.close();
-    });
-
     test('the only leader cannot be demoted', () async {
       final cubit = MembersCubit();
       cubit.emit([_member('a@x.app', 'Ahmed', UserRole.leader)]);
@@ -25,7 +18,14 @@ void main() {
       await cubit.close();
     });
 
-    test('a leader among several can be removed', () async {
+    test('the only leader is reported as the last leader', () async {
+      final cubit = MembersCubit();
+      cubit.emit([_member('a@x.app', 'Ahmed', UserRole.leader)]);
+      expect(cubit.isLastLeader('a@x.app'), isTrue);
+      await cubit.close();
+    });
+
+    test('a leader among several is not the last', () async {
       final cubit = MembersCubit();
       cubit.emit([
         _member('a@x.app', 'Ahmed', UserRole.leader),

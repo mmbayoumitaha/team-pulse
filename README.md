@@ -126,6 +126,32 @@ The app's call is fire and forget: it never blocks or fails the write that trigg
 
 Deploy and secret steps: `workers/notify/README.md`.
 
+## Accounts and the first sign-in
+
+The app never creates an Auth account. A member's account is made by the
+Worker, by a leader, so nobody can claim a member's name by signing in first.
+
+| Endpoint | Who calls it | What it does |
+| --- | --- | --- |
+| `POST /members` | a leader | derives the email from the name, creates the Auth user with the temporary PIN the leader typed, creates `users/{email}` with `mustChangePin: true` |
+| `POST /members/pin` | a leader | sets a new temporary PIN and raises `mustChangePin` again |
+| `POST /members/delete` | a leader | deletes the Auth user and the member document, so re-adding a name cannot resurrect old credentials |
+| `POST /pin` | the member | sets their own PIN and clears `mustChangePin`; the app never calls Auth for a password change |
+
+`mustChangePin` is not writable from the app at all: the rules refuse any update
+that touches it, and only the Worker (Admin SDK) raises or clears it. A member
+who signs in with the flag set lands on the change-PIN screen and cannot leave
+it until the Worker accepts a new PIN.
+
+The name-to-email rule lives in `workers/notify/src/name_to_email.js` and is
+tested on both sides against the same table, `shared/name_to_email_cases.json`:
+`flutter test test/name_to_email_test.dart` and
+`node --test workers/notify/test/name_to_email.test.mjs`.
+
+The first leader has no way to sign in until an account exists for them, so
+their Auth user is created once by hand with the Admin API, with a temporary
+PIN they change on first sign-in like everyone else.
+
 ### What has not been run
 
 The Worker passes `node --check` and has no tests of its own. It has never been deployed, so the ID-token check, the OAuth exchange with the service account and the FCM send are unexercised against the real project. The app-side client has unit tests for its fire-and-forget behaviour, but no notification has been delivered to a device from this repository.
