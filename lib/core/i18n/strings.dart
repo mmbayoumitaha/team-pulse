@@ -174,7 +174,12 @@ abstract class AppStrings {
   String get blocker;
   String get blocked;
   String dueDate(String date);
-  String taskMeta(String assignee, String milestone, String date);
+  String taskMeta(
+    String assignee,
+    String channel,
+    String milestone,
+    String date,
+  );
   String get reportBlockerTitle;
   String get blockerQuestion;
   String get audienceChannelAndLeader;
@@ -237,6 +242,9 @@ abstract class AppStrings {
   String get push;
   String get popup;
   String get exportTitle;
+  String get auditLog;
+  String get auditLogEmpty;
+  String get auditLogHint;
   String get exportCsv;
   String get exportMarkdown;
   String get exportEmpty;
@@ -556,8 +564,13 @@ class StringsEn extends AppStrings {
   @override
   String dueDate(String date) => 'due $date';
   @override
-  String taskMeta(String assignee, String milestone, String date) =>
-      '$assignee · $milestone · due $date';
+  String taskMeta(
+    String assignee,
+    String channel,
+    String milestone,
+    String date,
+  ) =>
+      '${[assignee, if (channel.isNotEmpty) channel, if (milestone.isNotEmpty) milestone].join(' · ')} · due $date';
   @override
   String get reportBlockerTitle => 'Report a blocker';
   @override
@@ -673,6 +686,12 @@ class StringsEn extends AppStrings {
   String get popup => 'Popup';
   @override
   String get exportTitle => 'Export';
+  @override
+  String get auditLog => 'Audit log';
+  @override
+  String get auditLogEmpty => 'Nothing has been recorded yet.';
+  @override
+  String get auditLogHint => 'Who changed what, newest first.';
   @override
   String get exportCsv => 'CSV';
   @override
@@ -1144,8 +1163,13 @@ class StringsAr extends AppStrings {
   @override
   String dueDate(String date) => 'التسليم $date';
   @override
-  String taskMeta(String assignee, String milestone, String date) =>
-      '$assignee · $milestone · \u2067التسليم $date\u2069';
+  String taskMeta(
+    String assignee,
+    String channel,
+    String milestone,
+    String date,
+  ) =>
+      '${[assignee, if (channel.isNotEmpty) channel, if (milestone.isNotEmpty) milestone].join(' · ')} · \u2067التسليم $date\u2069';
   @override
   String get reportBlockerTitle => 'بلّغ عن عقبة';
   @override
@@ -1261,6 +1285,12 @@ class StringsAr extends AppStrings {
   String get popup => 'منبثقة';
   @override
   String get exportTitle => 'تصدير';
+  @override
+  String get auditLog => 'سجل التغييرات';
+  @override
+  String get auditLogEmpty => 'مفيش حاجة متسجلة لسه.';
+  @override
+  String get auditLogHint => 'مين غيّر إيه، الأحدث الأول.';
   @override
   String get exportCsv => 'CSV';
   @override

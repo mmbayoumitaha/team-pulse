@@ -8,6 +8,7 @@ import '../../../core/ui/app_ui.dart';
 import '../../../core/ui/bidi_text.dart';
 import '../../../core/utils/dates.dart';
 import '../../auth/data/models/user_model.dart';
+import '../../channels/cubit/channel_feed_cubit.dart';
 import '../../members/cubit/members_cubit.dart';
 import '../../reports/presentation/submit_report_screen.dart';
 import '../cubit/task_cubit.dart';
@@ -47,6 +48,19 @@ class TaskCard extends StatelessWidget {
     );
   }
 
+  /// The channel this task is filed under, by name. A task with no channel -
+  /// one made before the picker existed - simply leaves the slot out.
+  String _channelName(BuildContext context, TaskModel task) {
+    if (task.channelPath.isEmpty) return '';
+    final id = task.channelPath.last;
+    final state = context.watch<ChannelFeedCubit>().state;
+    if (state is! ChannelFeedLoaded) return '';
+    for (final channel in state.channels) {
+      if (channel.id == id) return channel.name;
+    }
+    return '';
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
@@ -78,7 +92,12 @@ class TaskCard extends StatelessWidget {
           // paragraph direction alone, the separators wrap to the wrong side
           // in Arabic, so the line follows its own content instead.
           BidiText(
-            s.taskMeta(assignee, task.milestone, formatDate(task.dueDate)),
+            s.taskMeta(
+              assignee,
+              _channelName(context, task),
+              task.milestone,
+              formatDate(task.dueDate),
+            ),
             style: TypeScale.label.copyWith(color: context.colors.textFaint),
           ),
           if (task.hasBlocker && (task.blockerNote ?? '').isNotEmpty) ...[
