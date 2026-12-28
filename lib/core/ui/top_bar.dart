@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -35,7 +36,7 @@ class AppTopBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           );
-    return Column(
+    final bar = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
@@ -51,6 +52,10 @@ class AppTopBar extends StatelessWidget {
                 children: [
                   if (showBack)
                     IconButton(
+                      // Named, so a screen reader can find the way back, in
+                      // the language the member is reading.
+                      tooltip: MaterialLocalizations.of(context)
+                          .backButtonTooltip,
                       onPressed: () => Navigator.of(context).maybePop(),
                       icon: const Icon(Icons.arrow_back),
                       color: context.colors.textMuted,
@@ -81,6 +86,17 @@ class AppTopBar extends StatelessWidget {
         ),
         ?bottom,
       ],
+    );
+    if (!showBack) return bar;
+    // Escape goes back, the way a browser and a desktop app expect. Focus sits
+    // on the bar, so a dialog opened over it keeps the keyboard and closes on
+    // its own Escape.
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            Navigator.of(context).maybePop(),
+      },
+      child: Focus(autofocus: true, child: bar),
     );
   }
 }
