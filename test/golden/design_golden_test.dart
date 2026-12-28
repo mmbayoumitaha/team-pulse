@@ -12,10 +12,12 @@ import 'package:team_pulse/features/auth/data/models/user_model.dart';
 import 'package:team_pulse/features/auth/presentation/login_screen.dart';
 import 'package:team_pulse/features/channels/cubit/channel_feed_cubit.dart';
 import 'package:team_pulse/features/channels/data/models/channel_model.dart';
+import 'package:team_pulse/features/channels/presentation/channel_reports_screen.dart';
 import 'package:team_pulse/features/channels/presentation/channels_screen.dart';
 import 'package:team_pulse/features/members/cubit/members_cubit.dart';
 import 'package:team_pulse/features/profile/cubit/my_reports_cubit.dart';
 import 'package:team_pulse/features/profile/presentation/profile_screen.dart';
+import 'package:team_pulse/features/reports/cubit/report_cubit.dart';
 import 'package:team_pulse/features/reports/data/models/report_model.dart';
 import 'package:team_pulse/features/settings/presentation/settings_screen.dart';
 import 'package:team_pulse/features/settings/cubit/app_config_cubit.dart';
@@ -244,6 +246,179 @@ void settingsGallery() {
   });
 }
 
+void channelDetailGallery() {
+  testWidgets('channel reports screen', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    final feed = ChannelFeedCubit();
+    feed.emit(
+      ChannelFeedLoaded(
+        channels: const [
+          ChannelModel(
+            id: 'embedded',
+            name: 'Embedded',
+            path: ['embedded'],
+            subTeam: 'hardware',
+            leadUserId: 'omar.hassan@teampulse.app',
+          ),
+        ],
+        entries: [
+          {
+            'id': 'r1',
+            'userId': 'mona.saeed@teampulse.app',
+            'userName': 'Mona Saeed',
+            'taskId': 't1',
+            'channelPath': ['embedded'],
+            'entryType': 'report',
+            'whatDone':
+                'Finished the PCB layout and ran the first continuity test on '
+                'the new board.',
+            'whatLearned': 'Reading the schematic first saves a re-spin.',
+            'tags': ['pcb'],
+            'status': 'pendingReview',
+            'wordCount': 62,
+            'submittedAt': null,
+          },
+          {
+            'id': 'r2',
+            'userId': 'omar.hassan@teampulse.app',
+            'userName': 'Omar Hassan',
+            'taskId': 't2',
+            'channelPath': ['embedded'],
+            'entryType': 'voice',
+            'whatDone': 'Voice note about the sensor calibration.',
+            'whatLearned': 'Calibrate at the operating temperature.',
+            'status': 'approved',
+            'wordCount': 41,
+          },
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthCubit>.value(value: AuthCubit()),
+          BlocProvider<MembersCubit>.value(
+            value: MembersCubit()..emit(_members),
+          ),
+          BlocProvider<AppConfigCubit>.value(value: AppConfigCubit()),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark(),
+          home: ChannelReportsScreen(
+            channel: const ChannelModel(
+              id: 'embedded',
+              name: 'Embedded',
+              path: ['embedded'],
+              subTeam: 'hardware',
+            ),
+            user: _user,
+            feedCubit: feed,
+            reportCubit: ReportCubit(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/channel_detail.png'),
+    );
+  });
+}
+
+void shellGallery() {
+  testWidgets('shell with bottom nav on tasks', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    final tasks = TaskCubit();
+    tasks.emit(
+      TaskLoaded([
+        TaskModel(
+          id: 't1',
+          title: 'Route the new sensor board',
+          description: '',
+          type: TaskType.core,
+          status: TaskStatus.inProgress,
+          assignedTo: _user.id,
+          createdBy: _user.id,
+          milestone: 'Week 4 · sensing',
+          channelPath: const ['embedded'],
+          dueDate: DateTime(2026, 12, 31),
+        ),
+        TaskModel(
+          id: 't3',
+          title: 'Order the replacement connectors',
+          description: '',
+          type: TaskType.side,
+          status: TaskStatus.overdue,
+          assignedTo: 'omar.hassan@teampulse.app',
+          createdBy: _user.id,
+          milestone: 'Week 3 · power',
+          channelPath: const ['embedded'],
+          dueDate: DateTime(2026, 12, 20),
+          hasBlocker: true,
+          blockerNote: 'Supplier is out of stock until January.',
+        ),
+      ]),
+    );
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthCubit>.value(value: AuthCubit()),
+          BlocProvider<MembersCubit>.value(
+            value: MembersCubit()..emit(_members),
+          ),
+          BlocProvider<AppConfigCubit>.value(value: AppConfigCubit()),
+          BlocProvider<TaskCubit>.value(value: tasks),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: Column(
+              children: [
+                const AppTopBar(title: 'Tasks', subtitle: 'Ahmed Ali · leader'),
+                Expanded(child: TasksView(user: _user)),
+              ],
+            ),
+            bottomNavigationBar: AppBottomNav(
+              index: 1,
+              onSelected: (_) {},
+              items: const [
+                AppNavItem(
+                  icon: Icons.account_tree_outlined,
+                  activeIcon: Icons.account_tree,
+                  label: 'Channels',
+                ),
+                AppNavItem(
+                  icon: Icons.checklist_outlined,
+                  activeIcon: Icons.checklist,
+                  label: 'Tasks',
+                ),
+                AppNavItem(
+                  icon: Icons.person_outline,
+                  activeIcon: Icons.person,
+                  label: 'Profile',
+                ),
+                AppNavItem(
+                  icon: Icons.tune_outlined,
+                  activeIcon: Icons.tune,
+                  label: 'Settings',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/shell_tasks.png'),
+    );
+  });
+}
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -387,6 +562,8 @@ void main() {
   channelsGallery();
   profileGallery();
   settingsGallery();
+  channelDetailGallery();
+  shellGallery();
 }
 
 void tasksGallery() {

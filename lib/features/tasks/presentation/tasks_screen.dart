@@ -199,17 +199,43 @@ class _TaskCard extends StatelessWidget {
                   ),
                 ),
               const Spacer(),
-              IconButton(
-                tooltip: task.hasBlocker ? 'Clear blocker' : 'Report blocker',
-                icon: Icon(
-                  task.hasBlocker
-                      ? Icons.report_problem
-                      : Icons.report_problem_outlined,
-                  size: 20,
-                  color: task.hasBlocker ? AppColors.clay : AppColors.textFaint,
-                ),
-                onPressed: () => _setBlocker(context, !task.hasBlocker),
-              ),
+              if (task.hasBlocker)
+                GestureDetector(
+                  onTap: () => _setBlocker(context, false),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Space.sm,
+                      vertical: Space.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.clay.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                      border: Border.all(
+                        color: AppColors.clay.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.report_problem,
+                          size: 14,
+                          color: AppColors.clay,
+                        ),
+                        const SizedBox(width: Space.xs),
+                        Text(
+                          'Blocked',
+                          style: TypeScale.label.copyWith(
+                            color: AppColors.clay,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                AppButtons.text('Blocker', () => _setBlocker(context, true)),
             ],
           ),
         ],

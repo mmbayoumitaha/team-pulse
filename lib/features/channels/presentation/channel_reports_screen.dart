@@ -16,21 +16,35 @@ class ChannelReportsScreen extends StatelessWidget {
     super.key,
     required this.channel,
     required this.user,
+    this.feedCubit,
+    this.reportCubit,
   });
 
   final ChannelModel channel;
   final UserModel user;
 
+  /// Supplied by previews and tests; the app builds its own.
+  final ChannelFeedCubit? feedCubit;
+  final ReportCubit? reportCubit;
+
   @override
   Widget build(BuildContext context) {
+    final feed = feedCubit;
+    final reports = reportCubit;
     return MultiBlocProvider(
       providers: [
-        BlocProvider(
-          create: (_) => ChannelFeedCubit()
-            ..watchChannels()
-            ..watchChannelTree(channel.id),
-        ),
-        BlocProvider(create: (_) => ReportCubit()),
+        if (feed != null)
+          BlocProvider<ChannelFeedCubit>.value(value: feed)
+        else
+          BlocProvider(
+            create: (_) => ChannelFeedCubit()
+              ..watchChannels()
+              ..watchChannelTree(channel.id),
+          ),
+        if (reports != null)
+          BlocProvider<ReportCubit>.value(value: reports)
+        else
+          BlocProvider(create: (_) => ReportCubit()),
       ],
       child: DefaultTabController(
         length: 3,
