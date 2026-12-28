@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show Color;
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -8,6 +9,23 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 ///
 /// Nothing here throws. A denied permission or a phone without Play services
 /// must not stop the app from starting.
+/// Where a notification asks the app to go: the kind of event the Worker sent
+/// and the document it is about.
+class PushTap {
+  const PushTap(this.kind, this.targetId);
+
+  final String kind;
+  final String? targetId;
+
+  /// A tap on a task-shaped event: the kinds whose target is a task.
+  static const taskKinds = {'report', 'blocker', 'overdue'};
+
+  factory PushTap.fromMessage(RemoteMessage message) => PushTap(
+    (message.data['kind'] ?? '').toString(),
+    message.data['targetId']?.toString(),
+  );
+}
+
 class PushService {
   const PushService._();
 
@@ -17,6 +35,10 @@ class PushService {
       'Blockers, overdue tasks and report updates.';
 
   static final _local = FlutterLocalNotificationsPlugin();
+  static final _taps = StreamController<PushTap>.broadcast();
+
+  /// Taps on a notification, including the one that started the app.
+  static Stream<PushTap> get taps => _taps.stream;
 
   /// Called once at startup, after Firebase.
   static Future<void> init() async {
@@ -44,6 +66,11 @@ class PushService {
       // draw a notification by itself; it is shown through the same channel
       // so the member sees it wherever they are.
       FirebaseMessaging.onMessage.listen(_showForeground);
+      FirebaseMessaging.onMessageOpenedApp.listen(
+        (message) => _taps.add(PushTap.fromMessage(message)),
+      );
+      final launched = await FirebaseMessaging.instance.getInitialMessage();
+      if (launched != null) _taps.add(PushTap.fromMessage(launched));
     } catch (_) {
       // Push is optional; the app works without it.
     }

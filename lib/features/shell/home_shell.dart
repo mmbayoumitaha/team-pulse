@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,10 +9,13 @@ import '../../core/theme/tokens.dart';
 import '../../core/ui/app_ui.dart';
 import '../auth/cubit/auth_cubit.dart';
 import '../auth/data/models/user_model.dart';
+import '../../core/services/push_service.dart';
 import '../auth/presentation/change_pin_screen.dart';
 import '../channels/presentation/channels_screen.dart';
 import '../profile/presentation/profile_screen.dart';
 import '../settings/presentation/settings_screen.dart';
+import '../tasks/data/models/task_model.dart';
+import '../tasks/presentation/task_detail_screen.dart';
 import '../tasks/presentation/tasks_screen.dart';
 
 class HomeShell extends StatefulWidget {
@@ -23,6 +29,49 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  StreamSubscription<PushTap>? _taps;
+
+  @override
+  void initState() {
+    super.initState();
+    // A tap on a push opens the task it is about, not just the app.
+    _taps = PushService.taps.listen(_openFromTap);
+  }
+
+  @override
+  void dispose() {
+    _taps?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _openFromTap(PushTap tap) async {
+    final id = tap.targetId;
+    if (id == null || id.isEmpty) return;
+    try {
+      final db = FirebaseFirestore.instance;
+      var taskId = id;
+      // A review is about a report; the screen it belongs to is the task's.
+      if (tap.kind == 'review') {
+        final report = await db.collection('reports').doc(id).get();
+        taskId = (report.data()?['taskId'] ?? '').toString();
+        if (taskId.isEmpty) return;
+      } else if (!PushTap.taskKinds.contains(tap.kind)) {
+        return;
+      }
+      final doc = await db.collection('tasks').doc(taskId).get();
+      if (!doc.exists || !mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => TaskDetailScreen(
+            task: TaskModel.fromMap(doc.id, doc.data()!),
+            user: widget.user,
+          ),
+        ),
+      );
+    } catch (_) {
+      // A missing document or a rules refusal: the app stays where it is.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
