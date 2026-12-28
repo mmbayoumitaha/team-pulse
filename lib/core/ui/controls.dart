@@ -339,10 +339,10 @@ class AppSelect<T> extends StatelessWidget {
           borderRadius: BorderRadius.circular(Radii.md),
           icon: Icon(
             Icons.keyboard_arrow_down,
-            color: context.colors.textFaint,
+            color: context.colors.textMuted,
             size: Sizes.iconSm,
           ),
-          style: TypeScale.body,
+          style: TypeScale.body.copyWith(color: context.colors.text),
           decoration: InputDecoration(
             isDense: true,
             filled: true,
@@ -353,11 +353,11 @@ class AppSelect<T> extends StatelessWidget {
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
-              borderSide: BorderSide(color: context.colors.border),
+              borderSide: BorderSide(color: context.colors.borderStrong),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
-              borderSide: BorderSide(color: context.colors.border),
+              borderSide: BorderSide(color: context.colors.borderStrong),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Radii.md),
