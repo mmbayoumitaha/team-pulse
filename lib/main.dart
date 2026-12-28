@@ -14,6 +14,7 @@ import 'features/auth/presentation/login_screen.dart';
 import 'features/members/cubit/members_cubit.dart';
 import 'features/settings/cubit/app_config_cubit.dart';
 import 'features/shell/home_shell.dart';
+import 'features/splash/presentation/splash_screen.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -89,6 +90,11 @@ class _AuthGate extends StatelessWidget {
       builder: (context, state) {
         if (state is AuthAuthenticated) {
           return HomeShell(user: state.user);
+        }
+        // The splash holds while the session is being restored and gives way
+        // the moment there is an answer: no timer, no fixed delay.
+        if (state is AuthInitial || state is AuthLoading) {
+          return const SplashScreen();
         }
         return const LoginScreen();
       },

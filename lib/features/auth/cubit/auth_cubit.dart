@@ -10,6 +10,9 @@ abstract class AuthState {}
 
 class AuthInitial extends AuthState {}
 
+/// No session on this device: the login screen belongs here.
+class AuthSignedOut extends AuthState {}
+
 class AuthLoading extends AuthState {}
 
 class AuthAuthenticated extends AuthState {
@@ -45,17 +48,22 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> restoreSession() async {
     final current = _auth.currentUser;
     final email = current?.email;
-    if (email == null) return;
+    if (email == null) {
+      emit(AuthSignedOut());
+      return;
+    }
     try {
       final doc = await _firestore.collection('users').doc(email).get();
       if (!doc.exists) {
         await _auth.signOut();
+        emit(AuthSignedOut());
         return;
       }
       emit(AuthAuthenticated(UserModel.fromMap(doc.id, doc.data()!)));
       await _registerDevice();
     } catch (_) {
-      // Offline or a rules error: stay on the login screen.
+      // Offline or a rules error: the login screen, not a splash forever.
+      emit(AuthSignedOut());
     }
   }
 
@@ -176,6 +184,6 @@ class AuthCubit extends Cubit<AuthState> {
 
   Future<void> signOut() async {
     await _auth.signOut();
-    emit(AuthInitial());
+    emit(AuthSignedOut());
   }
 }

@@ -36,3 +36,6 @@ flutter:
         - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
           weight: 600
 
+  assets:
+    - assets/brand/
+
