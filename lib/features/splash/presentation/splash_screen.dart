@@ -57,10 +57,12 @@ class SplashScreen extends StatelessWidget {
       ),
       child: ColoredBox(
         color: style.background,
-        child: const Center(
-          // The same widget the login screen uses, on the brand field. It caps
-          // its own width, so the splash never fills the screen edge to edge.
-          child: BrandMark(onField: true),
+        child: Center(
+          child: const FractionallySizedBox(
+            widthFactor: 0.62,
+            // The same widget the login screen uses, on the brand field.
+            child: BrandMark(onField: true),
+          ),
         ),
       ),
     );
