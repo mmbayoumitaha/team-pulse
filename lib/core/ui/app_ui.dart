@@ -94,6 +94,10 @@ const bool useGlassNav = true;
 /// Space a scrollable screen must leave at the bottom for the floating nav.
 const double kNavClearance = 112;
 
+/// Clearance for a screen that also carries a floating action button: the
+/// button sits above the nav, so the list has to clear both.
+const double kFabClearance = kNavClearance + 72;
+
 /// Bottom navigation with a pill indicator that slides between items.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
@@ -783,87 +787,105 @@ class GlassBottomNav extends StatelessWidget {
         Space.lg,
         Space.lg,
       ),
-      child: DecoratedBox(
-        // The shadow lives outside the clip, or it bleeds into the glass.
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(Radii.pill),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.22),
-              blurRadius: 28,
-              offset: const Offset(0, 12),
+      child: Builder(
+        builder: (context) {
+          final dark = AppColors.palette.brightness == Brightness.dark;
+          return DecoratedBox(
+            // The shadow lives outside the clip, or it bleeds into the glass.
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(Radii.pill),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: dark ? 0.22 : 0.09),
+                  blurRadius: dark ? 28 : 16,
+                  offset: Offset(0, dark ? 12 : 6),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(Radii.pill),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface.withValues(
-                  // Light glass needs more tint or the blurred ink turns grey.
-                  alpha: AppColors.palette.brightness == Brightness.dark
-                      ? 0.62
-                      : 0.88,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.pill),
+              child: BackdropFilter(
+                // Light glass blurs wider: a wider blur averages toward the
+                // paper background instead of leaving grey ink blotches.
+                filter: ImageFilter.blur(
+                  sigmaX: dark ? 18 : 26,
+                  sigmaY: dark ? 18 : 26,
                 ),
-                borderRadius: BorderRadius.circular(Radii.pill),
-                border: Border.all(
-                  color: AppColors.borderStrong.withValues(alpha: 0.55),
-                ),
-                gradient: LinearGradient(
-                  begin: AlignmentDirectional.topCenter,
-                  end: AlignmentDirectional.bottomCenter,
-                  colors: [
-                    Colors.white.withValues(alpha: 0.10),
-                    Colors.white.withValues(alpha: 0.02),
-                  ],
-                ),
-              ),
-              padding: const EdgeInsets.all(Space.sm),
-              child: SizedBox(
-                height: 56,
-                child: Stack(
-                  children: [
-                    AnimatedAlign(
-                      duration: Motion.normal,
-                      curve: Motion.curve,
-                      alignment: Alignment(
-                        count == 1 ? 0 : -1 + (2 * index) / (count - 1),
-                        0,
-                      ),
-                      child: FractionallySizedBox(
-                        widthFactor: 1 / count,
-                        heightFactor: 1,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.accentSoft,
-                            borderRadius: BorderRadius.circular(Radii.pill),
-                            border: Border.all(
-                              color: AppColors.accent.withValues(alpha: 0.35),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: dark
+                        ? AppColors.surface.withValues(alpha: 0.62)
+                        : Colors.white.withValues(alpha: 0.62),
+                    borderRadius: BorderRadius.circular(Radii.pill),
+                    border: Border.all(
+                      color: dark
+                          ? AppColors.borderStrong.withValues(alpha: 0.55)
+                          : Colors.white.withValues(alpha: 0.95),
+                    ),
+                    gradient: LinearGradient(
+                      begin: AlignmentDirectional.topCenter,
+                      end: AlignmentDirectional.bottomCenter,
+                      colors: dark
+                          ? [
+                              Colors.white.withValues(alpha: 0.10),
+                              Colors.white.withValues(alpha: 0.02),
+                            ]
+                          // Light glass leans on a white veil, not the blur
+                          // alone, or the blurred ink reads grey.
+                          : [
+                              Colors.white.withValues(alpha: 0.50),
+                              Colors.white.withValues(alpha: 0.26),
+                            ],
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(Space.sm),
+                  child: SizedBox(
+                    height: 56,
+                    child: Stack(
+                      children: [
+                        AnimatedAlign(
+                          duration: Motion.normal,
+                          curve: Motion.curve,
+                          alignment: Alignment(
+                            count == 1 ? 0 : -1 + (2 * index) / (count - 1),
+                            0,
+                          ),
+                          child: FractionallySizedBox(
+                            widthFactor: 1 / count,
+                            heightFactor: 1,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.accentSoft,
+                                borderRadius: BorderRadius.circular(Radii.pill),
+                                border: Border.all(
+                                  color: AppColors.accent.withValues(
+                                    alpha: 0.35,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        for (var i = 0; i < count; i++)
-                          Expanded(
-                            child: _GlassNavButton(
-                              item: items[i],
-                              selected: i == index,
-                              onTap: () => onSelected(i),
-                            ),
-                          ),
+                        Row(
+                          children: [
+                            for (var i = 0; i < count; i++)
+                              Expanded(
+                                child: _GlassNavButton(
+                                  item: items[i],
+                                  selected: i == index,
+                                  onTap: () => onSelected(i),
+                                ),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

@@ -219,6 +219,12 @@ void main() {
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/glass_tasks_$mode.png'),
       );
+      await tester.drag(find.byType(ListView), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/glass_tasks_${mode}_bottom.png'),
+      );
     });
 
     testWidgets('glass nav on channels $mode', (tester) async {
@@ -237,6 +243,12 @@ void main() {
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/glass_channels_$mode.png'),
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/glass_channels_${mode}_bottom.png'),
       );
     });
   }

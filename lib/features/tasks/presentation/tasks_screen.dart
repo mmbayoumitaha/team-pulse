@@ -84,7 +84,7 @@ class TasksView extends StatelessWidget {
               Space.lg,
               Space.lg,
               Space.lg,
-              kNavClearance,
+              useGlassNav ? kFabClearance : Space.lg,
             ),
             itemCount: tasks.length,
             separatorBuilder: (_, _) => const SizedBox(height: Space.sm),
@@ -95,7 +95,7 @@ class TasksView extends StatelessWidget {
       ),
       floatingActionButton: Padding(
         padding: EdgeInsets.only(
-          bottom: useGlassNav ? kNavClearance - Space.xl : 0,
+          bottom: useGlassNav ? kNavClearance - Space.xs : 0,
         ),
         child: FloatingActionButton.extended(
           onPressed: () => _openCreate(context),
