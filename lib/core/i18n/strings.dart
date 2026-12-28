@@ -51,6 +51,7 @@ abstract class AppStrings {
   String get nothingHereMessage;
   String wordsOf(int count, int required);
   String wordsCount(int count);
+  String get wordsUnit;
   String get approve;
   String get reject;
   String get rejectTitle;
@@ -259,6 +260,8 @@ class StringsEn extends AppStrings {
   String wordsOf(int count, int required) => '$count / $required words';
   @override
   String wordsCount(int count) => count == 1 ? '1 word' : '$count words';
+  @override
+  String get wordsUnit => 'words';
   @override
   String get approve => 'Approve';
   @override
@@ -586,6 +589,8 @@ class StringsAr extends AppStrings {
   String wordsOf(int count, int required) => '$count / $required كلمة';
   @override
   String wordsCount(int count) => '$count كلمة';
+  @override
+  String get wordsUnit => 'كلمة';
   @override
   String get approve => 'قبول';
   @override

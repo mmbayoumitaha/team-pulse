@@ -100,7 +100,7 @@ class ReportEntryCard extends StatelessWidget {
           const SizedBox(height: Space.md),
           Row(
             children: [
-              Text(
+              BidiText(
                 s.wordsCount(report.wordCount),
                 style: TypeScale.label.copyWith(color: AppColors.textFaint),
               ),

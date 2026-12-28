@@ -7,6 +7,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../../core/ui/bidi_text.dart';
 import '../../../core/ui/labeled_text.dart';
+import '../../../core/ui/word_count_text.dart';
 import '../../../core/ui/meta_row.dart';
 import '../../../core/utils/dates.dart';
 import '../../auth/data/models/user_model.dart';
@@ -143,9 +144,9 @@ class ReportDetailCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: Space.md),
-          Text(
-            s.wordsOf(report.wordCount, config.minReportWords),
-            style: TypeScale.label.copyWith(color: AppColors.textFaint),
+          WordCountText(
+            count: report.wordCount,
+            required_: config.minReportWords,
           ),
           if (reviewer != null && report.reviewedAt != null) ...[
             const SizedBox(height: Space.xs),

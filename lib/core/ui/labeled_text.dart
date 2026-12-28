@@ -5,9 +5,10 @@ import 'bidi_text.dart';
 
 /// A short label followed by user content, each laid out in its own direction.
 ///
-/// Building the two into one string would hand the whole line to one bidi
-/// paragraph, and an English sentence inside an Arabic label would move its
-/// punctuation to the wrong end.
+/// A label and a sentence of different directions cannot share a line: the
+/// sentence would wrap around the label and the reader would meet the label
+/// halfway through. When the directions differ they stack; when they match
+/// they stay on one line.
 class LabeledText extends StatelessWidget {
   const LabeledText({
     super.key,
@@ -24,23 +25,37 @@ class LabeledText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final body = style ?? TypeScale.bodySmall;
+    final screen = Directionality.of(context);
+    final labelStyle = TypeScale.label.copyWith(color: AppColors.textFaint);
+    final bodyStyle = style ?? TypeScale.bodySmall;
+    final sameDirection =
+        (directionOfContent(label) ?? screen) ==
+        (directionOfContent(text) ?? screen);
+
+    final labelText = BidiText('$label:', style: labelStyle);
+    final bodyText = BidiText(
+      text,
+      maxLines: maxLines,
+      overflow: maxLines == null ? null : TextOverflow.ellipsis,
+      style: bodyStyle,
+    );
+
+    if (!sameDirection) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          labelText,
+          const SizedBox(height: Space.xxs),
+          bodyText,
+        ],
+      );
+    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BidiText(
-          '$label:',
-          style: TypeScale.label.copyWith(color: AppColors.textFaint),
-        ),
+        labelText,
         const SizedBox(width: Space.xs),
-        Expanded(
-          child: BidiText(
-            text,
-            maxLines: maxLines,
-            overflow: maxLines == null ? null : TextOverflow.ellipsis,
-            style: body,
-          ),
-        ),
+        Expanded(child: bodyText),
       ],
     );
   }
