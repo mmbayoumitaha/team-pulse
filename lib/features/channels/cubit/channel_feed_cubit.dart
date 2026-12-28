@@ -252,11 +252,28 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
       }
       final batch = _firestore.batch();
       for (final id in doomed) {
+        // Everything filed under the channel goes with it: reports, the tasks
+        // that were worked in it, and the alerts those tasks raised. Nothing
+        // is left pointing at a channel that no longer exists.
         final reports = await _firestore
             .collection('reports')
             .where('channelPath', arrayContains: id)
             .get();
         for (final doc in reports.docs) {
+          batch.delete(doc.reference);
+        }
+        final tasks = await _firestore
+            .collection('tasks')
+            .where('channelPath', arrayContains: id)
+            .get();
+        for (final doc in tasks.docs) {
+          final alerts = await _firestore
+              .collection('alerts')
+              .where('taskId', isEqualTo: doc.id)
+              .get();
+          for (final alert in alerts.docs) {
+            batch.delete(alert.reference);
+          }
           batch.delete(doc.reference);
         }
         batch.delete(_firestore.collection('channels').doc(id));

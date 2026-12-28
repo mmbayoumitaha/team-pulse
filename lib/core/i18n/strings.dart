@@ -361,8 +361,11 @@ class StringsEn extends AppStrings {
       if (branches > 0) branches == 1 ? '1 branch' : '$branches branches',
       if (reports > 0) reports == 1 ? '1 report' : '$reports reports',
     ];
-    if (parts.isEmpty) return 'This removes the channel for everyone.';
-    return 'This removes the channel for everyone, along with ${parts.join(' and ')} filed under it.';
+    if (parts.isEmpty) {
+      return 'This removes the channel for everyone, along with its tasks.';
+    }
+    return 'This removes the channel for everyone, along with its tasks and '
+        '${parts.join(' and ')} filed under it.';
   }
 
   @override
@@ -924,8 +927,8 @@ class StringsAr extends AppStrings {
             ? 'تقريرين'
             : '$reports تقارير',
     ];
-    if (parts.isEmpty) return 'هيتم حذف القناة للجميع.';
-    return 'هيتم حذف القناة للجميع، ومعاها ${parts.join(' و')} مسجّلة تحتها.';
+    if (parts.isEmpty) return 'هيتم حذف القناة للجميع، ومعاها مهامها.';
+    return 'هيتم حذف القناة للجميع، ومعاها مهامها و${parts.join(' و')} مسجّلة تحتها.';
   }
 
   @override
