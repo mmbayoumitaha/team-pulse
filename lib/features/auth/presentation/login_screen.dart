@@ -101,7 +101,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         final pin = value?.trim() ?? '';
                         if (pin.length < AuthCubit.minPinLength) {
                           return 'The PIN must be at least '
-                              '${AuthCubit.minPinLength} characters.';
+                              '${AuthCubit.minPinLength} digits.';
                         }
                         return null;
                       },

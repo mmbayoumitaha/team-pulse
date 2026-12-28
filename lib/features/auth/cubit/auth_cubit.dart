@@ -50,7 +50,7 @@ class AuthCubit extends Cubit<AuthState> {
     }
     final password = pin.trim();
     if (password.length < minPinLength) {
-      emit(AuthError('The PIN must be at least $minPinLength characters.'));
+      emit(AuthError('The PIN must be at least $minPinLength digits.'));
       return;
     }
 
@@ -114,7 +114,7 @@ class AuthCubit extends Cubit<AuthState> {
       case 'too-many-requests':
         return 'Too many attempts. Wait a moment and try again.';
       case 'weak-password':
-        return 'The PIN must be at least $minPinLength characters.';
+        return 'The PIN must be at least $minPinLength digits.';
       default:
         return 'Login failed: ${e.message ?? e.code}';
     }
