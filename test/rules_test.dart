@@ -88,14 +88,15 @@ void main() {
       expect(update, isNot(contains('isManager()')));
     });
 
-    test('only a leader creates, renames or deletes a channel', () {
-      final channel = statements().firstWhere(
-        (s) =>
-            s.startsWith('allow create, update, delete') &&
-            s.contains('isLeader()'),
+    test('a sub-lead may add a sub-section, only a leader reshapes one', () {
+      final create = statements().firstWhere(
+        (s) => s.startsWith('allow create') && s.contains('isManager()'),
       );
-      expect(channel, isNot(contains('isSubLead()')));
-      expect(channel, isNot(contains('isManager()')));
+      expect(create, isNot(contains('isLeader()')));
+      final reshape = statements().firstWhere(
+        (s) => s.startsWith('allow update, delete') && s.contains('isLeader()'),
+      );
+      expect(reshape, isNot(contains('isManager()')));
     });
   });
 
@@ -150,7 +151,7 @@ void main() {
       );
     });
 
-    test('a channel lead cannot review until the database can check it', () {
+    test('a channel lead reviews, and the rule carries the same check', () {
       expect(
         PolicyEngine.canReviewChannelReport(
           userId: 'other@x.app',
@@ -159,18 +160,14 @@ void main() {
           channelPath: path,
           channelLeadsById: leads,
         ),
-        isFalse,
-      );
-      expect(
-        PolicyEngine.channelLeadMayReview(
-          userId: 'other@x.app',
-          isLeader: false,
-          config: config,
-          channelPath: path,
-          channelLeadsById: leads,
-        ),
         isTrue,
       );
+      // The database repeats it: the setting gates the channel-lead branch.
+      final review = statements().firstWhere(
+        (s) => s.startsWith('allow update') && s.contains('pendingReview'),
+      );
+      expect(review, contains('channelLeadReviewOn()'));
+      expect(review, contains('nearestLeadIsMe('));
     });
   });
 }

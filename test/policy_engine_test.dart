@@ -35,10 +35,7 @@ void main() {
       );
     });
 
-    // The database cannot loop over the channel path, so review is a leader
-    // action until that rule moves server-side. The channel-lead rule is kept
-    // in the engine and exercised on its own.
-    test('a channel lead is held back from reviewing for now', () {
+    test('the nearest channel lead in the path reviews', () {
       expect(
         PolicyEngine.canReviewChannelReport(
           userId: 'sub-lead-id',
@@ -46,6 +43,48 @@ void main() {
           config: openConfig,
           channelPath: channelPath,
           channelLeadsById: leads,
+        ),
+        isTrue,
+      );
+    });
+
+    test('a channel lead cannot review when the team setting is off', () {
+      expect(
+        PolicyEngine.canReviewChannelReport(
+          userId: 'sub-lead-id',
+          isLeader: false,
+          config: closedConfig,
+          channelPath: channelPath,
+          channelLeadsById: leads,
+        ),
+        isFalse,
+      );
+    });
+
+    test(
+      'a channel with no lead anywhere in its path falls back to the leader',
+      () {
+        expect(
+          PolicyEngine.canReviewChannelReport(
+            userId: 'anyone',
+            isLeader: false,
+            config: openConfig,
+            channelPath: channelPath,
+            channelLeadsById: const {},
+          ),
+          isFalse,
+        );
+      },
+    );
+
+    test('a lead only on a channel outside the path cannot review', () {
+      expect(
+        PolicyEngine.canReviewChannelReport(
+          userId: 'someone-else',
+          isLeader: false,
+          config: openConfig,
+          channelPath: channelPath,
+          channelLeadsById: const {'unrelated': 'someone-else'},
         ),
         isFalse,
       );
@@ -96,12 +135,24 @@ void main() {
 
   group('PolicyEngine.canCreateChannel', () {
     test('a leader creates channels', () {
-      expect(PolicyEngine.canCreateChannel(isLeader: true), isTrue);
+      expect(
+        PolicyEngine.canCreateChannel(isLeader: true, isSubLead: false),
+        isTrue,
+      );
     });
 
-    test('nobody else creates channels', () {
-      // A sub-lead works inside a channel; the structure is the leader's.
-      expect(PolicyEngine.canCreateChannel(isLeader: false), isFalse);
+    test('a sub-lead adds a sub-section', () {
+      expect(
+        PolicyEngine.canCreateChannel(isLeader: false, isSubLead: true),
+        isTrue,
+      );
+    });
+
+    test('a member creates nothing', () {
+      expect(
+        PolicyEngine.canCreateChannel(isLeader: false, isSubLead: false),
+        isFalse,
+      );
     });
   });
 }

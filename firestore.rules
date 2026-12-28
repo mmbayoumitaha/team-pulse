@@ -49,6 +49,36 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
 
+    function channelDoc(id) {
+      return /databases/$(database)/documents/channels/$(id);
+    }
+
+    function configDoc() {
+      return /databases/$(database)/documents/settings/app_config;
+    }
+
+    // Channel-lead review is a team setting; when it is off, only a leader
+    // reviews. The document is read once per check.
+    function channelLeadReviewOn() {
+      return exists(configDoc())
+        && get(configDoc()).data.get('allowChannelLeadReview', false) == true;
+    }
+
+    // The nearest lead in the path wins, so a lead higher up does not review a
+    // sub-team that has its own lead; an empty lead falls through to the next
+    // level and finally to the leader. Rules cannot loop, so this covers the
+    // first three levels of the path, which is the deepest the app builds.
+    function nearestLeadIsMe(path) {
+      let l0 = path.size() > 0 && exists(channelDoc(path[0]))
+        ? get(channelDoc(path[0])).data.get('leadUserId', '') : '';
+      let l1 = path.size() > 1 && exists(channelDoc(path[1]))
+        ? get(channelDoc(path[1])).data.get('leadUserId', '') : '';
+      let l2 = path.size() > 2 && exists(channelDoc(path[2]))
+        ? get(channelDoc(path[2])).data.get('leadUserId', '') : '';
+      return l2 != '' ? l2 == email()
+        : (l1 != '' ? l1 == email() : (l0 != '' ? l0 == email() : false));
+    }
+
     function isKnownAuditAction(action) {
       return action in [
         'createChannel',
@@ -86,9 +116,10 @@ service cloud.firestore {
     // a lead, on create or on update; only a leader does that.
     match /channels/{channelId} {
       allow read: if isMember();
-      // The structure of the team is the leader's: a sub-lead works inside a
-      // channel with tasks and reports, and does not create or reshape one.
-      allow create, update, delete: if isLeader();
+      // A sub-lead may add a sub-section, which is the one structural act the
+      // brief gives them. Renaming and deleting stay with the leader.
+      allow create: if isManager();
+      allow update, delete: if isLeader();
     }
 
     // Tasks. Managers own the shape of a task. A member may move their own
@@ -128,10 +159,9 @@ service cloud.firestore {
     }
 
     // Reports. A member writes their own report, for review only. Reviewing is
-    // a leader action for now: the finer rule (the nearest channel lead in the
-    // path, gated by allowChannelLeadReview) needs a loop over the path, which
-    // rules cannot express, so it stays in the app and sub-leads lose review
-    // until it is enforced server-side.
+    // a leader action, or a channel lead's for their own channel and its
+    // subtree when the team allows it - the same rule the app runs, over the
+    // first three levels of the path.
     match /reports/{reportId} {
       allow read: if isMember();
       allow create: if isMember()
@@ -142,7 +172,8 @@ service cloud.firestore {
         && request.resource.data.status == 'pendingReview'
         // A new report is unreviewed; the review fields arrive later.
         && !request.resource.data.keys().hasAny(['reviewedBy', 'reviewedAt']);
-      allow update: if isLeader()
+      allow update: if (isLeader()
+          || (channelLeadReviewOn() && nearestLeadIsMe(resource.data.channelPath)))
         && resource.data.status == 'pendingReview'
         && changedFields().hasOnly(
           ['status', 'rejectReason', 'reviewedBy', 'reviewedAt']

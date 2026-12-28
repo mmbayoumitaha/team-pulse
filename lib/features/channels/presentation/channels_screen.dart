@@ -56,6 +56,7 @@ class ChannelsView extends StatelessWidget {
       actorId: user.id,
       actorName: user.name,
       isLeader: user.isLeader,
+      isSubLead: user.isSubLead,
     );
     if (saved == null) return;
     messenger.showSnackBar(SnackBar(content: Text(s.channelSaved(draft.name))));
@@ -84,7 +85,7 @@ class ChannelsView extends StatelessWidget {
             icon: Icons.account_tree_outlined,
             title: s.noChannelsTitle,
             message: s.noChannelsMessage,
-            action: user.isLeader
+            action: user.canManageTasks
                 ? AppButtons.tonal(
                     context,
                     s.newChannel,
@@ -108,7 +109,7 @@ class ChannelsView extends StatelessWidget {
           children: [
             SectionHeader(
               title: s.channelsSection,
-              trailing: user.isLeader
+              trailing: user.canManageTasks
                   ? AppButtons.text(
                       context,
                       s.newChannel,

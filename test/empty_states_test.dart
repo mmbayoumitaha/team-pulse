@@ -6,7 +6,6 @@ import 'package:team_pulse/core/theme/app_theme.dart';
 import 'package:team_pulse/core/theme/palette.dart';
 import 'package:team_pulse/features/auth/data/models/user_model.dart';
 import 'package:team_pulse/features/channels/cubit/channel_feed_cubit.dart';
-import 'package:team_pulse/features/channels/data/models/channel_model.dart';
 import 'package:team_pulse/features/channels/presentation/channels_screen.dart';
 import 'package:team_pulse/features/tasks/cubit/task_cubit.dart';
 import 'package:team_pulse/features/tasks/presentation/tasks_screen.dart';

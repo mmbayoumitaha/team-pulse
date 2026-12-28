@@ -37,4 +37,36 @@ void main() {
       expect(create, contains("'$field'"));
     }
   });
+
+  test('a sub-lead may create a channel and may not reshape one', () {
+    final channels = rules.substring(
+      rules.indexOf('match /channels/'),
+      rules.indexOf('match /tasks/'),
+    );
+    expect(channels, contains('allow create: if isManager();'));
+    expect(channels, contains('allow update, delete: if isLeader();'));
+  });
+
+  test('a channel lead in the path may review, under the team setting', () {
+    final reports = rules.substring(
+      rules.indexOf('match /reports/'),
+      rules.indexOf('match /alerts/'),
+    );
+    expect(reports, contains('channelLeadReviewOn()'));
+    expect(reports, contains('nearestLeadIsMe(resource.data.channelPath)'));
+    // The reviewer still signs as themselves at the server's time.
+    expect(reports, contains('request.resource.data.reviewedBy == email()'));
+  });
+
+  test('the nearest lead wins, and the path is read in order', () {
+    final helper = rules.substring(
+      rules.indexOf('function nearestLeadIsMe'),
+      rules.indexOf('function isKnownAuditAction'),
+    );
+    // Deepest first: level 2 decides before level 1 before level 0.
+    expect(helper.indexOf('l2 !='), lessThan(helper.indexOf('l1 !=')));
+    expect(helper.indexOf('l1 !='), lessThan(helper.indexOf('l0 !=')));
+    // A missing channel document must not error the rule.
+    expect(helper, contains('exists(channelDoc('));
+  });
 }

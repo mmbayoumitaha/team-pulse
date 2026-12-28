@@ -101,8 +101,12 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
     required String actorId,
     required String actorName,
     required bool isLeader,
+    bool isSubLead = false,
   }) async {
-    if (!PolicyEngine.canCreateChannel(isLeader: isLeader)) {
+    if (!PolicyEngine.canCreateChannel(
+      isLeader: isLeader,
+      isSubLead: isSubLead,
+    )) {
       emit(ChannelFeedError((s) => s.channelCreateNotAllowed));
       return;
     }
@@ -130,8 +134,11 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
     required String actorId,
     required String actorName,
     required bool isLeader,
+    bool isSubLead = false,
   }) async {
-    if (!isLeader) {
+    // A sub-lead may add a sub-section; editing and deleting an existing one
+    // is still the leader's.
+    if (!isLeader && !(isSubLead && channel.id.isEmpty)) {
       emit(ChannelFeedError((s) => s.channelChangeNotAllowed));
       return null;
     }
