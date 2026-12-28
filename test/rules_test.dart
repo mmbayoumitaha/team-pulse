@@ -99,6 +99,23 @@ void main() {
     });
   });
 
+  group('a member files work only for themselves', () {
+    test('a side task a member creates is assigned to them', () {
+      final create = statements().firstWhere(
+        (s) => s.startsWith('allow create') && s.contains("type == 'side'"),
+      );
+      expect(create, contains('request.resource.data.assignedTo == email()'));
+    });
+
+    test('a report can only be filed against your own task', () {
+      expect(
+        source,
+        contains('data.assignedTo == email()'),
+        reason: 'the report create must read the task and check the assignee',
+      );
+    });
+  });
+
   group('the audit log cannot be forged', () {
     test('an entry names its author, a known action and the server time', () {
       final create = statements().firstWhere(

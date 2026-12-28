@@ -145,29 +145,36 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                 s.noChannelsToPick,
                 style: TypeScale.bodySmall.copyWith(color: AppColors.textFaint),
               ),
-            const SizedBox(height: Space.md),
-            DropdownButtonFormField<String>(
-              initialValue: _assigneeId,
-              decoration: InputDecoration(
-                labelText: s.assigneeLabel,
-                border: const OutlineInputBorder(),
+            // A member's side task is their own: no assignee to pick and no
+            // core task to choose, which is what the rules allow them.
+            if (widget.user.canManageTasks) ...[
+              const SizedBox(height: Space.md),
+              DropdownButtonFormField<String>(
+                initialValue: _assigneeId,
+                decoration: InputDecoration(
+                  labelText: s.assigneeLabel,
+                  border: const OutlineInputBorder(),
+                ),
+                items: [
+                  for (final member in members.state)
+                    DropdownMenuItem(
+                      value: member.id,
+                      child: Text(member.name),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _assigneeId = value),
               ),
-              items: [
-                for (final member in members.state)
-                  DropdownMenuItem(value: member.id, child: Text(member.name)),
-              ],
-              onChanged: (value) => setState(() => _assigneeId = value),
-            ),
-            const SizedBox(height: Space.md),
-            SegmentedButton<TaskType>(
-              segments: [
-                ButtonSegment(value: TaskType.core, label: Text(s.core)),
-                ButtonSegment(value: TaskType.side, label: Text(s.side)),
-              ],
-              selected: {_type},
-              onSelectionChanged: (selection) =>
-                  setState(() => _type = selection.first),
-            ),
+              const SizedBox(height: Space.md),
+              SegmentedButton<TaskType>(
+                segments: [
+                  ButtonSegment(value: TaskType.core, label: Text(s.core)),
+                  ButtonSegment(value: TaskType.side, label: Text(s.side)),
+                ],
+                selected: {_type},
+                onSelectionChanged: (selection) =>
+                    setState(() => _type = selection.first),
+              ),
+            ],
             const SizedBox(height: Space.sm),
             Row(
               children: [

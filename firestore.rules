@@ -97,8 +97,12 @@ service cloud.firestore {
     // drops the name, and neither moves the status on its own.
     match /tasks/{taskId} {
       allow read: if isMember();
+      // A manager shapes work for the team. A member's side task is their
+      // own: it starts assigned to them, not to somebody else.
       allow create: if isMember()
-        && (isManager() || request.resource.data.type == 'side');
+        && (isManager()
+          || (request.resource.data.type == 'side'
+            && request.resource.data.assignedTo == email()));
       allow update: if isManager()
         || (isMember()
           && resource.data.assignedTo == email()
@@ -132,6 +136,10 @@ service cloud.firestore {
       allow read: if isMember();
       allow create: if isMember()
         && request.resource.data.userId == email()
+        // A report is filed against the task it is about, and only by the
+        // member that task is assigned to.
+        && get(/databases/$(database)/documents/tasks/$(request.resource.data.taskId))
+             .data.assignedTo == email()
         && request.resource.data.status == 'pendingReview'
         // A new report is unreviewed; the review fields arrive later.
         && !request.resource.data.keys().hasAny(['reviewedBy', 'reviewedAt']);
