@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config_model.dart';
 import '../../../core/i18n/strings.dart';
+import '../../../core/services/notify_client.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../../core/ui/bidi_text.dart';
@@ -92,6 +95,12 @@ class _TaskDetailView extends StatelessWidget {
       audience: result.$1,
       note: result.$2,
       raisedBy: user.id,
+    );
+    unawaited(
+      defaultNotifyClient().notify(
+        kind: NotifyClient.blockerRaised,
+        targetId: task.id,
+      ),
     );
   }
 

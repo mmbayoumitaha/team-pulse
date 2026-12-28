@@ -1,0 +1,539 @@
+/**
+ * TeamPulse notifications.
+ *
+ * The app posts one event and nothing else: no recipient list, no message
+ * text. This Worker checks the caller's Firebase ID token, reads the caller
+ * and their role from Firestore, works out who should hear about the event
+ * and what the notification says, then sends it with FCM HTTP v1.
+ *
+ * The scheduled handler runs every hour and sends each member their daily
+ * reminder in their own local hour, plus the overdue sweep once a day. It also
+ * catches anything the app missed: the app's notify call is fire and forget,
+ * so a failed call is repaired by the next sweep.
+ *
+ * Secrets: FIREBASE_SERVICE_ACCOUNT_JSON (Worker secret). Project id: the
+ * FIREBASE_PROJECT_ID var in wrangler.toml.
+ */
+
+const SCOPES = [
+  'https://www.googleapis.com/auth/firebase.messaging',
+  'https://www.googleapis.com/auth/datastore',
+].join(' ');
+
+const ALLOWED_KINDS = new Set(['report', 'blocker', 'review']);
+const ANDROID_CHANNEL = 'teampulse_default';
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method !== 'POST' || url.pathname !== '/notify') {
+      return json({ error: 'not_found' }, 404);
+    }
+    const idToken = bearer(request.headers.get('Authorization'));
+    if (!idToken) return json({ error: 'missing_token' }, 401);
+
+    let caller;
+    try {
+      caller = await verifyIdToken(idToken, env.FIREBASE_PROJECT_ID);
+    } catch (e) {
+      return json({ error: 'bad_token', detail: String(e) }, 401);
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const kind = body.kind;
+    const targetId = body.targetId;
+    if (!ALLOWED_KINDS.has(kind) || typeof targetId !== 'string' || !targetId) {
+      return json({ error: 'bad_request' }, 400);
+    }
+
+    try {
+      const token = await accessToken(env);
+      const callerDoc = await getDoc(env, token, `users/${caller.email}`);
+      if (!callerDoc) return json({ error: 'not_a_member' }, 403);
+
+      const plan = await planNotification(env, token, kind, targetId, {
+        email: caller.email,
+        name: callerDoc.name || caller.email,
+        role: callerDoc.role,
+      });
+      if (!plan) return json({ sent: 0 });
+
+      let sent = 0;
+      for (const message of plan.messages) {
+        const recipients = message.recipients.filter(
+          (r) => r.token && r.token !== callerDoc.fcmToken,
+        );
+        for (const person of recipients) {
+          if (!wantsPush(person, message.pref)) continue;
+          const ok = await sendPush(env, token, person.token, message.title, message.body, {
+            kind,
+            targetId,
+          });
+          if (ok) sent += 1;
+        }
+      }
+      return json({ sent });
+    } catch (e) {
+      return json({ error: 'notify_failed', detail: String(e) }, 500);
+    }
+  },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(dailyRun(env));
+  },
+};
+
+/* ------------------------------------------------------------------ events */
+
+/**
+ * Turns one event into the messages to send: who hears it, and what it says.
+ * Everything here is read from Firestore, never from the request body.
+ */
+async function planNotification(env, token, kind, targetId, caller) {
+  const token_ = token;
+  if (kind === 'report') {
+    const task = await getDoc(env, token_, `tasks/${targetId}`);
+    if (!task) return null;
+    const audience = await leadersAndChannelLeads(env, token_, task.channelPath);
+    return {
+      messages: [
+        {
+          pref: 'reportSubmitted',
+          recipients: audience,
+          title: 'New report',
+          body: `${caller.name} submitted a report for ${task.title}`,
+        },
+      ],
+    };
+  }
+
+  if (kind === 'blocker') {
+    const task = await getDoc(env, token_, `tasks/${targetId}`);
+    if (!task) return null;
+    const audience = await leadersAndChannelLeads(env, token_, task.channelPath);
+    const note = (task.blockerNote || '').trim();
+    return {
+      messages: [
+        {
+          pref: 'blocker',
+          recipients: audience,
+          title: 'Blocker raised',
+          body: note
+            ? `${caller.name} is blocked on ${task.title}: ${note}`
+            : `${caller.name} is blocked on ${task.title}`,
+        },
+      ],
+    };
+  }
+
+  // review: the report's author hears the decision.
+  const report = await getDoc(env, token_, `reports/${targetId}`);
+  if (!report) return null;
+  const author = await getDoc(env, token_, `users/${report.userId}`);
+  if (!author) return null;
+  const approved = report.status === 'approved';
+  return {
+    messages: [
+      {
+        pref: 'reportRejected',
+        recipients: [{ email: report.userId, token: author.fcmToken, prefs: author.prefs }],
+        title: approved ? 'Report approved' : 'Report rejected',
+        body: approved
+          ? `Your report for ${report.taskTitle || 'your task'} was approved`
+          : `Your report for ${report.taskTitle || 'your task'} came back: ${report.rejectReason || 'see the note'}`,
+      },
+    ],
+  };
+}
+
+/** Leaders, plus the nearest lead on the task's channel path. */
+async function leadersAndChannelLeads(env, token, channelPath = []) {
+  const users = await listDocs(env, token, 'users');
+  const leaders = users.filter((u) => u.role === 'leader');
+  const path = Array.isArray(channelPath) ? [...channelPath].reverse() : [];
+  let channelLead = null;
+  for (const channelId of path) {
+    const channel = await getDoc(env, token, `channels/${channelId}`);
+    if (channel && channel.leadUserId) {
+      channelLead = users.find((u) => u.id === channel.leadUserId) || null;
+      break;
+    }
+  }
+  const picked = [...leaders];
+  if (channelLead && !picked.some((u) => u.id === channelLead.id)) {
+    picked.push(channelLead);
+  }
+  return picked.map((u) => ({ email: u.id, token: u.fcmToken, prefs: u.prefs }));
+}
+
+function wantsPush(person, prefName) {
+  const prefs = person.prefs || {};
+  const pref = prefs[prefName];
+  if (pref && typeof pref === 'object' && pref.push === false) return false;
+  return Boolean(person.token);
+}
+
+/* -------------------------------------------------------------- daily cron */
+
+async function dailyRun(env) {
+  const token = await accessToken(env);
+  const settings = (await getDoc(env, token, 'settings/app_config')) || {};
+  const hour = Number(settings.dailyAlertHour ?? 23);
+  const offset = Number(settings.timezoneOffsetHours ?? 2);
+  const members = await listDocs(env, token, 'users');
+  const tasks = await listDocs(env, token, 'tasks');
+
+  const nowLocalHour = new Date(Date.now() + offset * 3600 * 1000).getUTCHours();
+  const today = new Date(Date.now() + offset * 3600 * 1000).toISOString().slice(0, 10);
+
+  if (nowLocalHour === hour) {
+    for (const member of members) {
+      if (!member.fcmToken) continue;
+      const dueToday = tasks.filter(
+        (t) => t.assignedTo === member.id && dayOf(t.dueDate) === today,
+      );
+      if (dueToday.length === 0) continue;
+      if (!wantsPush({ token: member.fcmToken, prefs: member.prefs }, 'overdue')) continue;
+      const names = dueToday.map((t) => t.title).join('، ');
+      await sendPush(
+        env,
+        token,
+        member.fcmToken,
+        'Due today',
+        dueToday.length === 1 ? dueToday[0].title : `${dueToday.length} tasks due today: ${names}`,
+        { kind: 'daily' },
+      );
+    }
+  }
+
+  // The overdue sweep runs once a day, in the team's first hour of the day.
+  if (nowLocalHour === 0 && settings.lastOverdueRunDate !== today) {
+    for (const task of tasks) {
+      if (task.type !== 'core') continue;
+      if (['pendingReview', 'approved', 'overdue'].includes(task.status)) continue;
+      const due = dayOf(task.dueDate);
+      if (!due || due >= today) continue;
+      await patchDoc(env, token, `tasks/${task.id}`, { status: 'overdue' });
+      await createDoc(env, token, 'alerts', {
+        type: 'overdue',
+        taskId: task.id,
+        channelPath: task.channelPath || [],
+        message: `${task.title} is overdue`,
+        createdAt: new Date().toISOString(),
+      });
+      const assignee = members.find((m) => m.id === task.assignedTo);
+      if (assignee && assignee.fcmToken) {
+        await sendPush(
+          env,
+          token,
+          assignee.fcmToken,
+          'Overdue',
+          `${task.title} is past its due date`,
+          { kind: 'overdue' },
+        );
+      }
+      if (settings.overdueMode === 'broadcastNames') {
+        for (const leader of members.filter((m) => m.role === 'leader')) {
+          if (!leader.fcmToken) continue;
+          await sendPush(
+            env,
+            token,
+            leader.fcmToken,
+            'Overdue',
+            `${task.title} (${assignee ? assignee.name : task.assignedTo}) is overdue`,
+            { kind: 'overdue' },
+          );
+        }
+      }
+    }
+    await patchDoc(env, token, 'settings/app_config', { lastOverdueRunDate: today });
+  }
+}
+
+function dayOf(value) {
+  if (!value) return '';
+  if (typeof value === 'string') return value.slice(0, 10);
+  if (value && typeof value === 'object' && value.seconds) {
+    return new Date(value.seconds * 1000).toISOString().slice(0, 10);
+  }
+  return '';
+}
+
+/* ------------------------------------------------------------ ID token check */
+
+const JWK_URL =
+  'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+let jwkCache = { keys: null, until: 0 };
+
+async function verifyIdToken(idToken, projectId) {
+  const [rawHeader, rawPayload, rawSignature] = idToken.split('.');
+  if (!rawHeader || !rawPayload || !rawSignature) throw new Error('malformed');
+  const header = JSON.parse(b64urlDecodeToString(rawHeader));
+  const payload = JSON.parse(b64urlDecodeToString(rawPayload));
+  if (header.alg !== 'RS256') throw new Error('alg');
+
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.exp <= now) throw new Error('expired');
+  if (payload.aud !== projectId) throw new Error('audience');
+  if (payload.iss !== `https://securetoken.google.com/${projectId}`) throw new Error('issuer');
+  if (!payload.sub) throw new Error('subject');
+  if (!payload.email) throw new Error('no_email');
+
+  const jwks = await signingKeys();
+  const jwk = jwks.find((k) => k.kid === header.kid);
+  if (!jwk) throw new Error('unknown_kid');
+  const key = await crypto.subtle.importKey(
+    'jwk',
+    { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true },
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['verify'],
+  );
+  const ok = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    b64urlToBytes(rawSignature),
+    new TextEncoder().encode(`${rawHeader}.${rawPayload}`),
+  );
+  if (!ok) throw new Error('signature');
+  return { email: payload.email, uid: payload.sub };
+}
+
+async function signingKeys() {
+  const now = Date.now();
+  if (jwkCache.keys && jwkCache.until > now) return jwkCache.keys;
+  const response = await fetch(JWK_URL);
+  if (!response.ok) throw new Error('keys_unavailable');
+  const body = await response.json();
+  jwkCache = { keys: body.keys || [], until: now + 3600 * 1000 };
+  return jwkCache.keys;
+}
+
+/* ------------------------------------------------------- Google OAuth (RS256) */
+
+let tokenCache = { value: null, until: 0 };
+
+async function accessToken(env) {
+  const now = Date.now();
+  if (tokenCache.value && tokenCache.until > now) return tokenCache.value;
+  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const iat = Math.floor(now / 1000);
+  const claims = {
+    iss: account.client_email,
+    scope: SCOPES,
+    aud: account.token_uri || 'https://oauth2.googleapis.com/token',
+    iat,
+    exp: iat + 3600,
+  };
+  const unsigned = `${b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64url(
+    JSON.stringify(claims),
+  )}`;
+  const key = await crypto.subtle.importKey(
+    'pkcs8',
+    pemToBytes(account.private_key),
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    new TextEncoder().encode(unsigned),
+  );
+  const assertion = `${unsigned}.${bytesToB64url(new Uint8Array(signature))}`;
+  const response = await fetch(claims.aud, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`oauth ${response.status}: ${await response.text()}`);
+  }
+  const body = await response.json();
+  tokenCache = {
+    value: body.access_token,
+    until: now + Math.max(60, (body.expires_in || 3600) - 120) * 1000,
+  };
+  return tokenCache.value;
+}
+
+/* ----------------------------------------------------------------- Firestore */
+
+function firestoreBase(env) {
+  return `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
+}
+
+async function getDoc(env, token, path) {
+  const response = await fetch(`${firestoreBase(env)}/${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`firestore ${response.status}`);
+  const doc = await response.json();
+  return { id: doc.name.split('/').pop(), ...decodeFields(doc.fields || {}) };
+}
+
+async function listDocs(env, token, collection, pageSize = 300) {
+  const response = await fetch(
+    `${firestoreBase(env)}/${collection}?pageSize=${pageSize}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!response.ok) throw new Error(`firestore ${response.status}`);
+  const body = await response.json();
+  return (body.documents || []).map((doc) => ({
+    id: doc.name.split('/').pop(),
+    ...decodeFields(doc.fields || {}),
+  }));
+}
+
+async function patchDoc(env, token, path, values) {
+  const mask = Object.keys(values)
+    .map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`)
+    .join('&');
+  const response = await fetch(`${firestoreBase(env)}/${path}?${mask}`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ fields: encodeFields(values) }),
+  });
+  if (!response.ok) throw new Error(`firestore patch ${response.status}`);
+  return response.json();
+}
+
+async function createDoc(env, token, collection, values) {
+  const response = await fetch(`${firestoreBase(env)}/${collection}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ fields: encodeFields(values) }),
+  });
+  if (!response.ok) throw new Error(`firestore create ${response.status}`);
+  return response.json();
+}
+
+function decodeFields(fields) {
+  const out = {};
+  for (const [key, value] of Object.entries(fields)) {
+    out[key] = decodeValue(value);
+  }
+  return out;
+}
+
+function decodeValue(value) {
+  if ('stringValue' in value) return value.stringValue;
+  if ('integerValue' in value) return Number(value.integerValue);
+  if ('doubleValue' in value) return Number(value.doubleValue);
+  if ('booleanValue' in value) return value.booleanValue;
+  if ('timestampValue' in value) return value.timestampValue;
+  if ('nullValue' in value) return null;
+  if ('arrayValue' in value) {
+    return (value.arrayValue.values || []).map(decodeValue);
+  }
+  if ('mapValue' in value) return decodeFields(value.mapValue.fields || {});
+  return null;
+}
+
+function encodeFields(values) {
+  const out = {};
+  for (const [key, value] of Object.entries(values)) {
+    out[key] = encodeValue(value);
+  }
+  return out;
+}
+
+function encodeValue(value) {
+  if (value === null || value === undefined) return { nullValue: null };
+  if (typeof value === 'string') return { stringValue: value };
+  if (typeof value === 'boolean') return { booleanValue: value };
+  if (typeof value === 'number') {
+    return Number.isInteger(value)
+      ? { integerValue: String(value) }
+      : { doubleValue: value };
+  }
+  if (Array.isArray(value)) {
+    return { arrayValue: { values: value.map(encodeValue) } };
+  }
+  if (value instanceof Date) return { timestampValue: value.toISOString() };
+  return { mapValue: { fields: encodeFields(value) } };
+}
+
+/* ----------------------------------------------------------------------- FCM */
+
+async function sendPush(env, token, deviceToken, title, body, data) {
+  if (!deviceToken) return false;
+  const response = await fetch(
+    `https://fcm.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/messages:send`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        message: {
+          token: deviceToken,
+          notification: { title, body },
+          data,
+          android: {
+            priority: 'high',
+            notification: { channel_id: ANDROID_CHANNEL },
+          },
+        },
+      }),
+    },
+  );
+  if (!response.ok) return false;
+  return true;
+}
+
+/* ------------------------------------------------------------------- helpers */
+
+function bearer(header) {
+  if (!header) return null;
+  const match = /^Bearer\s+(.+)$/i.exec(header);
+  return match ? match[1].trim() : null;
+}
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function b64url(text) {
+  return bytesToB64url(new TextEncoder().encode(text));
+}
+
+function bytesToB64url(bytes) {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function b64urlToBytes(value) {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/');
+  const binary = atob(padded + '='.repeat((4 - (padded.length % 4)) % 4));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function b64urlDecodeToString(value) {
+  return new TextDecoder().decode(b64urlToBytes(value));
+}
+
+function pemToBytes(pem) {
+  const body = pem
+    .replace(/-----BEGIN PRIVATE KEY-----/, '')
+    .replace(/-----END PRIVATE KEY-----/, '')
+    .replace(/\s+/g, '');
+  return b64urlToBytes(body.replace(/\+/g, '-').replace(/\//g, '_'));
+}

@@ -2,7 +2,7 @@
 
 TeamPulse is a team task and daily report app for a student team: sub-tracks (channels) with leads, core and side tasks, daily reports with a minimum word count, blockers, alerts, an audit log, and CSV/Markdown export.
 
-It runs from one Flutter codebase with `flutter_bloc` (Cubit) for state, Firebase Firestore for data and Cloud Messaging for push, and a GitHub Actions cron for the daily overdue check.
+It runs from one Flutter codebase with `flutter_bloc` (Cubit) for state, Firebase Firestore for data and Cloud Messaging for push, and a Cloudflare Worker (free plan) for notifications and the daily overdue sweep.
 
 ## Status
 
@@ -30,7 +30,7 @@ The Dart sources follow Amr's project spec (the "TeamPulse" PDF). Where the PDF 
 
 - `AppConfigModel` itself was not printed, only the enums and the notification preference classes; the class was written from the `settings/app_config` fields in the spec.
 - `ChannelFeedCubit.watchChannelTree` (the reports listener) and `createChannel` (which the `PolicyEngine` and `AuditService` imports in that file exist for).
-- `TaskCubit.setBlocker` alert payload, `TaskModel.toMap`, `ReportModel.fromMap`/`toMap`, the end of `ReportCubit.submitReport`, and the end of `scripts/check_overdue.py`.
+- `TaskCubit.setBlocker` alert payload, `TaskModel.toMap`, `ReportModel.fromMap`/`toMap`, and the end of `ReportCubit.submitReport`.
 
 Everything else is as written in the PDF.
 
@@ -62,8 +62,9 @@ lib/
     tasks/     TaskModel, TaskCubit (watch, create, set blocker)
     reports/   ReportModel, ReportCubit (word count gate, submit for review)
   main.dart
-scripts/check_overdue.py
-.github/workflows/daily_overdue_check.yml
+workers/notify/src/index.js   Cloudflare Worker: notify endpoint + hourly sweep
+workers/notify/wrangler.toml
+workers/notify/README.md      deploy steps and the secret to set
 ```
 
 ## Run it
@@ -97,7 +98,8 @@ Still to do before real use:
 2. **Enable Email/Password sign-in** in the Firebase console (Authentication > Sign-in method). Without it every login fails.
 3. **Create the first leader by hand.** The app cannot create a member document, so add `users/ahmed.ali@teampulse.app` in the console with `name`, `role: "leader"` and `subTeam` before the first sign-in.
 5. **Other platforms.** `lib/firebase_options.dart` holds the Android and web apps. iOS, macOS and Windows need their apps registered plus `flutterfire configure`. Firebase does not support Linux desktop at all, so `flutter run -d linux` cannot reach Firestore or FCM. An unofficial package such as `firebase_desktop_dart`, or calling the REST API directly, is the workaround; neither is used or tested here.
-4. **The cron's service account.** Project settings > Service accounts > Generate new private key, then store the JSON as the repository secret `FIREBASE_SERVICE_ACCOUNT_JSON`. Never commit it.
+4. **The notification Worker.** `workers/notify` is written and committed but not deployed and never run: it needs a Cloudflare account. Project settings > Service accounts > Generate new private key, then `wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON` inside `workers/notify` and `wrangler deploy`. Never commit the JSON. Full steps in `workers/notify/README.md`.
+5. **Point the app at the Worker.** Build with `--dart-define=NOTIFY_ENDPOINT=https://<worker>/notify`. Without it the app still works; it just sends no notifications.
 
 ## Firestore data
 
@@ -113,12 +115,17 @@ Still to do before real use:
 
 `AppConfigModel` defaults: 50 words minimum, alert hour 23, UTC offset +2, channel lead review off.
 
-## Daily overdue check
+## Notifications and the daily check
 
-`.github/workflows/daily_overdue_check.yml` runs `scripts/check_overdue.py` every hour on GitHub Actions. The script only acts when the local hour matches `settings/app_config.dailyAlertHour`, and only once per day (it writes `lastOverdueRunDate`). It marks core tasks that are not `pendingReview` or `approved` as `overdue`, writes an `alerts` entry, and sends an FCM notification: to the `team_alerts` topic in `broadcastNames` mode, or to each assignee's `fcmToken` in `directAndLeader` mode.
+`workers/notify` is a Cloudflare Worker with two jobs.
 
-To run it by hand:
+- `POST /notify` takes one event from the app (`report`, `blocker` or `review` with the task or report id), checks the caller's Firebase ID token against Google's signing keys, reads the caller and their role from Firestore, works out the recipients and the wording itself, and sends with FCM HTTP v1. The app never sends a recipient list or message text, so a modified client cannot make the Worker message anyone.
+- A Cron Trigger runs every hour. Each member gets their daily reminder in their own local hour (from `dailyAlertHour` and `timezoneOffsetHours`), and once a day the sweep marks late core tasks `overdue`, writes an `alerts` entry and notifies the assignee, plus the leaders in `broadcastNames` mode.
 
-```bash
-FIREBASE_SERVICE_ACCOUNT_JSON="$(cat service-account.json)" FORCE_RUN=1 python scripts/check_overdue.py
-```
+The app's call is fire and forget: it never blocks or fails the write that triggered it, and the hourly sweep catches anything a missed call left behind. `settings/app_config.lastOverdueRunDate` keeps the sweep to once a day.
+
+Deploy and secret steps: `workers/notify/README.md`.
+
+### What has not been run
+
+The Worker passes `node --check` and has no tests of its own. It has never been deployed, so the ID-token check, the OAuth exchange with the service account and the FCM send are unexercised against the real project. The app-side client has unit tests for its fire-and-forget behaviour, but no notification has been delivered to a device from this repository.

@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/i18n/strings.dart';
 import '../../../core/policies/policy_engine.dart';
+import '../../../core/services/notify_client.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../../core/ui/bidi_text.dart';
@@ -49,6 +52,14 @@ class ReportEntryCard extends StatelessWidget {
       channelLeadsById: leads,
     );
     final state = cubit.state;
+    if (state is ReportSuccess) {
+      unawaited(
+        defaultNotifyClient().notify(
+          kind: NotifyClient.reviewDecided,
+          targetId: report.id,
+        ),
+      );
+    }
     final text = state is ReportSuccess
         ? state.message
         : state is ReportError

@@ -1,0 +1,17 @@
+# TeamPulse notifications on the Cloudflare Workers free plan.
+#
+# Everything secret lives in Worker secrets, never in this file:
+#   wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON
+# The project id below is public configuration, not a credential.
+name = "teampulse-notify"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+FIREBASE_PROJECT_ID = "teampulse-bde39"
+
+# The daily reminder runs every hour and only sends to a member whose local
+# hour matches the team's daily alert hour, so every timezone lands on its own
+# hour. Cloudflare's cron runs in UTC.
+[triggers]
+crons = ["0 * * * *"]

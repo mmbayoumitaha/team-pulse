@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/services/notify_client.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../settings/cubit/app_config_cubit.dart';
 import '../../tasks/data/models/task_model.dart';
@@ -89,6 +92,13 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
     );
     if (!mounted) return;
     if (cubit.state is ReportSuccess) {
+      unawaited(
+        defaultNotifyClient().notify(
+          kind: NotifyClient.reportSubmitted,
+          targetId: widget.task.id,
+        ),
+      );
+      if (!mounted) return;
       Navigator.of(context).pop();
     }
   }
