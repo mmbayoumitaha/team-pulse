@@ -95,13 +95,15 @@ class _TaskDetailView extends StatelessWidget {
       builder: (_) => const BlockerDialog(),
     );
     if (result == null) return;
-    await cubit.setBlocker(
+    final saved = await cubit.setBlocker(
       task: task,
       hasBlocker: true,
       audience: result.$1,
       note: result.$2,
       raisedBy: user.id,
     );
+    // Only tell the team about a blocker that actually landed in Firestore.
+    if (!saved) return;
     unawaited(
       defaultNotifyClient().notify(
         kind: NotifyClient.blockerRaised,

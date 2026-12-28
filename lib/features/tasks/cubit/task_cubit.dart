@@ -76,7 +76,11 @@ class TaskCubit extends Cubit<TaskState> {
     }
   }
 
-  Future<void> setBlocker({
+  /// Raises or clears a blocker. Returns false when Firestore refused the
+  /// write, so a caller never tells the team about a blocker that was not
+  /// recorded - which is exactly what happened to a member while the live
+  /// rules were rejecting their updates.
+  Future<bool> setBlocker({
     required TaskModel task,
     required bool hasBlocker,
     required BlockerAudience audience,
@@ -99,8 +103,10 @@ class TaskCubit extends Cubit<TaskState> {
           'createdAt': FieldValue.serverTimestamp(),
         });
       }
+      return true;
     } catch (e) {
       emit(TaskError((s) => s.taskBlockerFailed('$e')));
+      return false;
     }
   }
 
