@@ -46,6 +46,17 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
   }
 
   @override
+  void didUpdateWidget(CreateTaskDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The channels arrive from a live query, often a moment after the sheet is
+    // already open. Adopt the first one the moment it exists, so a task is
+    // never filed with no channel just because the list was still loading.
+    if (_channelId == null && widget.channels.isNotEmpty) {
+      setState(() => _channelId = widget.channels.first.id);
+    }
+  }
+
+  @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();

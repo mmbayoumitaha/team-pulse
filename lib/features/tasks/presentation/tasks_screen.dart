@@ -53,16 +53,30 @@ class TasksView extends StatelessWidget {
 
   final UserModel user;
 
-  List<ChannelModel> _channels(BuildContext context) {
-    final state = context.read<ChannelFeedCubit>().state;
-    return state is ChannelFeedLoaded ? state.channels : const [];
-  }
-
   Future<void> _openCreate(BuildContext context) async {
-    final channels = _channels(context);
+    final feed = context.read<ChannelFeedCubit>();
+    if (feed.state is! ChannelFeedLoaded) {
+      // Give the channel query a moment before the sheet decides there are
+      // none: opening it on the loading state is what filed tasks with no
+      // channel and told the leader to go and create one.
+      await feed.stream
+          .firstWhere((state) => state is ChannelFeedLoaded)
+          .timeout(const Duration(seconds: 4), onTimeout: () => feed.state);
+    }
+    if (!context.mounted) return;
     final created = await showDialog<TaskModel>(
       context: context,
-      builder: (_) => CreateTaskDialog(user: user, channels: channels),
+      // The dialog route sits above this screen's providers, so the cubit is
+      // handed over directly rather than looked up from the route's context.
+      builder: (_) => BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
+        bloc: feed,
+        builder: (context, state) => CreateTaskDialog(
+          user: user,
+          channels: state is ChannelFeedLoaded
+              ? state.channels
+              : const <ChannelModel>[],
+        ),
+      ),
     );
     if (created == null || !context.mounted) return;
     await context.read<TaskCubit>().createTask(
