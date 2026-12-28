@@ -1,12 +1,13 @@
 // Firebase options for the TeamPulse project (teampulse-bde39).
-// Only the Android app is registered today. Register the other platforms in
-// the Firebase console and run `flutterfire configure` to fill them in.
+// The Android and web apps are registered. Register the other platforms in the
+// Firebase console and run `flutterfire configure` to add them here.
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform;
+    show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
+    if (kIsWeb) return web;
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
         return android;
@@ -24,6 +25,15 @@ class DefaultFirebaseOptions {
     appId: '1:149696955641:android:ed9aa390da5cf23fbb0e28',
     messagingSenderId: '149696955641',
     projectId: 'teampulse-bde39',
+    storageBucket: 'teampulse-bde39.firebasestorage.app',
+  );
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyCl4NNDZ11DNc6Z3cQj9VWSEgH_trsIikQ',
+    appId: '1:149696955641:web:ed4f17289d45eb39bb0e28',
+    messagingSenderId: '149696955641',
+    projectId: 'teampulse-bde39',
+    authDomain: 'teampulse-bde39.firebaseapp.com',
     storageBucket: 'teampulse-bde39.firebasestorage.app',
   );
 }

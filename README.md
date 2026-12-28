@@ -66,14 +66,14 @@ The project is created and its client config is committed.
 | Firestore | database `(default)`, Standard edition, production mode, location `me-central1` (Doha). The location cannot be changed later |
 | Cloud Messaging | Firebase Cloud Messaging API (V1) enabled |
 | Android app | `com.teampulse.team_pulse`, app id `1:149696955641:android:ed9aa390da5cf23fbb0e28` |
-| Web app | `TeamPulse Web`, app id `1:149696955641:web:ed4f17289d45eb39bb0e28`, no config in the repo yet |
+| Web app | `TeamPulse Web`, app id `1:149696955641:web:ed4f17289d45eb39bb0e28` |
 
-Committed: `android/app/google-services.json` and `lib/firebase_options.dart` (client config, not secrets). The Google services Gradle plugin is applied in `android/settings.gradle.kts` and `android/app/build.gradle.kts`.
+Committed: `android/app/google-services.json` and `lib/firebase_options.dart` with the Android and web entries (client config, not secrets). The Google services Gradle plugin is applied in `android/settings.gradle.kts` and `android/app/build.gradle.kts`.
 
 Still to do before real use:
 
-1. **Firestore security rules.** The database is in production mode, so every client read and write is denied until rules are written for `users`, `channels`, `tasks`, `reports`, `alerts`, `audit_logs` and `settings`.
-2. **Other platforms.** `lib/firebase_options.dart` holds the Android app only. Register the web app's config (or iOS, macOS, Windows) and run `flutterfire configure` to add them. Note that Firebase does not support Linux desktop at all, so `flutter run -d linux` cannot reach Firestore or FCM.
+1. **Firestore security rules.** `firestore.rules` is written and committed, but it is not deployed and has never been run against the database. Deploy it with `firebase deploy --only firestore:rules --project teampulse-bde39` (needs `npm i -g firebase-tools` and `firebase login`). Read the note at the top of the file first: it assumes a Firebase Auth identity, which the app does not have yet, so as written it denies everything.
+2. **Other platforms.** `lib/firebase_options.dart` holds the Android and web apps. iOS, macOS and Windows need their apps registered plus `flutterfire configure`. Firebase does not support Linux desktop at all, so `flutter run -d linux` cannot reach Firestore or FCM.
 3. **The cron's service account.** Project settings > Service accounts > Generate new private key, then store the JSON as the repository secret `FIREBASE_SERVICE_ACCOUNT_JSON`. Never commit it.
 
 ## Firestore data
