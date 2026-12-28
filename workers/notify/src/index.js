@@ -56,12 +56,13 @@ export default {
         name: callerDoc.name || caller.email,
         role: callerDoc.role,
       });
+      const callerToken = await pushToken(env, token, caller.email);
       if (!plan) return json({ sent: 0 });
 
       let sent = 0;
       for (const message of plan.messages) {
         const recipients = message.recipients.filter(
-          (r) => r.token && r.token !== callerDoc.fcmToken,
+          (r) => r.token && r.token !== callerToken,
         );
         for (const person of recipients) {
           if (!wantsPush(person, message.pref)) continue;
@@ -131,12 +132,15 @@ async function planNotification(env, token, kind, targetId, caller) {
   if (!report) return null;
   const author = await getDoc(env, token_, `users/${report.userId}`);
   if (!author) return null;
+  const authorToken = await pushToken(env, token_, report.userId);
   const approved = report.status === 'approved';
   return {
     messages: [
       {
         pref: 'reportRejected',
-        recipients: [{ email: report.userId, token: author.fcmToken, prefs: author.prefs }],
+        recipients: [
+          { email: report.userId, token: authorToken, prefs: author.prefs },
+        ],
         title: approved ? 'Report approved' : 'Report rejected',
         body: approved
           ? `Your report for ${report.taskTitle || 'your task'} was approved`
@@ -163,7 +167,15 @@ async function leadersAndChannelLeads(env, token, channelPath = []) {
   if (channelLead && !picked.some((u) => u.id === channelLead.id)) {
     picked.push(channelLead);
   }
-  return picked.map((u) => ({ email: u.id, token: u.fcmToken, prefs: u.prefs }));
+  const out = [];
+  for (const user of picked) {
+    out.push({
+      email: user.id,
+      token: await pushToken(env, token, user.id),
+      prefs: user.prefs,
+    });
+  }
+  return out;
 }
 
 function wantsPush(person, prefName) {
@@ -188,17 +200,18 @@ async function dailyRun(env) {
 
   if (nowLocalHour === hour) {
     for (const member of members) {
-      if (!member.fcmToken) continue;
+      const deviceToken = await pushToken(env, token, member.id);
+      if (!deviceToken) continue;
       const dueToday = tasks.filter(
         (t) => t.assignedTo === member.id && dayOf(t.dueDate) === today,
       );
       if (dueToday.length === 0) continue;
-      if (!wantsPush({ token: member.fcmToken, prefs: member.prefs }, 'overdue')) continue;
+      if (!wantsPush({ token: deviceToken, prefs: member.prefs }, 'overdue')) continue;
       const names = dueToday.map((t) => t.title).join('، ');
       await sendPush(
         env,
         token,
-        member.fcmToken,
+        deviceToken,
         'Due today',
         dueToday.length === 1 ? dueToday[0].title : `${dueToday.length} tasks due today: ${names}`,
         { kind: 'daily' },
@@ -222,11 +235,14 @@ async function dailyRun(env) {
         createdAt: new Date().toISOString(),
       });
       const assignee = members.find((m) => m.id === task.assignedTo);
-      if (assignee && assignee.fcmToken) {
+      const assigneeToken = assignee
+        ? await pushToken(env, token, assignee.id)
+        : null;
+      if (assignee && assigneeToken) {
         await sendPush(
           env,
           token,
-          assignee.fcmToken,
+          assigneeToken,
           'Overdue',
           `${task.title} is past its due date`,
           { kind: 'overdue' },
@@ -234,11 +250,12 @@ async function dailyRun(env) {
       }
       if (settings.overdueMode === 'broadcastNames') {
         for (const leader of members.filter((m) => m.role === 'leader')) {
-          if (!leader.fcmToken) continue;
+          const leaderToken = await pushToken(env, token, leader.id);
+          if (!leaderToken) continue;
           await sendPush(
             env,
             token,
-            leader.fcmToken,
+            leaderToken,
             'Overdue',
             `${task.title} (${assignee ? assignee.name : task.assignedTo}) is overdue`,
             { kind: 'overdue' },
@@ -257,6 +274,15 @@ function dayOf(value) {
     return new Date(value.seconds * 1000).toISOString().slice(0, 10);
   }
   return '';
+}
+
+/**
+ * The device token from the member's private document. It is not on the
+ * readable member record, so the roster cannot see anyone else's token.
+ */
+async function pushToken(env, token, email) {
+  const doc = await getDoc(env, token, `users/${email}/private/push`);
+  return doc && doc.fcmToken ? doc.fcmToken : null;
 }
 
 /* ------------------------------------------------------------ ID token check */

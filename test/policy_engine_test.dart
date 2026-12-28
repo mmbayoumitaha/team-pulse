@@ -35,9 +35,25 @@ void main() {
       );
     });
 
-    test('the nearest channel lead in the path can review', () {
+    // The database cannot loop over the channel path, so review is a leader
+    // action until that rule moves server-side. The channel-lead rule is kept
+    // in the engine and exercised on its own.
+    test('a channel lead is held back from reviewing for now', () {
       expect(
         PolicyEngine.canReviewChannelReport(
+          userId: 'sub-lead-id',
+          isLeader: false,
+          config: openConfig,
+          channelPath: channelPath,
+          channelLeadsById: leads,
+        ),
+        isFalse,
+      );
+    });
+
+    test('the nearest channel lead in the path may review once allowed', () {
+      expect(
+        PolicyEngine.channelLeadMayReview(
           userId: 'sub-lead-id',
           isLeader: false,
           config: openConfig,

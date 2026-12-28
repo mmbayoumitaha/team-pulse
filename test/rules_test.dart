@@ -1,0 +1,155 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:team_pulse/core/config/app_config_model.dart';
+import 'package:team_pulse/core/policies/policy_engine.dart';
+
+/// Static checks over firestore.rules.
+///
+/// There is no Firestore emulator here, so these read the file the way a
+/// reviewer would and hold the faults that were found by review: a write that
+/// does not start from membership, a field a member may not own, a log entry
+/// that can claim any action.
+void main() {
+  final source = File('firestore.rules').readAsStringSync();
+
+  /// Every allow statement, from `allow` to its closing semicolon.
+  List<String> statements() {
+    final out = <String>[];
+    final pattern = RegExp(r'allow [a-z, ]+:', multiLine: true);
+    for (final match in pattern.allMatches(source)) {
+      final end = source.indexOf(';', match.start);
+      out.add(source.substring(match.start, end).replaceAll('\n', ' '));
+    }
+    return out;
+  }
+
+  group('every write starts from membership', () {
+    test('no allow statement writes without a member check', () {
+      const membership = [
+        'isMember()',
+        'isLeader()',
+        'isSubLead()',
+        'isManager()',
+      ];
+      final offenders = <String>[];
+      for (final statement in statements()) {
+        if (statement.contains('if false')) continue;
+        if (!statement.startsWith('allow read')) {
+          final guarded = membership.any(statement.contains);
+          if (!guarded) offenders.add(statement);
+        }
+      }
+      expect(offenders, isEmpty);
+    });
+
+    test('creating a side task still requires a member', () {
+      final create = statements().firstWhere(
+        (s) => s.startsWith('allow create') && s.contains('side'),
+      );
+      expect(create, contains('isMember()'));
+    });
+  });
+
+  group('what a member may write', () {
+    test('a member owns only their notification preferences', () {
+      expect(
+        source,
+        contains("changedFields().hasOnly(['notificationPrefs'])"),
+      );
+      expect(source, isNot(contains("'streakDays'")));
+    });
+
+    test('the push token is not on the readable member document', () {
+      expect(source, contains('match /private/{docId}'));
+      expect(source, contains('userId == email()'));
+    });
+
+    test('a blocker is signed by the member raising it', () {
+      expect(source, contains('blockerBy == email()'));
+      expect(source, contains('blockerBy == null'));
+    });
+
+    test('a blocker can be raised without moving the task forward', () {
+      expect(source, contains("!changedFields().has('status')"));
+    });
+  });
+
+  group('who reviews and who hands out channels', () {
+    test('reviewing a report is a leader action only for now', () {
+      final update = statements().firstWhere(
+        (s) => s.startsWith('allow update') && s.contains('reviewedBy'),
+      );
+      expect(update, contains('isLeader()'));
+      expect(update, isNot(contains('isManager()')));
+    });
+
+    test('a sub-lead cannot set a lead on create either', () {
+      final create = statements().firstWhere(
+        (s) => s.startsWith('allow create') && s.contains('leadUserId'),
+      );
+      expect(
+        create,
+        contains('isSubLead() && request.resource.data.leadUserId == null'),
+      );
+    });
+  });
+
+  group('the audit log cannot be forged', () {
+    test('an entry names its author, a known action and the server time', () {
+      final create = statements().firstWhere(
+        (s) => s.startsWith('allow create') && s.contains('actorId'),
+      );
+      expect(create, contains('isKnownAuditAction'));
+      expect(create, contains('actorId == email()'));
+      expect(create, contains('createdAt == request.time'));
+      expect(create, contains('hasOnly('));
+    });
+
+    test('the log stays append-only', () {
+      expect(source, contains('allow update, delete: if false'));
+    });
+  });
+
+  group('review policy', () {
+    const config = AppConfigModel(allowChannelLeadReview: true);
+    const path = ['root', 'leaf'];
+    const leads = {'root': 'lead@x.app', 'leaf': 'other@x.app'};
+
+    test('a leader reviews', () {
+      expect(
+        PolicyEngine.canReviewChannelReport(
+          userId: 'l@x.app',
+          isLeader: true,
+          config: config,
+          channelPath: path,
+          channelLeadsById: leads,
+        ),
+        isTrue,
+      );
+    });
+
+    test('a channel lead cannot review until the database can check it', () {
+      expect(
+        PolicyEngine.canReviewChannelReport(
+          userId: 'other@x.app',
+          isLeader: false,
+          config: config,
+          channelPath: path,
+          channelLeadsById: leads,
+        ),
+        isFalse,
+      );
+      expect(
+        PolicyEngine.channelLeadMayReview(
+          userId: 'other@x.app',
+          isLeader: false,
+          config: config,
+          channelPath: path,
+          channelLeadsById: leads,
+        ),
+        isTrue,
+      );
+    });
+  });
+}

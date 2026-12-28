@@ -158,12 +158,20 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  /// Writes the device token to the member's private document, where the
+  /// roster cannot read it and the Worker can, through the Admin SDK.
   Future<void> updateFcmToken(String token) async {
     final current = state;
     if (current is! AuthAuthenticated) return;
-    await _firestore.collection('users').doc(current.user.id).update({
-      'fcmToken': token,
-    });
+    await _firestore
+        .collection('users')
+        .doc(current.user.id)
+        .collection('private')
+        .doc('push')
+        .set({
+          'fcmToken': token,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
   }
 
   Future<void> signOut() async {

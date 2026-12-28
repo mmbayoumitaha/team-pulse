@@ -7,6 +7,9 @@ rules_version = '2';
 // the member's name, so the account email is also the id of the member's
 // document in users/. Membership is that document: no document, no access, and
 // only a leader can create one or change a role.
+//
+// Every write below starts from isMember(): there is no branch that an
+// unauthenticated caller can reach.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -46,40 +49,84 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
 
+    function isKnownAuditAction(action) {
+      return action in [
+        'createChannel',
+        'editChannel',
+        'setChannelLead',
+        'deleteChannel',
+        'deleteTask',
+        'deleteReport'
+      ];
+    }
+
     // Members and their profile fields.
     match /users/{userId} {
       allow read: if isMember();
       allow create, delete: if isLeader();
+      // A member owns their notification preferences and nothing else: the
+      // streak and the reject rate are written by the server, never by the
+      // member they describe.
       allow update: if isLeader()
-        || (userId == email() && changedFields().hasOnly(['fcmToken', 'streakDays', 'notificationPrefs']));
+        || (userId == email() && changedFields().hasOnly(['notificationPrefs']));
+
+      // The push token lives away from the readable member document, so the
+      // roster does not hand every member everyone else's device token. Only
+      // the owner reads or writes it; the Worker uses the Admin SDK, which
+      // bypasses these rules.
+      match /private/{docId} {
+        allow read, write: if isMember() && userId == email();
+      }
     }
 
-    // Channels (sub-tracks). Sub-leads create sub-channels; only a leader
-    // hands out or removes a channel lead.
+    // Channels (sub-tracks). Sub-leads create sub-channels but never hand out
+    // a lead, on create or on update; only a leader does that.
     match /channels/{channelId} {
       allow read: if isMember();
-      allow create: if isManager();
+      allow create: if isLeader()
+        || (isSubLead() && request.resource.data.leadUserId == null);
       allow update: if isLeader()
         || (isSubLead() && !changedFields().hasAny(['leadUserId']));
       allow delete: if isLeader();
     }
 
-    // Tasks. Members may add side tasks and move their own task forward;
-    // core tasks, approvals and deletions belong to managers.
+    // Tasks. Managers own the shape of a task. A member may move their own
+    // task forward, and may raise or clear a blocker on it in any status short
+    // of approved: raising signs the blocker with their own email, clearing
+    // drops the name, and neither moves the status on its own.
     match /tasks/{taskId} {
       allow read: if isMember();
-      allow create: if isManager() || request.resource.data.type == 'side';
+      allow create: if isMember()
+        && (isManager() || request.resource.data.type == 'side');
       allow update: if isManager()
-        || (resource.data.assignedTo == email()
-          && changedFields().hasOnly(['status', 'hasBlocker', 'blockerNote'])
-          && request.resource.data.status in ['inProgress', 'pendingReview']);
+        || (isMember()
+          && resource.data.assignedTo == email()
+          && changedFields().hasOnly(
+            ['status', 'hasBlocker', 'blockerNote', 'blockerBy']
+          )
+          // Moving forward is allowed; a blocker on its own leaves the status.
+          && (
+            !changedFields().has('status')
+            || request.resource.data.status in ['inProgress', 'pendingReview']
+          )
+          && request.resource.data.status != 'approved'
+          // Raising signs the blocker; clearing drops the name.
+          && (
+            request.resource.data.hasBlocker == false
+            || request.resource.data.blockerBy == email()
+          )
+          && (
+            request.resource.data.hasBlocker == true
+            || request.resource.data.blockerBy == null
+          ));
       allow delete: if isLeader();
     }
 
     // Reports. A member writes their own report, for review only. Reviewing is
-    // a manager action here; the finer rule in PolicyEngine (nearest channel
-    // lead in the path, gated by allowChannelLeadReview) needs a loop over the
-    // path and stays in the app.
+    // a leader action for now: the finer rule (the nearest channel lead in the
+    // path, gated by allowChannelLeadReview) needs a loop over the path, which
+    // rules cannot express, so it stays in the app and sub-leads lose review
+    // until it is enforced server-side.
     match /reports/{reportId} {
       allow read: if isMember();
       allow create: if isMember()
@@ -87,7 +134,7 @@ service cloud.firestore {
         && request.resource.data.status == 'pendingReview'
         // A new report is unreviewed; the review fields arrive later.
         && !request.resource.data.keys().hasAny(['reviewedBy', 'reviewedAt']);
-      allow update: if isManager()
+      allow update: if isLeader()
         && resource.data.status == 'pendingReview'
         && changedFields().hasOnly(
           ['status', 'rejectReason', 'reviewedBy', 'reviewedAt']
@@ -98,19 +145,29 @@ service cloud.firestore {
       allow delete: if isLeader();
     }
 
-    // Alerts. Any member can raise a blocker alert; only a leader changes or
-    // removes one. The overdue cron writes here with the Admin SDK, which
-    // bypasses these rules.
+    // Alerts. Any member can raise a blocker alert, and it has to name them.
+    // Only a leader changes or removes one. The overdue sweep writes here with
+    // the Admin SDK, which bypasses these rules.
     match /alerts/{alertId} {
       allow read: if isMember();
-      allow create: if isMember();
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(
+          ['type', 'taskId', 'audience', 'channelPath', 'message', 'createdAt']
+        );
       allow update, delete: if isLeader();
     }
 
-    // Audit log: append-only, and the entry must name its author.
+    // Audit log: append-only, and an entry can only claim a known action, by
+    // its own author, at the server's time.
     match /audit_logs/{logId} {
       allow read: if isLeader();
-      allow create: if isMember() && request.resource.data.actorId == email();
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(
+          ['actorId', 'actorName', 'action', 'target', 'before', 'after', 'createdAt']
+        )
+        && request.resource.data.actorId == email()
+        && isKnownAuditAction(request.resource.data.action)
+        && request.resource.data.createdAt == request.time;
       allow update, delete: if false;
     }
 
