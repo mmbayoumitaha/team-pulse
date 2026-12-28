@@ -3,6 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'bidi_text.dart';
 
+/// The outline for a field that is not an [AppField] - the ones inside dialogs
+/// and sheets - so a dialog field has the same edge as a field on a screen.
+OutlineInputBorder appFieldBorder(BuildContext context) => OutlineInputBorder(
+  borderRadius: BorderRadius.circular(Radii.md),
+  borderSide: BorderSide(color: context.colors.borderStrong),
+);
+
 class AppButtons {
   const AppButtons._();
 

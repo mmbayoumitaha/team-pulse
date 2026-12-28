@@ -5,6 +5,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/data/models/user_model.dart';
+import '../../../core/ui/controls.dart';
 
 /// Collects a new member's name, role, sub-team and the temporary PIN they
 /// sign in with. The name has to be in Latin letters because it becomes the
@@ -44,7 +45,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
             textCapitalization: TextCapitalization.words,
             decoration: InputDecoration(
               labelText: s.nameLatinLabel,
-              border: const OutlineInputBorder(),
+              border: appFieldBorder(context),
             ),
           ),
           const SizedBox(height: Space.md),
@@ -55,7 +56,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
             decoration: InputDecoration(
               labelText: s.tempPinLabel,
               helperText: s.tempPinHelper,
-              border: const OutlineInputBorder(),
+              border: appFieldBorder(context),
             ),
           ),
           const SizedBox(height: Space.md),

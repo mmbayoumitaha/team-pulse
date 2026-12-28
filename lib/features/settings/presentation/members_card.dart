@@ -227,7 +227,7 @@ class _TempPinDialogState extends State<_TempPinDialog> {
         decoration: InputDecoration(
           labelText: s.tempPinLabel,
           helperText: s.tempPinHelper,
-          border: const OutlineInputBorder(),
+          border: appFieldBorder(context),
         ),
       ),
       actions: [

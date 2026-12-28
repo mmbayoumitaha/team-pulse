@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/i18n/strings.dart';
+import '../../../core/ui/controls.dart';
 
 class RejectReportDialog extends StatefulWidget {
   const RejectReportDialog({super.key});
@@ -29,7 +30,7 @@ class _RejectReportDialogState extends State<RejectReportDialog> {
         maxLines: 3,
         decoration: InputDecoration(
           labelText: s.reasonLabel,
-          border: const OutlineInputBorder(),
+          border: appFieldBorder(context),
         ),
       ),
       actions: [

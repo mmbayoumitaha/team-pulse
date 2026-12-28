@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/config/app_config_model.dart';
 import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/ui/controls.dart';
 
 class BlockerDialog extends StatefulWidget {
   const BlockerDialog({super.key});
@@ -35,7 +36,7 @@ class _BlockerDialogState extends State<BlockerDialog> {
             maxLines: 3,
             decoration: InputDecoration(
               labelText: s.blockerQuestion,
-              border: const OutlineInputBorder(),
+              border: appFieldBorder(context),
             ),
           ),
           const SizedBox(height: Space.sm),

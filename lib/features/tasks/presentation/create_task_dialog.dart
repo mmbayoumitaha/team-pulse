@@ -9,6 +9,7 @@ import '../../channels/data/channel_path.dart';
 import '../../channels/data/models/channel_model.dart';
 import '../../members/cubit/members_cubit.dart';
 import '../data/models/task_model.dart';
+import '../../../core/ui/controls.dart';
 
 class CreateTaskDialog extends StatefulWidget {
   const CreateTaskDialog({
@@ -103,7 +104,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
               autofocus: true,
               decoration: InputDecoration(
                 labelText: s.titleLabel,
-                border: const OutlineInputBorder(),
+                border: appFieldBorder(context),
               ),
             ),
             const SizedBox(height: Space.md),
@@ -112,7 +113,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
               maxLines: 3,
               decoration: InputDecoration(
                 labelText: s.descriptionLabel,
-                border: const OutlineInputBorder(),
+                border: appFieldBorder(context),
               ),
             ),
             const SizedBox(height: Space.md),
@@ -120,7 +121,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
               controller: _milestoneController,
               decoration: InputDecoration(
                 labelText: s.milestoneLabel,
-                border: const OutlineInputBorder(),
+                border: appFieldBorder(context),
               ),
             ),
             const SizedBox(height: Space.md),
@@ -129,7 +130,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                 initialValue: _channelId,
                 decoration: InputDecoration(
                   labelText: s.channelFieldLabel,
-                  border: const OutlineInputBorder(),
+                  border: appFieldBorder(context),
                 ),
                 items: [
                   for (final entry in channelTree(widget.channels))
@@ -155,7 +156,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                 initialValue: _assigneeId,
                 decoration: InputDecoration(
                   labelText: s.assigneeLabel,
-                  border: const OutlineInputBorder(),
+                  border: appFieldBorder(context),
                 ),
                 items: [
                   for (final member in members.state)

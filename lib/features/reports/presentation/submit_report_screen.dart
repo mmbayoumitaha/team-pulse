@@ -10,6 +10,7 @@ import '../../auth/data/models/user_model.dart';
 import '../../settings/cubit/app_config_cubit.dart';
 import '../../tasks/data/models/task_model.dart';
 import '../cubit/report_cubit.dart';
+import '../../../core/ui/controls.dart';
 
 class SubmitReportScreen extends StatelessWidget {
   const SubmitReportScreen({super.key, required this.task, required this.user});
@@ -130,7 +131,7 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
               maxLines: 4,
               decoration: InputDecoration(
                 labelText: s.whatYouDid,
-                border: const OutlineInputBorder(),
+                border: appFieldBorder(context),
                 alignLabelWithHint: true,
               ),
               validator: (value) =>
@@ -142,7 +143,7 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
               maxLines: 4,
               decoration: InputDecoration(
                 labelText: s.whatYouLearned,
-                border: const OutlineInputBorder(),
+                border: appFieldBorder(context),
                 alignLabelWithHint: true,
               ),
               validator: (value) =>
@@ -161,7 +162,7 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
               maxLines: 2,
               decoration: InputDecoration(
                 labelText: s.blockersOptional,
-                border: const OutlineInputBorder(),
+                border: appFieldBorder(context),
               ),
             ),
             const SizedBox(height: Space.lg),
@@ -169,7 +170,7 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
               controller: _tagsController,
               decoration: InputDecoration(
                 labelText: s.tagsOptional,
-                border: const OutlineInputBorder(),
+                border: appFieldBorder(context),
               ),
             ),
             const SizedBox(height: Space.lg),
@@ -177,7 +178,7 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
               controller: _proofController,
               decoration: InputDecoration(
                 labelText: s.proofOptional,
-                border: const OutlineInputBorder(),
+                border: appFieldBorder(context),
               ),
             ),
             const SizedBox(height: Space.lg),
@@ -185,7 +186,7 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
               controller: _voiceController,
               decoration: InputDecoration(
                 labelText: s.voiceOptional,
-                border: const OutlineInputBorder(),
+                border: appFieldBorder(context),
               ),
             ),
             const SizedBox(height: Space.xl),
