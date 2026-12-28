@@ -5,6 +5,7 @@ import '../../../core/config/app_config_model.dart';
 import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
+import '../../../core/ui/bidi_text.dart';
 import '../../../core/utils/dates.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../members/cubit/members_cubit.dart';
@@ -73,7 +74,10 @@ class TaskCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.xs),
-          Text(
+          // The meta line mixes a name, a milestone and a date. Left to the
+          // paragraph direction alone, the separators wrap to the wrong side
+          // in Arabic, so the line follows its own content instead.
+          BidiText(
             s.taskMeta(assignee, task.milestone, formatDate(task.dueDate)),
             style: TypeScale.label.copyWith(color: context.colors.textFaint),
           ),

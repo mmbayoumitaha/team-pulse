@@ -144,4 +144,12 @@ void main() {
       expect(text.textAlign, TextAlign.start);
     });
   });
+
+  test('the arabic task meta isolates the due segment', () {
+    const s = StringsAr();
+    final meta = s.taskMeta('أحمد علي', 'build', '20/12/2026');
+    expect(meta.contains('\u2067'), isTrue);
+    expect(meta.contains('\u2069'), isTrue);
+    expect(meta.indexOf('\u2067'), lessThan(meta.indexOf('20/12/2026')));
+  });
 }

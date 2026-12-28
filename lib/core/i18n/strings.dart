@@ -1124,7 +1124,7 @@ class StringsAr extends AppStrings {
   String dueDate(String date) => 'التسليم $date';
   @override
   String taskMeta(String assignee, String milestone, String date) =>
-      '$assignee · $milestone · التسليم $date';
+      '$assignee · $milestone · \u2067التسليم $date\u2069';
   @override
   String get reportBlockerTitle => 'بلّغ عن عقبة';
   @override
