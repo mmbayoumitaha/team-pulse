@@ -6,15 +6,23 @@ It runs from one Flutter codebase with `flutter_bloc` (Cubit) for state, Firebas
 
 ## Status
 
-The data layer is in place: models, cubits, the policy engine, the audit service and the export service. The screens are not built yet, so `main.dart` shows a placeholder page. Nothing here has been run on a device.
+The data layer and the screens are in place. What runs today:
+
+- Login with name and PIN. The app derives an email from the name (`ahmed.ali@teampulse.app`), signs in with Firebase Email/Password, and creates the account on the first sign-in. The member never sees an email field. The PIN is the account password, so it must be at least 6 characters.
+- Membership is the `users/{email}` document. A signed-in user with no such document is signed out and told to ask the leader.
+- Channels list, and a channel view with All / Voice / Knowledge tabs.
+- Tasks: list, create (core tasks for leader and sub-lead, side tasks for anyone), start, blocker button with audience choice, and report submission.
+- Reports: submit with a live word counter against `minReportWords`, approve or reject with a mandatory reason. Rejecting sends the task back to overdue.
+- Profile: the member's reports, approval progress and history.
+- Settings: team settings for the leader, member management with role changes, and per-member notification preferences.
 
 Verified in this repository:
 
 - `flutter analyze` reports no issues.
-- `flutter test` passes (policy engine tests).
+- `flutter test` passes (policy engine and login-identity tests).
 - `dart format` is clean.
 
-Not verified: an Android build (no Android SDK here), an iOS build, and anything that talks to Firebase at runtime. No screen exists yet, so the app shows a placeholder page even when Firebase starts.
+Not verified: no Android build, no iOS build, and no run on a device or emulator, so no screen has been seen rendering. Nothing has been exercised against the live Firebase project.
 
 ## Where the code came from
 
@@ -72,9 +80,11 @@ Committed: `android/app/google-services.json` and `lib/firebase_options.dart` wi
 
 Still to do before real use:
 
-1. **Firestore security rules.** `firestore.rules` is written and committed, but it is not deployed and has never been run against the database. Deploy it with `firebase deploy --only firestore:rules --project teampulse-bde39` (needs `npm i -g firebase-tools` and `firebase login`). Read the note at the top of the file first: it assumes a Firebase Auth identity, which the app does not have yet, so as written it denies everything.
-2. **Other platforms.** `lib/firebase_options.dart` holds the Android and web apps. iOS, macOS and Windows need their apps registered plus `flutterfire configure`. Firebase does not support Linux desktop at all, so `flutter run -d linux` cannot reach Firestore or FCM.
-3. **The cron's service account.** Project settings > Service accounts > Generate new private key, then store the JSON as the repository secret `FIREBASE_SERVICE_ACCOUNT_JSON`. Never commit it.
+1. **Firestore security rules.** `firestore.rules` is written and committed, but it is not deployed and has never been run against the database. Deploy it with `firebase deploy --only firestore:rules --project teampulse-bde39` (needs `npm i -g firebase-tools` and `firebase login`). Membership is the `users/{email}` document: no document means no access, only a leader creates members or changes roles, and a member may change only their own FCM token, streak and notification preferences.
+2. **Enable Email/Password sign-in** in the Firebase console (Authentication > Sign-in method). Without it every login fails.
+3. **Create the first leader by hand.** The app cannot create a member document, so add `users/ahmed.ali@teampulse.app` in the console with `name`, `role: "leader"` and `subTeam` before the first sign-in.
+5. **Other platforms.** `lib/firebase_options.dart` holds the Android and web apps. iOS, macOS and Windows need their apps registered plus `flutterfire configure`. Firebase does not support Linux desktop at all, so `flutter run -d linux` cannot reach Firestore or FCM. An unofficial package such as `firebase_desktop_dart`, or calling the REST API directly, is the workaround; neither is used or tested here.
+4. **The cron's service account.** Project settings > Service accounts > Generate new private key, then store the JSON as the repository secret `FIREBASE_SERVICE_ACCOUNT_JSON`. Never commit it.
 
 ## Firestore data
 
