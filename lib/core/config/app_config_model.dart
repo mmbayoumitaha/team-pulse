@@ -16,7 +16,7 @@ class AppConfigModel {
     this.minReportWords = 50,
     this.blockerAudience = BlockerAudience.channelTreeAndLeader,
     this.overdueMode = OverdueMode.broadcastNames,
-    this.allowChannelLeadReview = false,
+    this.allowChannelLeadReview = true,
   });
 
   AppConfigModel copyWith({
