@@ -15,6 +15,7 @@ import 'package:team_pulse/core/theme/app_theme.dart';
 import 'package:team_pulse/core/theme/palette.dart';
 import 'package:team_pulse/core/theme/theme_cubit.dart';
 import 'package:team_pulse/core/theme/tokens.dart';
+import 'package:team_pulse/core/ui/brand_mark.dart';
 import 'package:team_pulse/core/ui/confirm_dialog.dart';
 import 'package:team_pulse/features/auth/cubit/auth_cubit.dart';
 import 'package:team_pulse/features/auth/data/models/user_model.dart';
@@ -167,27 +168,42 @@ void main() {
     );
   });
 
-  for (final locale in const [Locale('ar'), Locale('en')]) {
-    for (final dark in const [true, false]) {
-      for (final width in const [390.0, 320.0]) {
-        testWidgets('login with the mark, ${locale.languageCode}, '
-            '${dark ? 'dark' : 'light'}, ${width.toInt()}dp', (tester) async {
-          await shot(
-            tester,
-            const LoginScreen(),
-            'login_${locale.languageCode}_${dark ? 'dark' : 'light'}'
-            '_${width.toInt()}',
-            dark: dark,
-            locale: locale,
-            padded: false,
-            surfaceWidth: width,
-            assets: const [
-              'assets/brand/lockup_white.png',
-              'assets/brand/lockup_sage.png',
-            ],
+  // The three sign-in compositions the leader is choosing between, each at a
+  // normal phone width and at 320dp where the wordmark has least room.
+  for (final layout in LoginLayout.values) {
+    for (final width in const [390.0, 320.0]) {
+      testWidgets('login ${layout.name} at ${width.toInt()}dp', (tester) async {
+        await shot(
+          tester,
+          LoginScreen(layout: layout),
+          'login_${layout.name}_${width.toInt()}',
+          dark: false,
+          locale: const Locale('ar'),
+          padded: false,
+          surfaceWidth: width,
+          assets: const [
+            'assets/brand/lockup_white.png',
+            'assets/brand/lockup_sage.png',
+            'assets/brand/mark_white.png',
+            'assets/brand/mark_sage.png',
+            'assets/brand/wordmark_white.png',
+            'assets/brand/wordmark_sage.png',
+          ],
+        );
+        final marks = tester
+            .widgetList<BrandMark>(find.byType(BrandMark))
+            .toList();
+        for (final mark in marks) {
+          if (mark.part != BrandPart.wordmark) continue;
+          final size = tester.getSize(find.byWidget(mark));
+          // ignore: avoid_print
+          print(
+            'MEASURE ${layout.name} ${width.toInt()}dp: '
+            'requested ${mark.width} drawn ${size.width.toStringAsFixed(1)}dp = '
+            '${(size.width / width * 100).toStringAsFixed(1)}% of width',
           );
-        });
-      }
+        }
+      });
     }
   }
 
