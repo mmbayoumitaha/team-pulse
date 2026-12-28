@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/ui/brand_mark.dart';
+
 /// Which splash the app opens with.
 ///
-/// The logo's own purple field is the first option; the second puts the same
-/// mark on the app's Forest Sage accent so the splash matches the palette.
-/// One line switches it.
+/// The mark on the app's Forest Sage accent, which is what ships: the splash,
+/// the launcher icon and the app all use one colour. The logo's own purple
+/// field stays available as the other option, one line away.
 enum SplashBrand { purpleField, sageField }
 
 const SplashBrand kSplashBrand = SplashBrand.sageField;
@@ -13,24 +15,20 @@ const SplashBrand kSplashBrand = SplashBrand.sageField;
 class SplashBrandStyle {
   const SplashBrandStyle({
     required this.background,
-    required this.lockup,
     required this.statusBarIcons,
   });
 
   final Color background;
-  final String lockup;
   final Brightness statusBarIcons;
 
   static const purple = SplashBrandStyle(
     // Sampled from the artwork itself, not the rounded value in the brief.
     background: Color(0xFF4C1C94),
-    lockup: 'assets/brand/splash_lockup.png',
     statusBarIcons: Brightness.light,
   );
 
   static const sage = SplashBrandStyle(
     background: Color(0xFF4F7A5C),
-    lockup: 'assets/brand/splash_lockup_sage.png',
     statusBarIcons: Brightness.light,
   );
 
@@ -60,15 +58,10 @@ class SplashScreen extends StatelessWidget {
       child: ColoredBox(
         color: style.background,
         child: Center(
-          child: FractionallySizedBox(
+          child: const FractionallySizedBox(
             widthFactor: 0.62,
-            child: Image.asset(
-              style.lockup,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-              // Drawn at its own size: no stretch, no squash.
-              alignment: Alignment.center,
-            ),
+            // The same widget the login screen uses, on the brand field.
+            child: BrandMark(onField: true),
           ),
         ),
       ),

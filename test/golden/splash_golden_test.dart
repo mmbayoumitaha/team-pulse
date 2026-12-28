@@ -33,7 +33,7 @@ void main() {
     // golden would show the field colour and nothing else.
     await tester.runAsync(() async {
       await precacheImage(
-        AssetImage(SplashBrandStyle.of(brand).lockup),
+        const AssetImage('assets/brand/lockup_white.png'),
         tester.element(find.byType(SplashScreen)),
       );
     });
@@ -44,15 +44,15 @@ void main() {
     );
   }
 
+  test('the shipped splash is the sage option', () {
+    expect(kSplashBrand, SplashBrand.sageField);
+  });
+
   testWidgets('splash on the logo field', (tester) async {
     await shot(tester, SplashBrand.purpleField, 'splash_purple');
   });
 
   testWidgets('splash on the app accent', (tester) async {
     await shot(tester, SplashBrand.sageField, 'splash_sage');
-  });
-
-  test('the shipped splash is the sage option', () {
-    expect(kSplashBrand, SplashBrand.sageField);
   });
 }

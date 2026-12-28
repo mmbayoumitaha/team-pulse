@@ -321,7 +321,19 @@ void main() {
     await tester.pumpWidget(
       _shell(body: const LoginScreen(), title: 'TeamPulse', showNav: false),
     );
+    for (final asset in const [
+      'assets/brand/lockup_white.png',
+      'assets/brand/lockup_sage.png',
+    ]) {
+      await tester.runAsync(() async {
+        await precacheImage(
+          AssetImage(asset),
+          tester.element(find.byType(MaterialApp)),
+        );
+      });
+    }
     await tester.pumpAndSettle();
+
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/ar_login.png'),

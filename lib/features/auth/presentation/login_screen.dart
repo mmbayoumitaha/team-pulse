@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
+import '../../../core/ui/brand_mark.dart';
 import '../cubit/auth_cubit.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -58,28 +59,11 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Align(
+                  const Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: Container(
-                      width: Sizes.badge,
-                      height: Sizes.badge,
-                      decoration: BoxDecoration(
-                        color: AppColors.accentSoft,
-                        borderRadius: BorderRadius.circular(Radii.md),
-                        border: Border.all(
-                          color: AppColors.accent.withValues(alpha: 0.4),
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.timeline,
-                        color: AppColors.accent,
-                        size: Sizes.iconLg,
-                      ),
-                    ),
+                    child: BrandMark(),
                   ),
-                  const SizedBox(height: Space.xl),
-                  const Text('TeamPulse', style: TypeScale.display),
-                  const SizedBox(height: Space.sm),
+                  const SizedBox(height: Space.lg),
                   Text(
                     s.tagline,
                     style: TypeScale.bodySmall.copyWith(

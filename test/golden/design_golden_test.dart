@@ -446,6 +446,17 @@ void main() {
   testWidgets('login screen', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     await tester.pumpWidget(_wrap(const LoginScreen()));
+    for (final asset in const [
+      'assets/brand/lockup_white.png',
+      'assets/brand/lockup_sage.png',
+    ]) {
+      await tester.runAsync(() async {
+        await precacheImage(
+          AssetImage(asset),
+          tester.element(find.byType(LoginScreen)),
+        );
+      });
+    }
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(LoginScreen),

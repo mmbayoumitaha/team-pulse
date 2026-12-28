@@ -20,6 +20,7 @@ import 'package:team_pulse/features/auth/cubit/auth_cubit.dart';
 import 'package:team_pulse/features/auth/data/models/user_model.dart';
 import 'package:team_pulse/core/services/worker_api.dart';
 import 'package:team_pulse/features/auth/presentation/change_pin_screen.dart';
+import 'package:team_pulse/features/auth/presentation/login_screen.dart';
 import 'package:team_pulse/features/channels/presentation/channel_form_sheet.dart';
 import 'package:team_pulse/features/members/cubit/members_cubit.dart';
 import 'package:team_pulse/features/settings/cubit/app_config_cubit.dart';
@@ -80,6 +81,8 @@ void main() {
     String name, {
     bool dark = true,
     Locale locale = const Locale('ar'),
+    bool padded = true,
+    List<String> assets = const [],
   }) async {
     final palette = Palettes.of(
       'forestSage',
@@ -87,6 +90,16 @@ void main() {
     );
     AppColors.apply(palette);
     await tester.binding.setSurfaceSize(const Size(390, 844));
+    if (assets.isNotEmpty) {
+      // Warm the image cache first, or the goldens capture an empty box.
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      final context = tester.element(find.byType(SizedBox));
+      for (final asset in assets) {
+        await tester.runAsync(() async {
+          await precacheImage(AssetImage(asset), context);
+        });
+      }
+    }
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
@@ -127,10 +140,12 @@ void main() {
           ),
           home: Scaffold(
             body: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(Space.lg),
-                child: child,
-              ),
+              child: padded
+                  ? Padding(
+                      padding: const EdgeInsets.all(Space.lg),
+                      child: child,
+                    )
+                  : child,
             ),
           ),
         ),
@@ -150,6 +165,26 @@ void main() {
       'ar_channel_form',
     );
   });
+
+  for (final locale in const [Locale('ar'), Locale('en')]) {
+    for (final dark in const [true, false]) {
+      testWidgets('login with the mark, ${locale.languageCode}, '
+          '${dark ? 'dark' : 'light'}', (tester) async {
+        await shot(
+          tester,
+          const LoginScreen(),
+          'login_${locale.languageCode}_${dark ? 'dark' : 'light'}',
+          dark: dark,
+          locale: locale,
+          padded: false,
+          assets: const [
+            'assets/brand/lockup_white.png',
+            'assets/brand/lockup_sage.png',
+          ],
+        );
+      });
+    }
+  }
 
   testWidgets('change PIN screen in Arabic, dark', (tester) async {
     await shot(
