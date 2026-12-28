@@ -74,6 +74,11 @@ class Sizes {
   static const double badge = 48;
   static const double button = 48;
   static const double navItem = 56;
+  // The pill behind the active nav icon, and the line the label occupies, so
+  // the pill can be placed on the icon exactly instead of on the slot.
+  static const double navIndicator = 32;
+  static const double navIndicatorWidth = 56;
+  static const double navLabel = 14;
   static const double dot = 6;
   static const double progress = 6;
   static const double topBar = 64;

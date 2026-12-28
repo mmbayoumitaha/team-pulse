@@ -199,46 +199,63 @@ class GlassBottomNav extends StatelessWidget {
                   padding: const EdgeInsets.all(Space.sm),
                   child: SizedBox(
                     height: Sizes.navItem,
-                    child: Stack(
-                      children: [
-                        AnimatedAlign(
-                          duration: Motion.normal,
-                          curve: Motion.curve,
-                          // Directional, so the pill follows the item order
-                          // in Arabic as well as in English.
-                          alignment: AlignmentDirectional(
-                            count == 1 ? 0 : -1 + (2 * index + 1) / count,
-                            0,
-                          ),
-                          child: FractionallySizedBox(
-                            widthFactor: 1 / count,
-                            heightFactor: 1,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.accentSoft,
-                                borderRadius: BorderRadius.circular(Radii.pill),
-                                border: Border.all(
-                                  color: AppColors.accent.withValues(
-                                    alpha: 0.35,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        // The pill tracks the active item exactly: one slot per
+                        // item, centred, at the icon's height. Placing it by
+                        // alignment maths made it lag half a slot behind.
+                        final slot = constraints.maxWidth / count;
+                        final room = slot - Space.xs;
+                        final width = room < Sizes.navIndicatorWidth
+                            ? room
+                            : Sizes.navIndicatorWidth;
+                        final top =
+                            (Sizes.navItem -
+                                Sizes.navIndicator -
+                                Space.xxs -
+                                Sizes.navLabel) /
+                            2;
+                        return Stack(
+                          children: [
+                            AnimatedPositionedDirectional(
+                              duration: Motion.normal,
+                              curve: Motion.curve,
+                              // Directional, so the pill follows the item
+                              // order in Arabic as well as in English.
+                              start: index * slot + (slot - width) / 2,
+                              top: top,
+                              width: width,
+                              height: Sizes.navIndicator,
+                              child: DecoratedBox(
+                                key: const ValueKey('navIndicator'),
+                                decoration: BoxDecoration(
+                                  color: AppColors.accentSoft,
+                                  borderRadius: BorderRadius.circular(
+                                    Radii.pill,
+                                  ),
+                                  border: Border.all(
+                                    color: AppColors.accent.withValues(
+                                      alpha: 0.35,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            for (var i = 0; i < count; i++)
-                              Expanded(
-                                child: _GlassNavButton(
-                                  item: items[i],
-                                  selected: i == index,
-                                  onTap: () => onSelected(i),
-                                ),
-                              ),
+                            Row(
+                              children: [
+                                for (var i = 0; i < count; i++)
+                                  Expanded(
+                                    child: _GlassNavButton(
+                                      item: items[i],
+                                      selected: i == index,
+                                      onTap: () => onSelected(i),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ],
-                        ),
-                      ],
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -268,22 +285,35 @@ class _GlassNavButton extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(Radii.pill),
+      // Fixed heights, so the icon sits where the indicator expects it and the
+      // label never pushes it off centre.
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            selected ? item.activeIcon : item.icon,
-            size: Sizes.iconSm,
-            color: color,
+          SizedBox(
+            height: Sizes.navIndicator,
+            child: Center(
+              child: Icon(
+                selected ? item.activeIcon : item.icon,
+                size: Sizes.iconSm,
+                color: color,
+              ),
+            ),
           ),
           const SizedBox(height: Space.xxs),
-          Text(
-            item.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TypeScale.label.copyWith(
-              color: color,
-              fontSize: TypeScale.micro.fontSize,
+          SizedBox(
+            height: Sizes.navLabel,
+            child: Center(
+              child: Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TypeScale.label.copyWith(
+                  color: color,
+                  fontSize: TypeScale.micro.fontSize,
+                  height: 1,
+                ),
+              ),
             ),
           ),
         ],
