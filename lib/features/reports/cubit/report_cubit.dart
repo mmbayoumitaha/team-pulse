@@ -8,6 +8,7 @@ import '../../../core/policies/policy_engine.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../tasks/data/models/task_model.dart';
 import '../data/models/report_model.dart';
+import '../data/report_gate.dart';
 
 abstract class ReportState {}
 
@@ -69,7 +70,7 @@ class ReportCubit extends Cubit<ReportState> {
       final wordCount = countMeaningfulWords(whatDone, whatLearned);
       // The task decides: its own word count, and whether it wants written
       // text, links or proof at all.
-      final needsText = task.requireText ?? true;
+      final needsText = ReportGate.wordsGateApplies(task);
       final minWords = task.minWords ?? config.minReportWords;
       if (needsText && wordCount < minWords) {
         emit(ReportError((s) => s.reportTooShort(minWords, wordCount)));

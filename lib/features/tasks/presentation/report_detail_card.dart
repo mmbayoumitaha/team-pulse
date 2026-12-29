@@ -203,11 +203,15 @@ class ReportDetailCard extends StatelessWidget {
               style: TypeScale.label.copyWith(color: context.colors.rejected),
             ),
           ],
-          const SizedBox(height: Space.md),
-          WordCountText(
-            count: report.wordCount,
-            required_: config.minReportWords,
-          ),
+          // A task with its own fields is judged by the fields, so the word
+          // count of the free-form report means nothing on its card.
+          if (task.fields.isEmpty) ...[
+            const SizedBox(height: Space.md),
+            WordCountText(
+              count: report.wordCount,
+              required_: config.minReportWords,
+            ),
+          ],
           if (reviewer != null && report.reviewedAt != null) ...[
             const SizedBox(height: Space.xs),
             Text(

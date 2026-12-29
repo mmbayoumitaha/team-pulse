@@ -58,7 +58,7 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
   void initState() {
     super.initState();
     for (final field in widget.task.fields) {
-      if (field.type == TaskFieldType.choice) continue;
+      if (!ReportGate.hasTextBox(field)) continue;
       _fieldControllers[field.id] = TextEditingController();
     }
     _doneController.addListener(_refreshCount);
@@ -163,12 +163,11 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
       for (final entry in _fieldControllers.entries)
         entry.key: entry.value.text.trim(),
     };
-    final fieldsComplete = widget.task.fields.every(
-      (f) => !f.required || (answersNow[f.id] ?? '').trim().isNotEmpty,
+    final complete = ReportGate.completeFor(
+      task: widget.task,
+      gate: gate,
+      answers: answersNow,
     );
-    final complete = widget.task.fields.isEmpty
-        ? gate.complete
-        : gate.complete && fieldsComplete;
     return Scaffold(
       appBar: AppBar(title: Text(s.reportFor(widget.task.title))),
       body: Form(

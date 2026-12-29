@@ -44,4 +44,30 @@ class ReportGate {
       complete: enough && (!needsLinks || hasLinks) && (!needsProof || hasProof),
     );
   }
+
+  /// Whether a field is answered by typing in a box. A picked image, a recorded
+  /// note and a choice have no box: their answer arrives through the field's
+  /// own control, and a box left empty must never overwrite it.
+  static bool hasTextBox(TaskField field) =>
+      field.type == TaskFieldType.text || field.type == TaskFieldType.links;
+
+  /// Whether the free-form word count applies to this task at all. A task that
+  /// carries its own fields is gated by those fields instead: its answers are
+  /// the report, and the boxes the word count reads are not on the form.
+  static bool wordsGateApplies(TaskModel task) =>
+      (task.requireText ?? true) && task.fields.isEmpty;
+
+  /// Whether the report can be submitted. A task that carries its own fields
+  /// is judged by those fields alone: the word gate belongs to the free-form
+  /// report, and the boxes it counts are not shown when fields exist.
+  static bool completeFor({
+    required TaskModel task,
+    required ReportGate gate,
+    required Map<String, String> answers,
+  }) {
+    if (task.fields.isEmpty) return gate.complete;
+    return task.fields.every(
+      (f) => !f.required || (answers[f.id] ?? '').trim().isNotEmpty,
+    );
+  }
 }
