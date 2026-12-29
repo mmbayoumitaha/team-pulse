@@ -29,7 +29,7 @@ class MembersCard extends StatelessWidget {
 
   Future<void> _addMember(BuildContext context) async {
     final s = context.strings;
-    final result = await showDialog<(String, String, UserRole, SubTeam)>(
+    final result = await showDialog<(String, String, UserRole)>(
       context: context,
       builder: (_) => const AddMemberDialog(),
     );
@@ -41,7 +41,6 @@ class MembersCard extends StatelessWidget {
       name: result.$1,
       pin: result.$2,
       role: result.$3.name,
-      subTeam: result.$4.name,
     );
     if (reply.email != null) {
       messenger.showSnackBar(SnackBar(content: Text(s.memberAdded(result.$1))));

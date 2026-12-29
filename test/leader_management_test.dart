@@ -4,7 +4,7 @@ import 'package:team_pulse/features/auth/data/models/user_model.dart';
 import 'package:team_pulse/features/members/cubit/members_cubit.dart';
 
 UserModel _member(String id, String name, UserRole role) =>
-    UserModel(id: id, name: name, role: role, subTeam: SubTeam.hardware);
+    UserModel(id: id, name: name, role: role);
 
 void main() {
   group('the last leader stays', () {

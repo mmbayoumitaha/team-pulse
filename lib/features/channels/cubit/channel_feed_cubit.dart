@@ -156,7 +156,6 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
       final data = {
         ...channel.toMap(),
         'name': name,
-        'subTeam': channel.subTeam,
       };
       if (existing == null) {
         final ref = _firestore.collection('channels').doc();

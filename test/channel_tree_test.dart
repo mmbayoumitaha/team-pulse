@@ -12,7 +12,6 @@ ChannelModel channel(
   name: name.isEmpty ? id : name,
   parentId: parent,
   path: path ?? [?parent, id],
-  subTeam: 'software',
 );
 
 void main() {
@@ -61,7 +60,6 @@ void main() {
         name: 'lost',
         parentId: null,
         path: const ['root', 'lost'],
-        subTeam: 'software',
       ),
     ];
     expect(channelsUnder(channels, 'root').toSet(), {'root', 'lost'});

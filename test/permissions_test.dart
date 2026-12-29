@@ -5,12 +5,10 @@ import 'package:team_pulse/features/auth/data/models/user_model.dart';
 UserModel person(
   UserRole role, {
   Map<PermissionFlag, PermissionScope> permissions = const {},
-  SubTeam subTeam = SubTeam.software,
 }) => UserModel(
   id: '${role.name}@teampulse.app',
   name: role.name,
   role: role,
-  subTeam: subTeam,
   permissions: permissions,
 );
 
@@ -115,34 +113,6 @@ void main() {
           flag: PermissionFlag.taskEdit,
           channelPath: const ['other'],
           channelLeads: const {'other': 'someone@teampulse.app'},
-        ),
-        isFalse,
-      );
-    });
-
-    test('a sub-team scope follows the sub-team of the channel', () {
-      // No role gives a sub-team scope by default; a per-person override can,
-      // and then the channel's own sub-team decides.
-      final leader = person(
-        UserRole.leader,
-        subTeam: SubTeam.hardware,
-        permissions: {PermissionFlag.taskEdit: PermissionScope.subTeam},
-      );
-      expect(
-        PolicyEngine.can(
-          user: leader,
-          flag: PermissionFlag.taskEdit,
-          channelPath: const ['hardware-root'],
-          channelSubTeams: const {'hardware-root': 'hardware'},
-        ),
-        isTrue,
-      );
-      expect(
-        PolicyEngine.can(
-          user: leader,
-          flag: PermissionFlag.taskEdit,
-          channelPath: const ['software-root'],
-          channelSubTeams: const {'software-root': 'software'},
         ),
         isFalse,
       );

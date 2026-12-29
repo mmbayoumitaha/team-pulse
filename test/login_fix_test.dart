@@ -12,7 +12,6 @@ const _user = UserModel(
   id: 'ahmed.ali@teampulse.app',
   name: 'Ahmed Ali',
   role: UserRole.leader,
-  subTeam: SubTeam.hardware,
   mustChangePin: true,
 );
 

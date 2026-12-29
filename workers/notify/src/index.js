@@ -149,9 +149,6 @@ async function handleCreateMember({ env, caller, body }) {
   const role = ['leader', 'subLead', 'member'].includes(body.role)
     ? body.role
     : 'member';
-  const subTeam = ['software', 'hardware', 'mechanical'].includes(body.subTeam)
-    ? body.subTeam
-    : 'hardware';
   const email = emailForName(name);
   if (!email) return json({ error: 'bad_name' }, 400);
   if (!isValidPin(pin)) return json({ error: 'bad_pin' }, 400);
@@ -170,7 +167,6 @@ async function handleCreateMember({ env, caller, body }) {
   await setDoc(env, token, `users/${email}`, {
     name,
     role,
-    subTeam,
     mustChangePin: true,
   });
   return json({ email, uid });

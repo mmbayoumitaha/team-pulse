@@ -50,14 +50,12 @@ const _leader = UserModel(
   id: 'ahmed.ali@teampulse.app',
   name: 'Ahmed Ali',
   role: UserRole.leader,
-  subTeam: SubTeam.hardware,
 );
 
 const _member = UserModel(
   id: 'mona.saeed@teampulse.app',
   name: 'Mona Saeed',
   role: UserRole.member,
-  subTeam: SubTeam.hardware,
 );
 
 final _members = [_leader, _member];
@@ -129,13 +127,11 @@ Widget _screen({
           id: 'embedded',
           name: 'Embedded',
           path: ['embedded'],
-          subTeam: 'hardware',
         ),
         ChannelModel(
           id: 'power',
           name: 'Power',
           path: ['power'],
-          subTeam: 'hardware',
         ),
       ],
       entries: const [],

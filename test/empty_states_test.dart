@@ -14,7 +14,6 @@ const _leader = UserModel(
   id: 'ahmed.ali@teampulse.app',
   name: 'Ahmed Ali',
   role: UserRole.leader,
-  subTeam: SubTeam.hardware,
 );
 
 Widget _app(Widget child, Brightness brightness, Locale locale) => MaterialApp(

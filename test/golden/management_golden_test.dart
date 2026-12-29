@@ -47,14 +47,12 @@ const _members = [
     id: 'ahmed.ali@teampulse.app',
     name: 'أحمد علي',
     role: UserRole.leader,
-    subTeam: SubTeam.hardware,
     mustChangePin: true,
   ),
   UserModel(
     id: 'mona.saeed@teampulse.app',
     name: 'منى سعيد',
     role: UserRole.member,
-    subTeam: SubTeam.software,
   ),
 ];
 

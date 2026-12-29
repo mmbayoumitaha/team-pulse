@@ -64,7 +64,6 @@ final _user = UserModel(
   id: 'ahmed.ali@teampulse.app',
   name: 'Ahmed Ali',
   role: UserRole.leader,
-  subTeam: SubTeam.hardware,
 );
 
 final _members = [
@@ -73,13 +72,11 @@ final _members = [
     id: 'mona.saeed@teampulse.app',
     name: 'Mona Saeed',
     role: UserRole.member,
-    subTeam: SubTeam.hardware,
   ),
   const UserModel(
     id: 'omar.hassan@teampulse.app',
     name: 'Omar Hassan',
     role: UserRole.subLead,
-    subTeam: SubTeam.software,
   ),
 ];
 
@@ -122,19 +119,16 @@ void channelsGallery() {
             id: 'embedded',
             name: 'Embedded',
             path: ['embedded'],
-            subTeam: 'hardware',
           ),
           ChannelModel(
             id: 'power',
             name: 'Power',
             path: ['power'],
-            subTeam: 'hardware',
           ),
           ChannelModel(
             id: 'software',
             name: 'Software',
             path: ['software'],
-            subTeam: 'software',
           ),
         ],
         entries: const [],
@@ -271,7 +265,6 @@ void channelDetailGallery() {
             id: 'embedded',
             name: 'Embedded',
             path: ['embedded'],
-            subTeam: 'hardware',
             leadUserId: 'omar.hassan@teampulse.app',
           ),
         ],
@@ -324,7 +317,6 @@ void channelDetailGallery() {
               id: 'embedded',
               name: 'Embedded',
               path: ['embedded'],
-              subTeam: 'hardware',
             ),
             user: _user,
             feedCubit: feed,
@@ -605,7 +597,6 @@ void tasksGallery() {
       id: 'ahmed.ali@teampulse.app',
       name: 'Ahmed Ali',
       role: UserRole.leader,
-      subTeam: SubTeam.hardware,
     );
     cubit.emit(
       TaskLoaded([

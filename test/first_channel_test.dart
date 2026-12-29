@@ -10,14 +10,12 @@ const _leader = UserModel(
   id: 'ahmed.ali@teampulse.app',
   name: 'Ahmed Ali',
   role: UserRole.leader,
-  subTeam: SubTeam.hardware,
 );
 
 const _member = UserModel(
   id: 'mona.saeed@teampulse.app',
   name: 'Mona Saeed',
   role: UserRole.member,
-  subTeam: SubTeam.software,
 );
 
 Future<void> _pump(WidgetTester tester, UserModel user) async {

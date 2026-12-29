@@ -29,15 +29,13 @@ class PolicyEngine {
 
   /// Whether this person may use a flag on something filed at [channelPath].
   ///
-  /// [channelLeads] maps a channel id to its lead, [channelSubTeams] to its
-  /// sub-team; both are needed to answer "their own channel" and "their
-  /// sub-team" without guessing.
+  /// [channelLeads] maps a channel id to its lead, which is what answers
+  /// "their own channel" without guessing.
   static bool can({
     required UserModel user,
     required PermissionFlag flag,
     required List<String> channelPath,
     Map<String, String?> channelLeads = const {},
-    Map<String, String> channelSubTeams = const {},
   }) {
     final scope = scopeFor(user, flag);
     return switch (scope) {
@@ -47,9 +45,6 @@ class PolicyEngine {
         user.id,
         channelPath,
         channelLeads,
-      ),
-      PermissionScope.subTeam => channelPath.any(
-        (id) => channelSubTeams[id] == user.subTeam.name,
       ),
     };
   }
@@ -134,12 +129,10 @@ extension UserPermissions on UserModel {
     PermissionFlag flag, {
     List<String> channelPath = const [],
     Map<String, String?> channelLeads = const {},
-    Map<String, String> channelSubTeams = const {},
   }) => PolicyEngine.can(
     user: this,
     flag: flag,
     channelPath: channelPath,
     channelLeads: channelLeads,
-    channelSubTeams: channelSubTeams,
   );
 }

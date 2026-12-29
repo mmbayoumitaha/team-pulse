@@ -12,7 +12,6 @@ const _root = ChannelModel(
   id: 'c-root',
   name: 'Embedded',
   path: ['c-root'],
-  subTeam: 'hardware',
 );
 
 const _leaf = ChannelModel(
@@ -20,14 +19,12 @@ const _leaf = ChannelModel(
   name: 'Connectors',
   parentId: 'c-root',
   path: ['c-root', 'c-leaf'],
-  subTeam: 'hardware',
 );
 
 const _user = UserModel(
   id: 'ahmed.ali@teampulse.app',
   name: 'Ahmed Ali',
   role: UserRole.leader,
-  subTeam: SubTeam.hardware,
 );
 
 void main() {
@@ -45,7 +42,6 @@ void main() {
         id: 'c-root',
         name: 'Hardware',
         path: ['c-root'],
-        subTeam: 'hardware',
       );
       expect(renamed.path, _root.path);
     });
@@ -81,7 +77,6 @@ void main() {
         name: 'Left behind',
         parentId: 'c-missing',
         path: ['c-orphan'],
-        subTeam: 'software',
       );
       final tree = channelTree([orphan]);
       expect(tree.single.channel.id, 'c-orphan');

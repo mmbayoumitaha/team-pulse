@@ -21,7 +21,6 @@ const _leader = UserModel(
   id: 'ahmed.ali@teampulse.app',
   name: 'Ahmed Ali',
   role: UserRole.leader,
-  subTeam: SubTeam.hardware,
 );
 
 final _task = TaskModel(
@@ -43,7 +42,6 @@ final _channel = ChannelModel(
   id: 'Operations',
   name: 'Operations',
   path: const ['Operations'],
-  subTeam: 'hardware',
 );
 
 Widget _app(Widget child, Brightness brightness, Locale locale) => MaterialApp(

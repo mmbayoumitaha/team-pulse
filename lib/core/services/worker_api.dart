@@ -105,13 +105,11 @@ class WorkerApi {
     required String name,
     required String pin,
     required String role,
-    required String subTeam,
   }) async {
     final reply = await _call('/members', {
       'name': name,
       'pin': pin,
       'role': role,
-      'subTeam': subTeam,
     });
     if (reply == null) return (email: null, error: 'unreachable');
     if (!reply.ok) return (email: null, error: reply.error);

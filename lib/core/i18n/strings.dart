@@ -235,7 +235,6 @@ abstract class AppStrings {
   String get addMemberTitle;
   String get nameLatinLabel;
   String get roleLabel;
-  String get subTeamLabel;
   String get notifications;
   String get eventBlockers;
   String get eventOverdue;
@@ -258,7 +257,6 @@ abstract class AppStrings {
 
   // Shell and settings
   String topBarSubtitle(String name, String role);
-  String channelSubtitle(String subTeam, int branches);
   String get appearance;
   String get modeLabel;
   String get systemMode;
@@ -288,7 +286,6 @@ abstract class AppStrings {
   // Roles, statuses, sub-teams
   String role(String value);
   String status(String value);
-  String subTeam(String value);
 }
 
 class StringsEn extends AppStrings {
@@ -678,7 +675,6 @@ class StringsEn extends AppStrings {
   @override
   String get roleLabel => 'Role';
   @override
-  String get subTeamLabel => 'Sub-team';
   @override
   String get notifications => 'NOTIFICATIONS';
   @override
@@ -721,8 +717,6 @@ class StringsEn extends AppStrings {
   @override
   String topBarSubtitle(String name, String role) => '$name · $role';
   @override
-  String channelSubtitle(String subTeam, int branches) =>
-      branches == 0 ? subTeam : '$subTeam · ${branchesCount(branches)}';
   @override
   String get appearance => 'APPEARANCE';
   @override
@@ -791,12 +785,6 @@ class StringsEn extends AppStrings {
     _ => value,
   };
   @override
-  String subTeam(String value) => switch (value) {
-    'software' => 'Software',
-    'hardware' => 'Hardware',
-    'mechanical' => 'Mechanical',
-    _ => value,
-  };
 
   @override
   String get authNameLatin =>
@@ -1283,7 +1271,6 @@ class StringsAr extends AppStrings {
   @override
   String get roleLabel => 'الدور';
   @override
-  String get subTeamLabel => 'التراك';
   @override
   String get notifications => 'الإشعارات';
   @override
@@ -1326,8 +1313,6 @@ class StringsAr extends AppStrings {
   @override
   String topBarSubtitle(String name, String role) => '$name · $role';
   @override
-  String channelSubtitle(String subTeam, int branches) =>
-      branches == 0 ? subTeam : '$subTeam · ${branchesCount(branches)}';
   @override
   String get appearance => 'المظهر';
   @override
@@ -1395,12 +1380,6 @@ class StringsAr extends AppStrings {
     _ => value,
   };
   @override
-  String subTeam(String value) => switch (value) {
-    'software' => 'سوفت وير',
-    'hardware' => 'هارد وير',
-    'mechanical' => 'ميكانيكا',
-    _ => value,
-  };
 
   @override
   String get authNameLatin => 'اكتب اسمك بحروف إنجليزية، زي "Ahmed Ali".';

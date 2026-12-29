@@ -5,7 +5,6 @@ class ChannelModel {
 
   /// Ids from the root channel down to this one, this channel last.
   final List<String> path;
-  final String subTeam;
   final String? leadUserId;
 
   const ChannelModel({
@@ -13,7 +12,6 @@ class ChannelModel {
     required this.name,
     this.parentId,
     required this.path,
-    required this.subTeam,
     this.leadUserId,
   });
 
@@ -23,7 +21,6 @@ class ChannelModel {
         name: map['name'] ?? '',
         parentId: map['parentId'],
         path: List<String>.from(map['path'] ?? [id]),
-        subTeam: map['subTeam'] ?? 'hardware',
         leadUserId: map['leadUserId'],
       );
 
@@ -31,7 +28,6 @@ class ChannelModel {
     'name': name,
     'parentId': parentId,
     'path': path,
-    'subTeam': subTeam,
     'leadUserId': leadUserId,
   };
 }

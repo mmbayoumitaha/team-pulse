@@ -65,26 +65,10 @@ service cloud.firestore {
           : 'none'));
     }
 
-    function mySubTeam() {
-      return isMember() ? get(profilePath()).data.get('subTeam', '') : '';
-    }
-
-    function subTeamOfChannel(id) {
-      return exists(channelDoc(id))
-        ? get(channelDoc(id)).data.get('subTeam', '') : '';
-    }
-
-    // The first three levels of the path, the deepest the app builds.
-    function pathInMySubTeam(path) {
-      let team = mySubTeam();
-      return (path.size() > 0 && subTeamOfChannel(path[0]) == team)
-        || (path.size() > 1 && subTeamOfChannel(path[1]) == team)
-        || (path.size() > 2 && subTeamOfChannel(path[2]) == team);
-    }
-
+    // Two scopes: the whole team, or the channel you lead and everything
+    // under it. Sub-teams are gone - a channel is the only grouping.
     function inScope(scope, path) {
       return scope == 'team'
-        || (scope == 'subTeam' && pathInMySubTeam(path))
         || (scope == 'ownChannel' && nearestLeadIsMe(path));
     }
 
@@ -179,7 +163,7 @@ service cloud.firestore {
           || (userId != email() && changedFields().hasOnly(['permissions'])
             && mayOnTeam('member.permissions'))
           || (userId != email()
-            && changedFields().hasOnly(['name', 'subTeam', 'notificationPrefs'])
+            && changedFields().hasOnly(['name', 'notificationPrefs'])
             && mayOnTeam('member.manage'))
         );
 

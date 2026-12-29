@@ -44,7 +44,6 @@ const _user = UserModel(
   id: 'ahmed.ali@teampulse.app',
   name: 'Ahmed Ali',
   role: UserRole.leader,
-  subTeam: SubTeam.hardware,
 );
 
 final _members = [
@@ -53,7 +52,6 @@ final _members = [
     id: 'mona.saeed@teampulse.app',
     name: 'Mona Saeed',
     role: UserRole.member,
-    subTeam: SubTeam.hardware,
   ),
 ];
 
@@ -139,7 +137,6 @@ ChannelFeedCubit _channels() {
             id: name.toLowerCase(),
             name: name,
             path: [name.toLowerCase()],
-            subTeam: 'hardware',
             leadUserId: name == 'Power' ? 'mona.saeed@teampulse.app' : null,
           ),
       ],

@@ -54,7 +54,6 @@ class _ChannelFormSheetState extends State<ChannelFormSheet> {
   late final TextEditingController _name = TextEditingController(
     text: widget.channel?.name ?? '',
   );
-  late String _subTeam = widget.channel?.subTeam ?? SubTeam.hardware.name;
   late String? _leadUserId = widget.channel?.leadUserId;
   String? _error;
 
@@ -83,7 +82,6 @@ class _ChannelFormSheetState extends State<ChannelFormSheet> {
         path: existing == null
             ? [...parentPath, name]
             : [...parentPath.take(parentPath.length - 1), name],
-        subTeam: _subTeam,
         leadUserId: widget.canSetLead ? _leadUserId : null,
       ),
     );
@@ -119,21 +117,6 @@ class _ChannelFormSheetState extends State<ChannelFormSheet> {
           textCapitalization: TextCapitalization.sentences,
         ),
         const SizedBox(height: Space.md),
-        AppSelect<String>(
-          label: s.subTeamLabel,
-          value: _subTeam,
-          items: [
-            for (final team in SubTeam.values)
-              DropdownMenuItem(
-                value: team.name,
-                child: Text(s.subTeam(team.name)),
-              ),
-          ],
-          onChanged: (value) {
-            if (value == null) return;
-            setState(() => _subTeam = value);
-          },
-        ),
         if (widget.canSetLead) ...[
           const SizedBox(height: Space.md),
           AppSelect<String>(

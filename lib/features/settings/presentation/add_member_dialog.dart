@@ -22,7 +22,6 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
   final _nameController = TextEditingController();
   final _pinController = TextEditingController();
   UserRole _role = UserRole.member;
-  SubTeam _subTeam = SubTeam.software;
 
   @override
   void dispose() {
@@ -80,25 +79,6 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
             onChanged: (value) => setState(() => _role = value ?? _role),
           ),
           const SizedBox(height: Space.md),
-          AppSelect<SubTeam>(
-            label: s.subTeamLabel,
-            value: _subTeam,
-            items: [
-              DropdownMenuItem(
-                value: SubTeam.software,
-                child: Text(s.subTeam('software')),
-              ),
-              DropdownMenuItem(
-                value: SubTeam.hardware,
-                child: Text(s.subTeam('hardware')),
-              ),
-              DropdownMenuItem(
-                value: SubTeam.mechanical,
-                child: Text(s.subTeam('mechanical')),
-              ),
-            ],
-            onChanged: (value) => setState(() => _subTeam = value ?? _subTeam),
-          ),
         ],
       ),
       actions: [
@@ -112,7 +92,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
             final pin = _pinController.text.trim();
             if (name.isEmpty) return;
             if (pin.length < AuthCubit.minPinLength) return;
-            Navigator.of(context).pop((name, pin, _role, _subTeam));
+            Navigator.of(context).pop((name, pin, _role));
           },
           child: Text(s.add),
         ),

@@ -4,8 +4,6 @@ import '../../../../core/config/app_config_model.dart';
 /// added and never changes afterwards.
 enum UserRole { leader, subLead, member }
 
-enum SubTeam { software, hardware, mechanical }
-
 /// One permission a person can hold. The scope it applies in is separate,
 /// because a sub-lead's task.edit is real inside their own channel and means
 /// nothing outside it.
@@ -34,14 +32,13 @@ enum PermissionFlag {
 
 /// Where a permission applies: nowhere, the channel they lead and its
 /// branches, every channel of their sub-team, or the whole team.
-enum PermissionScope { none, ownChannel, subTeam, team }
+enum PermissionScope { none, ownChannel, team }
 
 class UserModel {
   /// The document id, which is the member's derived login email.
   final String id;
   final String name;
   final UserRole role;
-  final SubTeam subTeam;
 
   /// True until the member sets their own PIN. The app keeps them on the
   /// change-PIN screen while it is set; only the Worker can clear it.
@@ -56,7 +53,6 @@ class UserModel {
     required this.id,
     required this.name,
     required this.role,
-    required this.subTeam,
     this.mustChangePin = false,
     this.notificationPrefs = const UserNotificationPrefs(),
     this.permissions = const {},
@@ -73,10 +69,6 @@ class UserModel {
     role: UserRole.values.firstWhere(
       (e) => e.name == map['role'],
       orElse: () => UserRole.member,
-    ),
-    subTeam: SubTeam.values.firstWhere(
-      (e) => e.name == map['subTeam'],
-      orElse: () => SubTeam.software,
     ),
     mustChangePin: map['mustChangePin'] ?? false,
     notificationPrefs: UserNotificationPrefs.fromMap(
@@ -101,7 +93,6 @@ class UserModel {
   Map<String, dynamic> toMap() => {
     'name': name,
     'role': role.name,
-    'subTeam': subTeam.name,
     'mustChangePin': mustChangePin,
     'notificationPrefs': notificationPrefs.toMap(),
   };

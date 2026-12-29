@@ -12,7 +12,6 @@ const _user = UserModel(
   id: 'mona.saeed@teampulse.app',
   name: 'Mona Saeed',
   role: UserRole.member,
-  subTeam: SubTeam.hardware,
 );
 
 Widget _app(Widget child) => MaterialApp(
