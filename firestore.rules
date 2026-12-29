@@ -157,9 +157,14 @@ service cloud.firestore {
       // Worker.
       allow update: if isMember()
         && !changedFields().hasAny(['mustChangePin'])
-        && !changedFields().hasAny(['role'])
+        // A role is set by a leader for somebody else. Nobody sets their own,
+        // whatever their role - that is the block that stops a leader handing
+        // themselves a bigger one.
+        && !(userId == email() && changedFields().hasAny(['role']))
         && (
           (userId == email() && changedFields().hasOnly(['notificationPrefs']))
+          || (userId != email() && changedFields().hasOnly(['role'])
+            && mayOnTeam('member.manage'))
           || (userId != email() && changedFields().hasOnly(['permissions'])
             && mayOnTeam('member.permissions'))
           || (userId != email()
