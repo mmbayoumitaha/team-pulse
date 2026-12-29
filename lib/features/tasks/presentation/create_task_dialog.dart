@@ -32,6 +32,14 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _milestoneController = TextEditingController();
+  final _minWordsController = TextEditingController();
+  final _groupNameController = TextEditingController();
+  final _groupLinksController = TextEditingController();
+  TaskAudience? _audience;
+  bool _requireText = true;
+  bool _requireLinks = false;
+  bool _requireProof = false;
+  final List<TaskLinkGroup> _groups = [];
   late TaskType _type;
   String? _assigneeId;
   String? _channelId;
@@ -61,6 +69,9 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
     _titleController.dispose();
     _descriptionController.dispose();
     _milestoneController.dispose();
+    _minWordsController.dispose();
+    _groupNameController.dispose();
+    _groupLinksController.dispose();
     super.dispose();
   }
 
@@ -96,9 +107,25 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
         // channel that owns it, and a rename never breaks the link.
         channelPath: channel?.path ?? const [],
         dueDate: _dueDate,
+        // Only what the creator set; anything left alone stays null and the
+        // task follows the team's settings.
+        requireText: _requireText,
+        requireLinks: _requireLinks,
+        requireProof: _requireProof,
+        minWords: int.tryParse(_minWordsController.text.trim()),
+        audience: _audience,
+        linkGroups: List.unmodifiable(_groups),
       ),
     );
   }
+
+  String _audienceName(AppStrings s, TaskAudience audience) =>
+      switch (audience) {
+        TaskAudience.assignee => s.taskAudienceAssignee,
+        TaskAudience.team => s.taskAudienceTeam,
+        TaskAudience.channel => s.taskAudienceChannel,
+        TaskAudience.branch => s.taskAudienceBranch,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -189,6 +216,115 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                     setState(() => _type = selection.first),
               ),
             ],
+            const SizedBox(height: Space.sm),
+            Text(s.taskSettings, style: TypeScale.title),
+            const SizedBox(height: Space.xs),
+            TextField(
+              controller: _minWordsController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: s.taskMinWords,
+                helperText: s.taskMinWordsHelper,
+                border: appFieldBorder(context),
+              ),
+            ),
+            const SizedBox(height: Space.sm),
+            DropdownButtonFormField<TaskAudience?>(
+              initialValue: _audience,
+              decoration: InputDecoration(
+                labelText: s.taskAudience,
+                border: appFieldBorder(context),
+              ),
+              items: [
+                DropdownMenuItem<TaskAudience?>(
+                  value: null,
+                  child: Text(s.taskAudienceDefault),
+                ),
+                for (final audience in TaskAudience.values)
+                  DropdownMenuItem<TaskAudience?>(
+                    value: audience,
+                    child: Text(_audienceName(s, audience)),
+                  ),
+              ],
+              onChanged: (value) => setState(() => _audience = value),
+            ),
+            const SizedBox(height: Space.sm),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(s.taskNeedsText),
+              value: _requireText,
+              onChanged: (value) => setState(() => _requireText = value),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(s.taskNeedsLinks),
+              value: _requireLinks,
+              onChanged: (value) => setState(() => _requireLinks = value),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(s.taskNeedsProof),
+              value: _requireProof,
+              onChanged: (value) => setState(() => _requireProof = value),
+            ),
+            Text(s.taskLinkGroups, style: TypeScale.title),
+            for (final group in _groups)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${group.name} (${group.links.length})',
+                      style: TypeScale.bodySmall,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _groups.remove(group)),
+                    child: Text(s.remove),
+                  ),
+                ],
+              ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _groupNameController,
+                    decoration: InputDecoration(
+                      labelText: s.taskLinkGroupName,
+                      border: appFieldBorder(context),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: TextField(
+                    controller: _groupLinksController,
+                    decoration: InputDecoration(
+                      labelText: s.taskLinkGroupLinks,
+                      border: appFieldBorder(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: () {
+                  final name = _groupNameController.text.trim();
+                  final links = _groupLinksController.text
+                      .split(RegExp(r'[\s,]+'))
+                      .where((l) => l.startsWith('http'))
+                      .toList();
+                  if (name.isEmpty || links.isEmpty) return;
+                  setState(() {
+                    _groups.add(TaskLinkGroup(name: name, links: links));
+                    _groupNameController.clear();
+                    _groupLinksController.clear();
+                  });
+                },
+                child: Text(s.addGroup),
+              ),
+            ),
             const SizedBox(height: Space.sm),
             Row(
               children: [

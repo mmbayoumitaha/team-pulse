@@ -127,6 +127,23 @@ abstract class AppStrings {
   String permissionFlag(String wire);
   String get notifyChannelsTitle;
   String get notifyPeopleTitle;
+  String get taskSettings;
+  String get taskMinWords;
+  String get taskMinWordsHelper;
+  String get taskAudience;
+  String get taskAudienceDefault;
+  String get taskAudienceAssignee;
+  String get taskAudienceTeam;
+  String get taskAudienceChannel;
+  String get taskAudienceBranch;
+  String get taskNeedsText;
+  String get taskNeedsLinks;
+  String get taskNeedsProof;
+  String get taskLinkGroups;
+  String get taskLinkGroupName;
+  String get taskLinkGroupLinks;
+  String get addGroup;
+  String get remove;
   String get lastLeaderBlocked;
   String get deleteTask;
   String deleteTaskTitle(String title);
@@ -493,6 +510,40 @@ class StringsEn extends AppStrings {
   String get scopeOwnChannel => 'Own channel';
   @override
   String get scopeTeam => 'Whole team';
+  @override
+  String get taskSettings => 'This task';
+  @override
+  String get taskMinWords => 'Minimum words';
+  @override
+  String get taskMinWordsHelper => 'Leave it empty to use the team number';
+  @override
+  String get taskAudience => 'Alerts reach';
+  @override
+  String get taskAudienceDefault => 'The team default';
+  @override
+  String get taskAudienceAssignee => 'The person it is for';
+  @override
+  String get taskAudienceTeam => 'The whole team';
+  @override
+  String get taskAudienceChannel => 'Its channel';
+  @override
+  String get taskAudienceBranch => 'Its branch only';
+  @override
+  String get taskNeedsText => 'A written report';
+  @override
+  String get taskNeedsLinks => 'Links';
+  @override
+  String get taskNeedsProof => 'Proof';
+  @override
+  String get taskLinkGroups => 'Links, in groups';
+  @override
+  String get taskLinkGroupName => 'Group name';
+  @override
+  String get taskLinkGroupLinks => 'Links';
+  @override
+  String get addGroup => 'Add group';
+  @override
+  String get remove => 'Remove';
   @override
   String get notifyChannelsTitle => 'Channels that reach me';
   @override
@@ -1159,6 +1210,40 @@ class StringsAr extends AppStrings {
   String get scopeOwnChannel => 'قناته';
   @override
   String get scopeTeam => 'الفريق كله';
+  @override
+  String get taskSettings => 'المهمة دي';
+  @override
+  String get taskMinWords => 'أقل عدد كلمات';
+  @override
+  String get taskMinWordsHelper => 'سيبه فاضي عشان تاخد رقم الفريق';
+  @override
+  String get taskAudience => 'التنبيهات توصل لمين';
+  @override
+  String get taskAudienceDefault => 'افتراضي الفريق';
+  @override
+  String get taskAudienceAssignee => 'اللي المهمة ليه';
+  @override
+  String get taskAudienceTeam => 'الفريق كله';
+  @override
+  String get taskAudienceChannel => 'قناته';
+  @override
+  String get taskAudienceBranch => 'الفرع بتاعه بس';
+  @override
+  String get taskNeedsText => 'تقرير مكتوب';
+  @override
+  String get taskNeedsLinks => 'لينكات';
+  @override
+  String get taskNeedsProof => 'إثبات';
+  @override
+  String get taskLinkGroups => 'اللينكات، مجمّعة';
+  @override
+  String get taskLinkGroupName => 'اسم المجموعة';
+  @override
+  String get taskLinkGroupLinks => 'اللينكات';
+  @override
+  String get addGroup => 'ضيف مجموعة';
+  @override
+  String get remove => 'شيل';
   @override
   String get notifyChannelsTitle => 'القنوات اللي توصلني';
   @override

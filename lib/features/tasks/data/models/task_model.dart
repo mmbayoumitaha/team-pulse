@@ -4,6 +4,28 @@ enum TaskType { core, side }
 
 enum TaskStatus { todo, inProgress, pendingReview, approved, rejected, overdue }
 
+/// Who a task's alerts reach. The task's creator picks it; the team settings
+/// are only the starting point. A person who turned that kind of alert off, or
+/// muted the channel or the person, still hears nothing - the task's choice can
+/// narrow the list, never override somebody's no.
+enum TaskAudience { assignee, team, channel, branch }
+
+/// One named group of links on a task, so the proof for a piece of work sits
+/// together under a name the creator chose.
+class TaskLinkGroup {
+  final String name;
+  final List<String> links;
+
+  const TaskLinkGroup({required this.name, this.links = const []});
+
+  factory TaskLinkGroup.fromMap(Map<String, dynamic> map) => TaskLinkGroup(
+    name: '${map['name'] ?? ''}',
+    links: List<String>.from(map['links'] ?? const []),
+  );
+
+  Map<String, dynamic> toMap() => {'name': name, 'links': links};
+}
+
 class TaskModel {
   final String id;
   final String title;
@@ -22,6 +44,20 @@ class TaskModel {
   final String? blockerBy;
   final DateTime? createdAt;
 
+  /// The task's own settings. Null means "use the team's default", which is
+  /// what a task created before these existed keeps doing.
+  ///
+  /// What a report on this task must hand in. Text carries the word minimum
+  /// inside it, so "150 words, required" and "text not required" are one
+  /// mechanism rather than two settings that can disagree.
+  final bool? requireText;
+  final bool? requireLinks;
+  final bool? requireProof;
+  final int? minWords;
+  final int? reminderHours;
+  final TaskAudience? audience;
+  final List<TaskLinkGroup> linkGroups;
+
   const TaskModel({
     required this.id,
     required this.title,
@@ -37,6 +73,13 @@ class TaskModel {
     this.blockerNote,
     this.blockerBy,
     this.createdAt,
+    this.requireText,
+    this.requireLinks,
+    this.requireProof,
+    this.minWords,
+    this.reminderHours,
+    this.audience,
+    this.linkGroups = const [],
   });
 
   bool get canSubmitReport =>
@@ -63,6 +106,25 @@ class TaskModel {
     blockerNote: map['blockerNote'],
     blockerBy: map['blockerBy'],
     createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
+    requireText: map['requireText'] is bool ? map['requireText'] as bool : null,
+    requireLinks: map['requireLinks'] is bool
+        ? map['requireLinks'] as bool
+        : null,
+    requireProof: map['requireProof'] is bool
+        ? map['requireProof'] as bool
+        : null,
+    minWords: map['minWords'] is int ? map['minWords'] as int : null,
+    reminderHours: map['reminderHours'] is int
+        ? map['reminderHours'] as int
+        : null,
+    audience: TaskAudience.values
+        .where((a) => a.name == map['audience'])
+        .firstOrNull,
+    linkGroups: [
+      for (final group in (map['linkGroups'] as List? ?? const []))
+        if (group is Map)
+          TaskLinkGroup.fromMap(Map<String, dynamic>.from(group)),
+    ],
   );
 
   Map<String, dynamic> toMap() => {
@@ -79,5 +141,13 @@ class TaskModel {
     'blockerNote': blockerNote,
     if (blockerBy != null) 'blockerBy': blockerBy,
     if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),
+    if (requireText != null) 'requireText': requireText,
+    if (requireLinks != null) 'requireLinks': requireLinks,
+    if (requireProof != null) 'requireProof': requireProof,
+    if (minWords != null) 'minWords': minWords,
+    if (reminderHours != null) 'reminderHours': reminderHours,
+    if (audience != null) 'audience': audience!.name,
+    if (linkGroups.isNotEmpty)
+      'linkGroups': [for (final group in linkGroups) group.toMap()],
   };
 }
