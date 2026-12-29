@@ -35,6 +35,26 @@ void main() {
     expect(source, contains('allTeam'));
   });
 
+  test('overdue is caught every hour, not once a day', () {
+    // The daily gate is gone: a task that crosses at 3pm is flagged at the
+    // next hour instead of the next midnight.
+    expect(source, isNot(contains('nowLocalHour === 0')));
+    expect(source, isNot(contains('lastOverdueRunDate !== today')));
+  });
+
+  test('the per-member reminder stays daily', () {
+    // The reminder is a nudge; running it every hour would nag.
+    expect(source, contains('nowLocalHour === hour'));
+    expect(source, contains("'Due today'"));
+  });
+
+  test('an overdue task is announced once, not every hour', () {
+    expect(source, contains('if (task.overdueNotifiedAt) continue;'));
+    expect(source, contains('overdueNotifiedAt: new Date().toISOString()'));
+    // The status alone would not be enough: a reopened task crosses again.
+    expect(source, contains("['pendingReview', 'approved', 'overdue']"));
+  });
+
   test('the account endpoints exist and check the caller is a leader', () {
     expect(source, contains("'/members': handleCreateMember"));
     expect(source, contains("'/members/pin': handleResetPin"));

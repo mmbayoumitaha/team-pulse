@@ -519,67 +519,71 @@ async function dailyRun(env) {
     }
   }
 
-  // The overdue sweep runs once a day, in the team's first hour of the day.
-  if (nowLocalHour === 0 && settings.lastOverdueRunDate !== today) {
-    for (const task of tasks) {
-      if (task.type !== 'core') continue;
-      if (['pendingReview', 'approved', 'overdue'].includes(task.status)) continue;
-      const due = dayOf(task.dueDate);
-      if (!due || due >= today) continue;
-      await patchDoc(env, token, `tasks/${task.id}`, { status: 'overdue' });
-      await createDoc(env, token, 'alerts', {
-        type: 'overdue',
-        taskId: task.id,
-        // Who this record was for: the assignee always, and the whole team
-        // when the settings broadcast names.
-        audience:
-          settings.overdueMode === 'broadcastNames'
-            ? 'allTeam'
-            : 'directAndLeader',
-        channelPath: task.channelPath || [],
-        message: `${task.title} is overdue`,
-        createdAt: new Date().toISOString(),
-      });
-      const assignee = members.find((m) => m.id === task.assignedTo);
-      const assigneeToken = assignee
-        ? await pushToken(env, token, assignee.id)
-        : null;
-      // The member's own preference decides, exactly as the daily digest
-      // above does: a silenced overdue alert is not sent.
-      if (
-        assignee &&
-        wantsPush({ token: assigneeToken, prefs: assignee.notificationPrefs }, 'overdue')
-      ) {
+  // Overdue detection runs every hour: a task is caught at the next hour
+  // after it crosses its due date, not at the next midnight. It is announced
+  // once - the status moves to overdue, and the marker keeps it quiet even if
+  // someone reopens the task later.
+  for (const task of tasks) {
+    if (task.type !== 'core') continue;
+    if (['pendingReview', 'approved', 'overdue'].includes(task.status)) continue;
+    if (task.overdueNotifiedAt) continue;
+    const due = dayOf(task.dueDate);
+    if (!due || due >= today) continue;
+    await patchDoc(env, token, `tasks/${task.id}`, {
+      status: 'overdue',
+      overdueNotifiedAt: new Date().toISOString(),
+    });
+    await createDoc(env, token, 'alerts', {
+      type: 'overdue',
+      taskId: task.id,
+      // Who this record was for: the assignee always, and the whole team
+      // when the settings broadcast names.
+      audience:
+        settings.overdueMode === 'broadcastNames'
+          ? 'allTeam'
+          : 'directAndLeader',
+      channelPath: task.channelPath || [],
+      message: `${task.title} is overdue`,
+      createdAt: new Date().toISOString(),
+    });
+    const assignee = members.find((m) => m.id === task.assignedTo);
+    const assigneeToken = assignee
+      ? await pushToken(env, token, assignee.id)
+      : null;
+    // The member's own preference decides, exactly as the daily digest
+    // above does: a silenced overdue alert is not sent.
+    if (
+      assignee &&
+      wantsPush({ token: assigneeToken, prefs: assignee.notificationPrefs }, 'overdue')
+    ) {
+      await sendPush(
+        env,
+        token,
+        assigneeToken,
+        'Overdue',
+        `${task.title} is past its due date`,
+        { kind: 'overdue' },
+        wantsSound(assignee.notificationPrefs, 'overdue'),
+      );
+    }
+    if (settings.overdueMode === 'broadcastNames') {
+      for (const leader of members.filter((m) => m.role === 'leader')) {
+        const leaderToken = await pushToken(env, token, leader.id);
+        if (!leaderToken) continue;
+        if (!wantsPush({ token: leaderToken, prefs: leader.notificationPrefs }, 'overdue')) {
+          continue;
+        }
         await sendPush(
           env,
           token,
-          assigneeToken,
+          leaderToken,
           'Overdue',
-          `${task.title} is past its due date`,
+          `${task.title} (${assignee ? assignee.name : task.assignedTo}) is overdue`,
           { kind: 'overdue' },
-          wantsSound(assignee.notificationPrefs, 'overdue'),
+          wantsSound(leader.notificationPrefs, 'overdue'),
         );
       }
-      if (settings.overdueMode === 'broadcastNames') {
-        for (const leader of members.filter((m) => m.role === 'leader')) {
-          const leaderToken = await pushToken(env, token, leader.id);
-          if (!leaderToken) continue;
-          if (!wantsPush({ token: leaderToken, prefs: leader.notificationPrefs }, 'overdue')) {
-            continue;
-          }
-          await sendPush(
-            env,
-            token,
-            leaderToken,
-            'Overdue',
-            `${task.title} (${assignee ? assignee.name : task.assignedTo}) is overdue`,
-            { kind: 'overdue' },
-            wantsSound(leader.notificationPrefs, 'overdue'),
-          );
-        }
-      }
     }
-    await patchDoc(env, token, 'settings/app_config', { lastOverdueRunDate: today });
   }
 }
 
