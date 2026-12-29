@@ -43,7 +43,10 @@ void main() {
       rules.indexOf('match /channels/'),
       rules.indexOf('match /tasks/'),
     );
-    expect(channels, contains('allow create: if isManager();'));
+    expect(channels, contains('allow create: if isManager()'));
+    // A sub-lead's channel may not name a lead, or they could review their
+    // own reports through the channel they just made.
+    expect(channels, contains("get('leadUserId', null) == null"));
     expect(channels, contains('allow update, delete: if isLeader();'));
   });
 
@@ -53,7 +56,15 @@ void main() {
       rules.indexOf('match /alerts/'),
     );
     expect(reports, contains('channelLeadReviewOn()'));
-    expect(reports, contains('nearestLeadIsMe(resource.data.channelPath)'));
+    // The review path comes from the task, not from the report: the reporter
+    // writes the report document, so its own channelPath cannot pick the
+    // reviewer.
+    expect(
+      reports,
+      contains(r'tasks/$(resource.data.taskId)).data.channelPath'),
+    );
+    // Nobody reviews their own work.
+    expect(reports, contains('resource.data.userId != email()'));
     // The reviewer still signs as themselves at the server's time.
     expect(reports, contains('request.resource.data.reviewedBy == email()'));
   });

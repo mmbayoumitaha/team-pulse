@@ -95,7 +95,10 @@ void main() {
       final create = statements().firstWhere(
         (s) => s.startsWith('allow create') && s.contains('isManager()'),
       );
-      expect(create, isNot(contains('isLeader()')));
+      // A sub-lead may create one, but the create may not name a lead: a
+      // channel that already names its lead is one its creator could review
+      // their own work through.
+      expect(create, contains("get('leadUserId', null) == null"));
       final reshape = statements().firstWhere(
         (s) => s.startsWith('allow update, delete') && s.contains('isLeader()'),
       );
