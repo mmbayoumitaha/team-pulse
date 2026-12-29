@@ -20,6 +20,17 @@ class _TeamSettingsCardState extends State<TeamSettingsCard> {
   late final TextEditingController _offsetController;
   bool _saving = false;
 
+  /// True once this screen has changed something. Until then the card follows
+  /// the saved settings, so it never shows a default that was never saved -
+  /// which is what put "23:00" on screen while the team's hour was 12, and
+  /// would have written 23 back on the next save.
+  bool _edited = false;
+
+  int get _alertHour => _draft.dailyAlertHour.clamp(
+    AppConfigModel.alertHourFloor,
+    23,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -45,7 +56,11 @@ class _TeamSettingsCardState extends State<TeamSettingsCard> {
     if (words == null || offset == null) return;
     setState(() => _saving = true);
     await context.read<AppConfigCubit>().save(
-      _draft.copyWith(minReportWords: words, timezoneOffsetHours: offset),
+      _draft.copyWith(
+        minReportWords: words,
+        timezoneOffsetHours: offset,
+        dailyAlertHour: _alertHour,
+      ),
     );
     if (!mounted) return;
     final saved = context.strings.teamSettingsSaved;
@@ -53,10 +68,21 @@ class _TeamSettingsCardState extends State<TeamSettingsCard> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(saved)));
   }
 
+  void _follow(AppConfigModel config) {
+    if (_edited) return;
+    setState(() {
+      _draft = config;
+      _wordsController.text = config.minReportWords.toString();
+      _offsetController.text = config.timezoneOffsetHours.toString();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
-    return AppCard(
+    return BlocListener<AppConfigCubit, AppConfigModel>(
+      listener: (context, config) => _follow(config),
+      child: AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -75,17 +101,19 @@ class _TeamSettingsCardState extends State<TeamSettingsCard> {
           ),
           const SizedBox(height: Space.lg),
           Text(
-            s.alertHour(_draft.dailyAlertHour),
+            s.alertHour(_alertHour),
             style: TypeScale.label.copyWith(color: context.colors.textMuted),
           ),
           Slider(
-            value: _draft.dailyAlertHour.toDouble(),
+            value: _alertHour.toDouble(),
+            min: AppConfigModel.alertHourFloor.toDouble(),
             max: 23,
-            divisions: 23,
-            label: s.alertHour(_draft.dailyAlertHour),
-            onChanged: (value) => setState(
-              () => _draft = _draft.copyWith(dailyAlertHour: value.round()),
-            ),
+            divisions: 23 - AppConfigModel.alertHourFloor,
+            label: s.alertHour(_alertHour),
+            onChanged: (value) => setState(() {
+              _edited = true;
+              _draft = _draft.copyWith(dailyAlertHour: value.round());
+            }),
           ),
           AppSelect<BlockerAudience>(
             label: s.blockerAudienceLabel,
@@ -144,6 +172,7 @@ class _TeamSettingsCardState extends State<TeamSettingsCard> {
           ),
         ],
       ),
+    ),
     );
   }
 }

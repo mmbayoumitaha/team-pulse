@@ -3,6 +3,13 @@ enum BlockerAudience { channelTreeAndLeader, allTeam }
 enum OverdueMode { broadcastNames, directAndLeader }
 
 class AppConfigModel {
+  /// The earliest hour a daily alert may go out.
+  ///
+  /// The slider used to run down to 0, so a tap near its left edge set the
+  /// team's daily alert to midnight - an hour nobody reads, and one the app
+  /// then saved without saying anything.
+  static const int alertHourFloor = 6;
+
   final int dailyAlertHour;
   final int timezoneOffsetHours;
   final int minReportWords;
