@@ -181,6 +181,28 @@ service cloud.firestore {
       }
     }
 
+    // Links: a channel's own collection of links, each with a name, what it is
+    // for, and the group it sits in. A link belongs to the channel it was
+    // filed in, found by its path exactly like a task or a report.
+    match /links/{linkId} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(
+          ['name', 'description', 'url', 'group', 'channelPath', 'createdBy', 'createdAt']
+        )
+        && request.resource.data.createdBy == email()
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.name != ''
+        && request.resource.data.url != '';
+      allow update: if isMember()
+        && changedFields().hasOnly(['name', 'description', 'url', 'group'])
+        && (resource.data.createdBy == email()
+          || may('channel.manage', resource.data.channelPath));
+      allow delete: if isMember()
+        && (resource.data.createdBy == email()
+          || may('channel.manage', resource.data.channelPath));
+    }
+
     // Channels (sub-tracks). Sub-leads create sub-channels but never hand out
     // a lead, on create or on update; only a leader does that.
     match /channels/{channelId} {

@@ -11,6 +11,7 @@ import '../../reports/cubit/report_cubit.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../cubit/channel_feed_cubit.dart';
 import '../data/models/channel_model.dart';
+import '../../links/presentation/links_screen.dart';
 import 'channel_form_sheet.dart';
 import 'report_entry_list.dart';
 import '../../reports/data/models/report_model.dart';
@@ -314,6 +315,16 @@ class ChannelReportsScreen extends StatelessWidget {
                             )
                           : const SizedBox.shrink(),
                     ),
+                  IconButton(
+                    tooltip: s.links,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => LinksScreen(user: user, channel: channel),
+                      ),
+                    ),
+                    icon: const Icon(Icons.link),
+                    color: context.colors.textMuted,
+                  ),
                   BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
                     builder: (context, state) => state is ChannelFeedLoaded
                         ? IconButton(

@@ -154,6 +154,18 @@ abstract class AppStrings {
   String get registerDevice;
   String get deviceRegisteredNow;
   String get deviceRegisterFailed;
+  String get links;
+  String get linksHint;
+  String get addLink;
+  String get linkName;
+  String get linkDescription;
+  String get linkUrl;
+  String get linkGroup;
+  String get linkGroupHelper;
+  String get noLinksYet;
+  String get ungrouped;
+  String get deleteLink;
+  String get linkAddFailed;
   String get lastLeaderBlocked;
   String get deleteTask;
   String deleteTaskTitle(String title);
@@ -576,6 +588,30 @@ class StringsEn extends AppStrings {
   @override
   String get deviceRegisterFailed =>
       'Could not register this device for alerts.';
+  @override
+  String get links => 'Links';
+  @override
+  String get linksHint => 'Every link the team keeps, under its own group';
+  @override
+  String get addLink => 'Add link';
+  @override
+  String get linkName => 'Name';
+  @override
+  String get linkDescription => 'What it is for';
+  @override
+  String get linkUrl => 'Address';
+  @override
+  String get linkGroup => 'Group';
+  @override
+  String get linkGroupHelper => 'A heading like Design or Videos';
+  @override
+  String get noLinksYet => 'No links yet.';
+  @override
+  String get ungrouped => 'Ungrouped';
+  @override
+  String get deleteLink => 'Delete link';
+  @override
+  String get linkAddFailed => 'The link was not saved.';
   @override
   String get notifyChannelsTitle => 'Channels that reach me';
   @override
@@ -1297,6 +1333,30 @@ class StringsAr extends AppStrings {
   String get deviceRegisteredNow => 'الجهاز اتسجل دلوقتي.';
   @override
   String get deviceRegisterFailed => 'مقدرتش أسجل الجهاز للتنبيهات.';
+  @override
+  String get links => 'اللينكات';
+  @override
+  String get linksHint => 'كل لينك للفريق، تحت مجموعته';
+  @override
+  String get addLink => 'ضيف لينك';
+  @override
+  String get linkName => 'الاسم';
+  @override
+  String get linkDescription => 'بيستعمل في إيه';
+  @override
+  String get linkUrl => 'العنوان';
+  @override
+  String get linkGroup => 'المجموعة';
+  @override
+  String get linkGroupHelper => 'عنوان زي التصميم أو الفيديوهات';
+  @override
+  String get noLinksYet => 'مفيش لينكات لسه.';
+  @override
+  String get ungrouped => 'من غير مجموعة';
+  @override
+  String get deleteLink => 'امسح اللينك';
+  @override
+  String get linkAddFailed => 'اللينك ما اتسجلش.';
   @override
   String get notifyChannelsTitle => 'القنوات اللي توصلني';
   @override
