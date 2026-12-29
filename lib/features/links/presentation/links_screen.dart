@@ -249,18 +249,20 @@ class _AddLinkDialogState extends State<AddLinkDialog> {
             ),
             const SizedBox(height: Space.sm),
             TextField(
-              controller: _description,
+              controller: _url,
               decoration: InputDecoration(
-                labelText: s.linkDescription,
+                labelText: s.linkUrl,
                 border: appFieldBorder(context),
               ),
             ),
             const SizedBox(height: Space.sm),
             TextField(
-              controller: _url,
+              controller: _description,
+              maxLines: 3,
               decoration: InputDecoration(
-                labelText: s.linkUrl,
+                labelText: s.linkDescription,
                 border: appFieldBorder(context),
+                alignLabelWithHint: true,
               ),
             ),
             const SizedBox(height: Space.sm),
