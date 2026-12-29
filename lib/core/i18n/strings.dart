@@ -115,6 +115,16 @@ abstract class AppStrings {
   String ledBy(String name);
   String branchCount(int count);
   String get channelsAddHint;
+  String get permissionsTitle;
+  String get contributionsTitle;
+  String reportsFiled(int count);
+  String tasksFinished(int count);
+  String get nothingYet;
+  String get roleDefault;
+  String get scopeNone;
+  String get scopeOwnChannel;
+  String get scopeTeam;
+  String permissionFlag(String wire);
   String get lastLeaderBlocked;
   String get deleteTask;
   String deleteTaskTitle(String title);
@@ -461,6 +471,38 @@ class StringsEn extends AppStrings {
   @override
   String get channelsAddHint =>
       'Open the channel list to add, rename or delete a channel';
+  @override
+  String get permissionsTitle => 'What they are allowed';
+  @override
+  String get contributionsTitle => 'What they have done';
+  @override
+  String reportsFiled(int count) =>
+      count == 1 ? '1 report filed' : '$count reports filed';
+  @override
+  String tasksFinished(int count) =>
+      count == 1 ? '1 task finished' : '$count tasks finished';
+  @override
+  String get nothingYet => 'Nothing yet.';
+  @override
+  String get roleDefault => 'Role default';
+  @override
+  String get scopeNone => 'No';
+  @override
+  String get scopeOwnChannel => 'Own channel';
+  @override
+  String get scopeTeam => 'Whole team';
+  @override
+  String permissionFlag(String wire) => switch (wire) {
+    'task.edit' => 'Edit a task',
+    'task.delete' => 'Delete a task',
+    'task.approve' => 'Approve a report',
+    'task.reassign' => 'Reassign a task',
+    'channel.manage' => 'Manage channels',
+    'member.manage' => 'Manage members',
+    'member.permissions' => 'Change permissions',
+    'notify.all' => 'Notify the whole team',
+    _ => wire,
+  };
   @override
   String get lastLeaderBlocked =>
       'The team needs one leader. Make someone else a leader first.';
@@ -1091,6 +1133,38 @@ class StringsAr extends AppStrings {
   @override
   String get channelsAddHint =>
       'افتح قايمة القنوات عشان تضيف أو تعدّل أو تحذف قناة';
+  @override
+  String get permissionsTitle => 'مسموح له بإيه';
+  @override
+  String get contributionsTitle => 'عمل إيه';
+  @override
+  String reportsFiled(int count) =>
+      count == 1 ? 'تقرير واحد اتسلّم' : '$count تقارير اتسلّمت';
+  @override
+  String tasksFinished(int count) =>
+      count == 1 ? 'مهمة واحدة خلصت' : '$count مهام خلصت';
+  @override
+  String get nothingYet => 'لسه مفيش حاجة.';
+  @override
+  String get roleDefault => 'افتراضي الدور';
+  @override
+  String get scopeNone => 'لأ';
+  @override
+  String get scopeOwnChannel => 'قناته';
+  @override
+  String get scopeTeam => 'الفريق كله';
+  @override
+  String permissionFlag(String wire) => switch (wire) {
+    'task.edit' => 'تعديل مهمة',
+    'task.delete' => 'حذف مهمة',
+    'task.approve' => 'مراجعة تقرير',
+    'task.reassign' => 'تحويل مهمة لحد تاني',
+    'channel.manage' => 'إدارة القنوات',
+    'member.manage' => 'إدارة الأعضاء',
+    'member.permissions' => 'تغيير الصلاحيات',
+    'notify.all' => 'تنبيه الفريق كله',
+    _ => wire,
+  };
   @override
   String get lastLeaderBlocked =>
       'الفريق محتاج قائد واحد على الأقل. خلّي حد تاني قائد الأول.';

@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,7 +6,9 @@ import '../../../core/i18n/strings.dart';
 import '../../../core/services/worker_api.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
+import '../../../core/policies/policy_engine.dart';
 import '../../../core/ui/confirm_dialog.dart';
+import '../../../core/utils/dates.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../channels/data/models/channel_model.dart';
@@ -27,6 +30,7 @@ class PersonScreen extends StatelessWidget {
     required this.viewer,
     required this.channels,
     this.taskCubit,
+    this.firestore,
   });
 
   final UserModel member;
@@ -38,6 +42,9 @@ class PersonScreen extends StatelessWidget {
 
   /// Supplied by previews and tests; the app builds its own.
   final TaskCubit? taskCubit;
+
+  /// Injected in tests; the app uses the default instance.
+  final FirebaseFirestore? firestore;
 
   List<ChannelModel> get _led =>
       [for (final c in channels) if (c.leadUserId == member.id) c];
@@ -119,6 +126,28 @@ class PersonScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.strings;
     final led = _led;
+    final given = taskCubit;
+    if (given != null) {
+      return BlocProvider<TaskCubit>.value(
+        value: given,
+        child: _body(context, s, led),
+      );
+    }
+    return BlocProvider(
+      create: (_) {
+        final created = TaskCubit();
+        try {
+          created.watchTasks();
+        } catch (_) {
+          // A preview or a test has no Firestore behind it.
+        }
+        return created;
+      },
+      child: _body(context, s, led),
+    );
+  }
+
+  Widget _body(BuildContext context, AppStrings s, List<ChannelModel> led) {
     return Scaffold(
       body: Column(
         children: [
@@ -214,7 +243,13 @@ class PersonScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: Space.lg),
-                  _OpenWork(member: member, cubit: taskCubit),
+                  _Contributions(member: member, firestore: firestore),
+                  const SizedBox(height: Space.lg),
+                  _OpenWork(member: member),
+                  if (member.id != viewer.id && viewer.isLeader) ...[
+                    const SizedBox(height: Space.lg),
+                    _Permissions(member: member),
+                  ],
                   if (member.id != viewer.id) ...[
                     const SizedBox(height: Space.lg),
                     AppCard(
@@ -253,43 +288,8 @@ class PersonScreen extends StatelessWidget {
   }
 }
 
-/// The tasks still open on this person, read straight from the tasks stream so
-/// the page is right even when the tasks screen has never been opened.
 class _OpenWork extends StatelessWidget {
-  const _OpenWork({required this.member, this.cubit});
-
-  final UserModel member;
-
-  /// Supplied by previews and tests; the page builds its own otherwise.
-  final TaskCubit? cubit;
-
-  @override
-  Widget build(BuildContext context) {
-    final given = cubit;
-    if (given != null) {
-      return BlocProvider<TaskCubit>.value(
-        value: given,
-        child: _OpenWorkCard(member: member),
-      );
-    }
-    return BlocProvider(
-      create: (_) {
-        final created = TaskCubit();
-        try {
-          created.watchTasks();
-        } catch (_) {
-          // A preview or a test has no Firestore behind it; the card then says
-          // there is nothing open instead of throwing on the way in.
-        }
-        return created;
-      },
-      child: _OpenWorkCard(member: member),
-    );
-  }
-}
-
-class _OpenWorkCard extends StatelessWidget {
-  const _OpenWorkCard({required this.member});
+  const _OpenWork({required this.member});
 
   final UserModel member;
 
@@ -330,4 +330,202 @@ class _OpenWorkCard extends StatelessWidget {
       },
     );
   }
+}
+
+/// What this person has actually done across the life of the team: the
+/// reports they filed and the tasks they finished, with when.
+class _Contributions extends StatelessWidget {
+  const _Contributions({required this.member, this.firestore});
+
+  final UserModel member;
+
+  /// Injected in tests; the app uses the default instance.
+  final FirebaseFirestore? firestore;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    // A preview or a test has no Firestore behind it; the card then reports
+    // the tasks alone rather than throwing on the way in.
+    Stream<QuerySnapshot<Map<String, dynamic>>>? reports;
+    try {
+      final db = firestore ?? FirebaseFirestore.instance;
+      reports = db
+          .collection('reports')
+          .where('userId', isEqualTo: member.id)
+          .snapshots();
+    } catch (_) {
+      reports = null;
+    }
+    final finished = switch (context.watch<TaskCubit>().state) {
+      TaskLoaded(:final tasks) => [
+        for (final t in tasks)
+          if (t.assignedTo == member.id && t.status == TaskStatus.approved) t,
+      ],
+      _ => const <TaskModel>[],
+    };
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(title: s.contributionsTitle),
+          const SizedBox(height: Space.xs),
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: reports,
+            builder: (context, snapshot) {
+              final docs = [...?snapshot.data?.docs]
+                ..sort((a, b) {
+                  final aAt = a.data()['submittedAt'];
+                  final bAt = b.data()['submittedAt'];
+                  return '${bAt ?? ''}'.compareTo('${aAt ?? ''}');
+                });
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.reportsFiled(docs.length), style: TypeScale.body),
+                  const SizedBox(height: Space.xxs),
+                  Text(
+                    s.tasksFinished(finished.length),
+                    style: TypeScale.body,
+                  ),
+                  if (docs.isEmpty && finished.isEmpty) ...[
+                    const SizedBox(height: Space.xs),
+                    Text(
+                      s.nothingYet,
+                      style: TypeScale.bodySmall.copyWith(
+                        color: context.colors.textMuted,
+                      ),
+                    ),
+                  ],
+                  for (final doc in docs.take(3)) ...[
+                    const SizedBox(height: Space.sm),
+                    Text(
+                      '${doc.data()['taskTitle'] ?? s.reportsFiled(1)}'
+                      ' · ${_when(doc.data()['submittedAt'])}',
+                      style: TypeScale.label.copyWith(
+                        color: context.colors.textFaint,
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Firestore hands timestamps back as Timestamp on a live read and as a
+  /// string in a preview; both have to print as a date.
+  String _when(Object? raw) {
+    if (raw is Timestamp) return formatDate(raw.toDate());
+    final parsed = DateTime.tryParse('${raw ?? ''}');
+    return parsed == null ? '' : formatDate(parsed);
+  }
+}
+
+/// The eight flags, each with the scope it applies in. A flag with no override
+/// follows the role, and the row says so rather than showing a value that
+/// looks chosen when it is not.
+class _Permissions extends StatelessWidget {
+  const _Permissions({required this.member});
+
+  final UserModel member;
+
+  Future<void> _set(
+    BuildContext context,
+    PermissionFlag flag,
+    PermissionScope? scope,
+  ) async {
+    final s = context.strings;
+    final messenger = ScaffoldMessenger.of(context);
+    final cubit = context.read<MembersCubit>();
+    final overrides = Map<PermissionFlag, PermissionScope>.from(
+      member.permissions,
+    );
+    if (scope == null) {
+      overrides.remove(flag);
+    } else {
+      overrides[flag] = scope;
+    }
+    try {
+      await cubit.setPermissions(member.id, overrides);
+      messenger.showSnackBar(
+        SnackBar(content: Text(s.permissionFlag(flag.wire))),
+      );
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.roleChangeFailed)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(title: s.permissionsTitle),
+          const SizedBox(height: Space.xs),
+          for (final flag in PermissionFlag.values)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.xxs),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(s.permissionFlag(flag.wire), style: TypeScale.body),
+                  ),
+                  PopupMenuButton<PermissionScope?>(
+                    tooltip: s.permissionsTitle,
+                    onSelected: (scope) => _set(context, flag, scope),
+                    itemBuilder: (_) => [
+                      PopupMenuItem<PermissionScope?>(
+                        value: null,
+                        child: Text(
+                          '${s.roleDefault} (${_scopeName(s, PolicyEngine.defaultScope(member.role, flag))})',
+                        ),
+                      ),
+                      for (final scope in PermissionScope.values)
+                        PopupMenuItem<PermissionScope?>(
+                          value: scope,
+                          child: Text(_scopeName(s, scope)),
+                        ),
+                    ],
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          member.permissions.containsKey(flag)
+                              ? _scopeName(s, member.permissions[flag]!)
+                              : _scopeName(
+                                  s,
+                                  PolicyEngine.defaultScope(member.role, flag),
+                                ),
+                          style: TypeScale.label.copyWith(
+                            color: context.colors.accent,
+                          ),
+                        ),
+                        const SizedBox(width: Space.xs),
+                        Icon(
+                          Icons.expand_more,
+                          size: 18,
+                          color: context.colors.accent,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _scopeName(AppStrings s, PermissionScope scope) => switch (scope) {
+    PermissionScope.none => s.scopeNone,
+    PermissionScope.ownChannel => s.scopeOwnChannel,
+    PermissionScope.team => s.scopeTeam,
+  };
 }

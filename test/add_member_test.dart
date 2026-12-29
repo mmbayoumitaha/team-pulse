@@ -89,6 +89,12 @@ void main() {
     await tester.tap(find.byType(ListTile).at(1));
     await tester.pumpAndSettle();
     expect(find.byType(PersonScreen), findsOneWidget);
+    // The actions sit below what the person did and what they are allowed.
+    await tester.scrollUntilVisible(
+      find.text(const StringsEn().resetPin),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text(const StringsEn().resetPin), findsOneWidget);
   });
 }

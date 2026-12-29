@@ -50,6 +50,20 @@ class MembersCubit extends Cubit<List<UserModel>> {
     await _firestore.collection('users').doc(id).update({'role': role.name});
   }
 
+  /// Writes a person's permission overrides. A flag left out keeps the role
+  /// default, which is why clearing an override removes the key rather than
+  /// storing a value that only looks like the default.
+  Future<void> setPermissions(
+    String id,
+    Map<PermissionFlag, PermissionScope> overrides,
+  ) async {
+    await _firestore.collection('users').doc(id).update({
+      'permissions': {
+        for (final entry in overrides.entries) entry.key.wire: entry.value.name,
+      },
+    });
+  }
+
   /// How many leaders the team has right now.
   int get leaderCount => state.where((m) => m.role == UserRole.leader).length;
 
