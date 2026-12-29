@@ -112,8 +112,8 @@ class TaskCubit extends Cubit<TaskState> {
 
   /// Deletes a task together with the reports filed against it and the alerts
   /// it raised, so nothing is left hanging off it.
-  Future<void> deleteTask(TaskModel task, {required bool isLeader}) async {
-    if (!isLeader) {
+  Future<void> deleteTask(TaskModel task, {required bool allowed}) async {
+    if (!allowed) {
       emit(TaskError((s) => s.taskDeleteNotAllowed));
       return;
     }

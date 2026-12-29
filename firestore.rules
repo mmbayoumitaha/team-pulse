@@ -320,18 +320,18 @@ service cloud.firestore {
           && !(resource.data.status in ['pendingReview', 'approved'])
           && may('task.edit', resource.data.channelPath))
         );
-      // Deleting your own task is the escape hatch the approval rule closes:
-      // a person does not remove the work assigned to them, whatever their
-      // role. Someone else's task is the leader's, with task.delete in scope.
+      // A manager of the channel deletes any task on its path: the work
+      // assigned to themselves, and work that already carries a report. The
+      // app asks once and names how many reports go with it.
       //
-      // Work that has been handed in cannot be erased at all: once a report
-      // exists the task carries hasReports, and a task carrying it can never
-      // be deleted by anybody, whatever their role. That closes the route
-      // around the assignee check - reassign the task, then delete it - with
-      // a guarantee about the work rather than a rule about who moves what.
-      allow delete: if may('task.delete', resource.data.channelPath)
-        && resource.data.assignedTo != email()
-        && resource.data.get('hasReports', false) == false;
+      // Everyone else keeps the two limits: a person does not remove the work
+      // assigned to them, whatever their role, and work that has been handed
+      // in is not erasable - once a report exists the task carries
+      // hasReports, and a task carrying it cannot be deleted by them.
+      allow delete: if may('channel.manage', resource.data.channelPath)
+        || (may('task.delete', resource.data.channelPath)
+          && resource.data.assignedTo != email()
+          && resource.data.get('hasReports', false) == false);
     }
 
     // Reports. A member writes their own report, for review only. Reviewing is
@@ -359,8 +359,12 @@ service cloud.firestore {
         // The reviewer can only sign as themselves, at the server's time.
         && request.resource.data.reviewedBy == email()
         && request.resource.data.reviewedAt == request.time;
-      allow delete: if may('task.delete',
-        get(/databases/$(database)/documents/tasks/$(resource.data.taskId)).data.channelPath);
+      // A manager deleting a task takes its reports with it, so the same
+      // manager may delete the reports that hang off it.
+      allow delete: if may('channel.manage',
+          get(/databases/$(database)/documents/tasks/$(resource.data.taskId)).data.channelPath)
+        || may('task.delete',
+          get(/databases/$(database)/documents/tasks/$(resource.data.taskId)).data.channelPath);
     }
 
     // Alerts. Any member can raise a blocker alert, and it has to name them.
@@ -377,6 +381,8 @@ service cloud.firestore {
       // alert they raised on a task that is theirs.
       allow delete: if isMember()
         && (isLeader()
+          || may('channel.manage',
+            get(/databases/$(database)/documents/tasks/$(resource.data.taskId)).data.channelPath)
           || get(/databases/$(database)/documents/tasks/$(resource.data.taskId)).data.assignedTo == email());
     }
 

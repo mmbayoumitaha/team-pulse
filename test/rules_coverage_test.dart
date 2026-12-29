@@ -63,6 +63,28 @@ void main() {
     expect(del, contains('resource.data.assignedTo != email()'));
   });
 
+  test('a channel manager deletes any task on their path, reports and all',
+      () {
+    final tasks = rules.substring(
+      rules.indexOf('match /tasks/'),
+      rules.indexOf('match /reports/'),
+    );
+    final del = tasks.substring(tasks.indexOf('allow delete:'));
+    // The manager door comes first, and it asks nothing about hasReports or
+    // about who the task is assigned to.
+    final managerDoor = del.substring(0, del.indexOf('||'));
+    expect(managerDoor, contains("may('channel.manage'"));
+    expect(managerDoor, isNot(contains('hasReports')));
+    expect(managerDoor, isNot(contains('assignedTo')));
+    // The report the task carries goes with it, for the same manager.
+    final reports = rules.substring(
+      rules.indexOf('match /reports/'),
+      rules.indexOf('match /alerts/'),
+    );
+    final reportDel = reports.substring(reports.indexOf('allow delete:'));
+    expect(reportDel, contains("may('channel.manage'"));
+  });
+
   test('a channel lead in the path may review, under the team setting', () {
     final reports = rules.substring(
       rules.indexOf('match /reports/'),

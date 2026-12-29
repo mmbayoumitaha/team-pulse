@@ -95,10 +95,14 @@ class _TaskDetailView extends StatelessWidget {
     if (!confirmed) return;
     await cubit.deleteTask(
       task,
-      isLeader: user.can(
-        PermissionFlag.taskDelete,
-        channelPath: task.channelPath,
-      ),
+      allowed: user.can(
+            PermissionFlag.channelManage,
+            channelPath: task.channelPath,
+          ) ||
+          user.can(
+            PermissionFlag.taskDelete,
+            channelPath: task.channelPath,
+          ),
     );
     messenger.showSnackBar(SnackBar(content: Text(s.taskDeleted(task.title))));
     navigator.pop();
@@ -140,6 +144,20 @@ class _TaskDetailView extends StatelessWidget {
                                 context.read<TaskReportsCubit>().watch(task.id),
                           );
                   }
+                  // A channel manager deletes any task on their path: their
+                  // own work, and work that already carries a report. Anyone
+                  // else keeps the old limits, which the rules enforce too.
+                  final canManage = user.can(
+                    PermissionFlag.channelManage,
+                    channelPath: task.channelPath,
+                  );
+                  final canDelete = canManage ||
+                      (user.can(
+                            PermissionFlag.taskDelete,
+                            channelPath: task.channelPath,
+                          ) &&
+                          !_isMine &&
+                          !task.hasReports);
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(
                       Space.lg,
@@ -154,9 +172,7 @@ class _TaskDetailView extends StatelessWidget {
                         isMine: _isMine,
                         onSetBlocker: (blocked) =>
                             _setBlocker(context, blocked),
-                        onDelete: task.hasReports
-                            ? null
-                            : () => _deleteTask(context),
+                        onDelete: canDelete ? () => _deleteTask(context) : null,
                       ),
                       if (_hasOwnSettings(task)) ...[
                         const SizedBox(height: Space.xl),
@@ -190,7 +206,8 @@ class _TaskSummaryCard extends StatelessWidget {
   final UserModel user;
   final bool isMine;
   final ValueChanged<bool> onSetBlocker;
-  /// Null once the task carries a report: submitted work is not erasable.
+  /// Null when this person may not delete this task: not a manager, and
+  /// either their own work or a task that already carries a report.
   final VoidCallback? onDelete;
 
   @override
@@ -340,15 +357,10 @@ class _TaskSummaryCard extends StatelessWidget {
                 task.hasBlocker ? s.blocked : s.blocker,
                 () => onSetBlocker(!task.hasBlocker),
               ),
-              // Not on a task assigned to you: the rules refuse that delete,
-              // so the control would be a button that can only fail.
-              if (task.assignedTo != user.id &&
-                  user.can(
-                    PermissionFlag.taskDelete,
-                    channelPath: task.channelPath,
-                  ))
-                if (onDelete != null)
-                  AppButtons.danger(context, s.deleteTask, onDelete),
+              // The screen shows it exactly when the rules allow it, so the
+              // button never offers a delete that can only fail.
+              if (onDelete != null)
+                AppButtons.danger(context, s.deleteTask, onDelete),
             ],
           ),
         ],
