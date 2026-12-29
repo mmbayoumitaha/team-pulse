@@ -66,8 +66,27 @@ class ReportGate {
     required Map<String, String> answers,
   }) {
     if (task.fields.isEmpty) return gate.complete;
-    return task.fields.every(
-      (f) => !f.required || (answers[f.id] ?? '').trim().isNotEmpty,
-    );
+    return task.fields.every((f) {
+      final answer = (answers[f.id] ?? '').trim();
+      if (f.required && answer.isEmpty) return false;
+      // A field with a target of its own holds the report back until the
+      // answer reaches it: two words are not a report because the box is full.
+      final target = f.minWords;
+      if (target != null && answer.isNotEmpty && wordsIn(answer) < target) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  /// Words that count: the same rule the free-form report uses, so a field
+  /// target and the team's target mean the same thing.
+  static int wordsIn(String text) {
+    final cleaned = text
+        .replaceAll(RegExp(r'https?://\S+'), ' ')
+        .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ')
+        .trim();
+    if (cleaned.isEmpty) return 0;
+    return cleaned.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
   }
 }

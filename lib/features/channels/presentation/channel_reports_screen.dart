@@ -353,6 +353,55 @@ class ChannelReportsScreen extends StatelessWidget {
                           return _BranchRow(branches: branches, user: user);
                         },
                       ),
+                      // The way into the channel's links, in words rather than
+                      // only an icon in the corner: a link nobody can find is
+                      // the same as no links at all.
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          Space.lg,
+                          Space.sm,
+                          Space.lg,
+                          0,
+                        ),
+                        child: AppCard(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  LinksScreen(user: user, channel: channel),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.link,
+                                size: Sizes.iconSm,
+                                color: context.colors.accent,
+                              ),
+                              const SizedBox(width: Space.sm),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Text(s.links, style: TypeScale.title),
+                                    Text(
+                                      s.linksHint,
+                                      style: TypeScale.bodySmall.copyWith(
+                                        color: context.colors.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right,
+                                size: Sizes.iconSm,
+                                color: context.colors.textFaint,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                       TabBar(
                         indicatorColor: context.colors.accent,
                         indicatorSize: TabBarIndicatorSize.label,

@@ -43,6 +43,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
   final List<TaskField> _fields = [];
   final _fieldLabel = TextEditingController();
   final _fieldOptions = TextEditingController();
+  final _fieldWords = TextEditingController();
   TaskFieldType _fieldType = TaskFieldType.text;
   bool _fieldRequired = false;
   String? _fieldBranchId;
@@ -302,7 +303,8 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                   Expanded(
                     child: Text(
                       '${field.label} · ${_fieldTypeName(s, field.type)}'
-                      '${field.required ? ' · ${s.required}' : ''}',
+                      '${field.required ? ' · ${s.required}' : ''}'
+                      '${field.minWords == null ? '' : ' · ${s.fieldNeedsWords(field.minWords!)}'}',
                       style: TypeScale.bodySmall,
                     ),
                   ),
@@ -387,6 +389,16 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                 ],
                 onChanged: (value) => setState(() => _fieldBranchId = value),
               ),
+            if (_fieldType == TaskFieldType.text)
+              TextField(
+                controller: _fieldWords,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: s.fieldTargetWords,
+                  helperText: s.fieldTargetWordsHelper,
+                  border: appFieldBorder(context),
+                ),
+              ),
             Row(
               children: [
                 Checkbox(
@@ -411,6 +423,9 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                           type: _fieldType,
                           label: label,
                           required: _fieldRequired,
+                          minWords: _fieldType == TaskFieldType.text
+                              ? int.tryParse(_fieldWords.text.trim())
+                              : null,
                           options: _fieldType == TaskFieldType.choice
                               ? _fieldOptions.text
                                   .split(',')
@@ -425,6 +440,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                       );
                       _fieldLabel.clear();
                       _fieldOptions.clear();
+                      _fieldWords.clear();
                       _fieldRequired = false;
                     });
                   },

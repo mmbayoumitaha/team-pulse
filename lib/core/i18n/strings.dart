@@ -192,6 +192,14 @@ abstract class AppStrings {
   String get appVersionLine;
   String updateAvailable(String version);
   String get updateOpenPage;
+  String get micRefused;
+  String get fieldTargetWords;
+  String get fieldTargetWordsHelper;
+  String fieldNeedsWords(int count);
+  String fieldTooShort(String label, int min, int current);
+  String get imageAttached;
+  String answersGiven(int count);
+  String get voiceAttached;
   String get playRecording;
   String get stopPlaying;
   String get uploadFailed;
@@ -697,6 +705,25 @@ class StringsEn extends AppStrings {
   String updateAvailable(String version) => 'Update available · $version';
   @override
   String get updateOpenPage => 'Get the new build';
+  @override
+  String get fieldTargetWords => 'Target words for this field';
+  @override
+  String get fieldTargetWordsHelper =>
+      'Optional. The answer is not accepted until it reaches this many words.';
+  @override
+  String fieldNeedsWords(int count) => '$count words';
+  @override
+  String fieldTooShort(String label, int min, int current) =>
+      '"$label" needs $min words, it has $current.';
+  @override
+  String get imageAttached => 'Image attached';
+  @override
+  String answersGiven(int count) => count == 1 ? '1 answer' : '$count answers';
+  @override
+  String get voiceAttached => 'Voice note attached';
+  @override
+  String get micRefused =>
+      'The microphone is not allowed. Allow it in the phone settings, then record again.';
   @override
   String get playRecording => 'Play the note';
   @override
@@ -1507,6 +1534,25 @@ class StringsAr extends AppStrings {
   String updateAvailable(String version) => 'تحديث متاح · $version';
   @override
   String get updateOpenPage => 'نزّل الإصدار الجديد';
+  @override
+  String get fieldTargetWords => 'عدد الكلمات المطلوب للحقل ده';
+  @override
+  String get fieldTargetWordsHelper =>
+      'اختياري. الإجابة مش بتتقبل غير لما توصل للعدد ده.';
+  @override
+  String fieldNeedsWords(int count) => '$count كلمة';
+  @override
+  String fieldTooShort(String label, int min, int current) =>
+      '"$label" محتاج $min كلمة، وفيه $current.';
+  @override
+  String get imageAttached => 'فيه صورة مرفقة';
+  @override
+  String answersGiven(int count) => '$count إجابة';
+  @override
+  String get voiceAttached => 'فيه رسالة صوتية مرفقة';
+  @override
+  String get micRefused =>
+      'المايك مش مسموح. اسمح له من إعدادات الموبايل وبعدين سجّل تاني.';
   @override
   String get playRecording => 'شغّل التسجيل';
   @override

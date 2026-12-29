@@ -9,6 +9,7 @@ import '../../auth/data/models/user_model.dart';
 import '../../tasks/data/models/task_model.dart';
 import '../data/models/report_model.dart';
 import '../data/report_gate.dart';
+import '../../links/data/link_filing.dart';
 
 abstract class ReportState {}
 
@@ -84,6 +85,23 @@ class ReportCubit extends Cubit<ReportState> {
           emit(ReportError((s) => s.reportMissingField(missing.first.label)));
           return;
         }
+        // A field's own target words: the answer has to reach it, or the
+        // report goes back with the field named.
+        for (final field in task.fields) {
+          final target = field.minWords;
+          if (target == null) continue;
+          final answer = (answers[field.id] ?? '').trim();
+          if (answer.isEmpty) continue;
+          final count = ReportGate.wordsIn(answer);
+          if (count < target) {
+            emit(
+              ReportError(
+                (s) => s.fieldTooShort(field.label, target, count),
+              ),
+            );
+            return;
+          }
+        }
       }
       if ((task.requireLinks ?? false) && (proofUrl ?? '').trim().isEmpty) {
         emit(ReportError((s) => s.reportNeedsLink));
@@ -110,10 +128,20 @@ class ReportCubit extends Cubit<ReportState> {
         voiceUrl: voiceUrl,
         voiceDurationSec: voiceDurationSec,
         answers: answers,
+        fieldLabels: {
+          for (final field in task.fields) field.id: field.label,
+        },
+        fieldKinds: {
+          for (final field in task.fields) field.id: field.type.name,
+        },
         wordCount: wordCount,
         submittedAt: DateTime.now(),
       );
       await _firestore.collection('reports').add(report.toMap());
+      // A link answered in a task's links field is filed where the field says
+      // it belongs, so it lives in the channel's Links list instead of being
+      // buried in one report that nobody opens again.
+      await _fileLinks(task: task, answers: answers, userId: userId);
       await _firestore.collection('tasks').doc(task.id).update({
         'status': TaskStatus.pendingReview.name,
       });
@@ -125,6 +153,36 @@ class ReportCubit extends Cubit<ReportState> {
       emit(ReportSuccess((s) => s.reportSubmitted));
     } catch (e) {
       emit(ReportError((s) => s.reportSubmitFailed('$e')));
+    }
+  }
+
+  /// Writes every link answered in a links field into the channel's links.
+  ///
+  /// A failure here never fails the report: the work was handed in, and a link
+  /// that did not file is a smaller loss than a report that did not save.
+  Future<void> _fileLinks({
+    required TaskModel task,
+    required Map<String, String> answers,
+    required String userId,
+  }) async {
+    for (final field in task.fields) {
+      if (field.type != TaskFieldType.links) continue;
+      final value = (answers[field.id] ?? '').trim();
+      if (value.isEmpty) continue;
+      final path = field.targetPath.isEmpty ? task.channelPath : field.targetPath;
+      for (final entry in LinkFiling.linksIn(value, field.label)) {
+        try {
+          await _firestore.collection('links').add({
+            ...entry,
+            'group': field.label,
+            'channelPath': path,
+            'createdBy': userId,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        } catch (_) {
+          // A link the rules refuse is not worth losing the report over.
+        }
+      }
     }
   }
 

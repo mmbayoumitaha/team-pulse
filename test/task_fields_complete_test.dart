@@ -131,4 +131,44 @@ void main() {
     expect(ReportGate.hasTextBox(of(TaskFieldType.voice)), isFalse);
     expect(ReportGate.hasTextBox(of(TaskFieldType.choice)), isFalse);
   });
+
+  test('a field with target words holds the report back until it is met', () {
+    final task = TaskModel(
+      id: 't5',
+      title: 'Targeted',
+      description: '',
+      type: TaskType.core,
+      status: TaskStatus.todo,
+      assignedTo: 'a@x.app',
+      createdBy: 'b@x.app',
+      milestone: '',
+      channelPath: const ['c1'],
+      dueDate: DateTime(2027, 1, 1),
+      fields: const [
+        TaskField(
+          id: 'f1',
+          type: TaskFieldType.text,
+          label: 'What you did',
+          required: true,
+          minWords: 10,
+        ),
+      ],
+    );
+    final gate = ReportGate.of(
+      task: task,
+      config: config,
+      words: 0,
+      hasLinks: false,
+      hasProof: false,
+    );
+    bool complete(Map<String, String> answers) =>
+        ReportGate.completeFor(task: task, gate: gate, answers: answers);
+    expect(complete(const {'f1': 'two words'}), isFalse);
+    expect(
+      complete(const {'f1': 'one two three four five six seven eight nine ten'}),
+      isTrue,
+    );
+    expect(ReportGate.wordsIn('a b c'), 3);
+    expect(ReportGate.wordsIn('https://example.com/only-a-link'), 0);
+  });
 }

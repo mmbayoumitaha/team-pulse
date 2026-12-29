@@ -11,10 +11,12 @@ import '../../../core/ui/app_ui.dart';
 import '../../../core/ui/bidi_text.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/labeled_text.dart';
+import '../../../core/ui/meta_row.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../reports/cubit/report_cubit.dart';
 import '../../reports/data/models/report_model.dart';
 import '../../settings/cubit/app_config_cubit.dart';
+import '../../tasks/presentation/report_detail_card.dart' show openLink;
 import '../cubit/channel_feed_cubit.dart';
 import 'reject_report_dialog.dart';
 
@@ -115,8 +117,37 @@ class ReportEntryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.sm),
-          BidiText(report.whatDone, style: TypeScale.body),
-          if (report.whatLearned.isNotEmpty) ...[
+          // A report on a task with its own fields shows what was answered, in
+          // the creator's order, and says when an answer is an image or a note
+          // rather than leaving the reader with an empty word count.
+          if (report.answers.isNotEmpty)
+            for (final entry in report.answers.entries)
+              if (entry.value.trim().isNotEmpty) ...[
+                const SizedBox(height: Space.xs),
+                if (report.fieldKinds[entry.key] == 'image')
+                  _AttachmentLine(
+                    icon: Icons.image_outlined,
+                    label: report.fieldLabels[entry.key] ?? s.imageAttached,
+                    note: s.imageAttached,
+                    url: entry.value,
+                  )
+                else if (report.fieldKinds[entry.key] == 'voice')
+                  _AttachmentLine(
+                    icon: Icons.mic_none,
+                    label: report.fieldLabels[entry.key] ?? s.voiceAttached,
+                    note: s.voiceAttached,
+                    url: entry.value,
+                  )
+                else
+                  LabeledText(
+                    label: report.fieldLabels[entry.key] ?? '',
+                    text: entry.value,
+                    style: TypeScale.body,
+                  ),
+              ],
+          if (report.answers.isEmpty)
+            BidiText(report.whatDone, style: TypeScale.body),
+          if (report.answers.isEmpty && report.whatLearned.isNotEmpty) ...[
             const SizedBox(height: Space.sm),
             LabeledText(
               label: s.learnedLabel,
@@ -139,8 +170,12 @@ class ReportEntryCard extends StatelessWidget {
           const SizedBox(height: Space.md),
           Row(
             children: [
+              // The word count belongs to the free-form report; a report made
+              // of fields is judged by its fields, so it says what it carries.
               BidiText(
-                s.wordsCount(report.wordCount),
+                report.answers.isEmpty
+                    ? s.wordsCount(report.wordCount)
+                    : s.answersGiven(report.answers.length),
                 style: TypeScale.label.copyWith(
                   color: context.colors.textFaint,
                 ),
@@ -170,6 +205,31 @@ class ReportEntryCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// One answer that is a file rather than text: named, and marked as attached
+/// so a reviewer knows there is something to look at.
+class _AttachmentLine extends StatelessWidget {
+  const _AttachmentLine({
+    required this.icon,
+    required this.label,
+    required this.note,
+    required this.url,
+  });
+
+  final IconData icon;
+  final String label;
+  final String note;
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return MetaRow(
+      icon: icon,
+      label: '$label · $note',
+      onTap: () => openLink(context, url),
     );
   }
 }

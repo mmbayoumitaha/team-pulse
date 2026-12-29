@@ -3,6 +3,9 @@
     <!-- Android 13 and later ask the member before an app may post a
          notification; the plugin requests it at startup. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A voice note is recorded on the phone. Without this the microphone
+         prompt can never be granted and recording silently does nothing. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <application
         android:label="TeamPulse"
         android:name="${applicationName}"

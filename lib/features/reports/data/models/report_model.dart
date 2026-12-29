@@ -17,6 +17,12 @@ class ReportModel {
   /// that asks for a choice or a link keeps the answer here, so the report is
   /// the shape the creator designed rather than two fixed boxes.
   final Map<String, String> answers;
+
+  /// The label and the kind of each field the answers belong to, carried with
+  /// the report so a card can say "Screenshot of the result" and know it holds
+  /// an image without reading the task.
+  final Map<String, String> fieldLabels;
+  final Map<String, String> fieldKinds;
   final String whatLearned;
   final List<String> tags;
   final String? blockersSolutions;
@@ -49,6 +55,8 @@ class ReportModel {
     this.reviewedBy,
     this.reviewedAt,
     this.answers = const {},
+    this.fieldLabels = const {},
+    this.fieldKinds = const {},
     required this.wordCount,
     required this.submittedAt,
   });
@@ -67,6 +75,14 @@ class ReportModel {
         whatDone: map['whatDone'] ?? '',
         answers: {
           for (final entry in (map['answers'] as Map? ?? const {}).entries)
+            '${entry.key}': '${entry.value}',
+        },
+        fieldLabels: {
+          for (final entry in (map['fieldLabels'] as Map? ?? const {}).entries)
+            '${entry.key}': '${entry.value}',
+        },
+        fieldKinds: {
+          for (final entry in (map['fieldKinds'] as Map? ?? const {}).entries)
             '${entry.key}': '${entry.value}',
         },
         whatLearned: map['whatLearned'] ?? '',
@@ -89,6 +105,8 @@ class ReportModel {
 
   Map<String, dynamic> toMap() => {
     if (answers.isNotEmpty) 'answers': answers,
+    if (fieldLabels.isNotEmpty) 'fieldLabels': fieldLabels,
+    if (fieldKinds.isNotEmpty) 'fieldKinds': fieldKinds,
     'taskId': taskId,
     'userId': userId,
     'userName': userName,

@@ -6,6 +6,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../channels/data/models/channel_model.dart';
+import '../../tasks/presentation/report_detail_card.dart' show openLink;
 import '../cubit/links_cubit.dart';
 import '../data/models/link_model.dart';
 
@@ -144,8 +145,11 @@ class _LinkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
+    // The whole card opens the link: the address is what the person came for,
+    // and a card that shows a URL but does nothing when tapped is a dead end.
     return AppCard(
       padding: const EdgeInsets.all(Space.md),
+      onTap: () => openLink(context, link.url),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
