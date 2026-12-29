@@ -322,6 +322,7 @@ async function handleNotify({ env, caller, body }) {
       (r) => r.token && r.token !== callerToken,
     );
     for (const person of recipients) {
+      if (!passesFilters(person, message.context)) continue;
       if (!wantsPush(person, message.pref)) continue;
       const ok = await sendPush(
         env,
@@ -355,6 +356,7 @@ async function planNotification(env, token, kind, targetId, caller) {
     return {
       messages: [
         {
+          context: taskContext(task),
           pref: 'reportSubmitted',
           recipients: audience,
           title: 'New report',
@@ -372,6 +374,7 @@ async function planNotification(env, token, kind, targetId, caller) {
     return {
       messages: [
         {
+          context: taskContext(task),
           pref: 'blocker',
           recipients: audience,
           title: 'Blocker raised',
@@ -393,6 +396,7 @@ async function planNotification(env, token, kind, targetId, caller) {
   return {
     messages: [
       {
+        context: taskContext(report),
         pref: 'reportRejected',
         recipients: [
           {
@@ -407,6 +411,14 @@ async function planNotification(env, token, kind, targetId, caller) {
           : `Your report for ${report.taskTitle || 'your task'} came back: ${report.rejectReason || 'see the note'}`,
       },
     ],
+  };
+}
+
+/** What the per-person filters need to know about the thing being announced. */
+function taskContext(doc) {
+  return {
+    channelPath: doc.channelPath || [],
+    assignedTo: doc.assignedTo || '',
   };
 }
 
@@ -469,6 +481,38 @@ function wantsSound(prefs, prefName) {
   return true;
 }
 
+/**
+ * Whether a person's own channel list lets this task's channel through.
+ *
+ * A muted channel silences itself and everything filed under it, which is what
+ * "activity in this channel reaches me" means once a channel has branches. A
+ * channel that is not in the map is on, so a new channel never arrives muted.
+ */
+function wantsChannel(prefs, channelPath = []) {
+  const map = (prefs && prefs.channels) || {};
+  for (const id of channelPath) {
+    if (map[id] === false) return false;
+  }
+  return true;
+}
+
+/**
+ * Whether a person's own list lets a task made for [personId] through: the
+ * member a task is made for decides whether they hear about it.
+ */
+function wantsPerson(prefs, personId) {
+  if (!personId) return true;
+  const map = (prefs && prefs.people) || {};
+  return map[personId] !== false;
+}
+
+/** The two per-person filters, applied together before anything is sent. */
+function passesFilters(person, context) {
+  if (!context) return true;
+  if (!wantsChannel(person.prefs, context.channelPath)) return false;
+  return wantsPerson(person.prefs, context.assignedTo);
+}
+
 function wantsPush(person, prefName) {
   const prefs = person.prefs || {};
   const pref = prefs[prefName];
@@ -494,7 +538,10 @@ async function dailyRun(env) {
       const deviceToken = await pushToken(env, token, member.id);
       if (!deviceToken) continue;
       const dueToday = tasks.filter(
-        (t) => t.assignedTo === member.id && dayOf(t.dueDate) === today,
+        (t) =>
+          t.assignedTo === member.id &&
+          dayOf(t.dueDate) === today &&
+          wantsChannel(member.notificationPrefs, t.channelPath || []),
       );
       if (dueToday.length === 0) continue;
       if (
@@ -549,6 +596,7 @@ async function dailyRun(env) {
     // above does: a silenced overdue alert is not sent.
     if (
       assignee &&
+      wantsChannel(assignee.notificationPrefs, task.channelPath || []) &&
       wantsPush({ token: assigneeToken, prefs: assignee.notificationPrefs }, 'overdue')
     ) {
       await sendPush(
@@ -924,3 +972,6 @@ function pemToBytes(pem) {
     .replace(/\s+/g, '');
   return b64urlToBytes(body.replace(/\+/g, '-').replace(/\//g, '_'));
 }
+
+// Read by the tests that pin the two per-person filters.
+export { wantsChannel, wantsPerson, passesFilters };
