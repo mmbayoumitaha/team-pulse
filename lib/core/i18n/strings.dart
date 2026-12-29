@@ -773,6 +773,7 @@ class StringsEn extends AppStrings {
 
   @override
   String role(String value) => switch (value) {
+    'generalLeader' => 'General leader',
     'leader' => 'Leader',
     'subLead' => 'Sub-lead',
     _ => 'Member',
@@ -1375,6 +1376,7 @@ class StringsAr extends AppStrings {
 
   @override
   String role(String value) => switch (value) {
+    'generalLeader' => 'القائد العام',
     'leader' => 'قائد',
     'subLead' => 'قائد مساعد',
     _ => 'عضو',
