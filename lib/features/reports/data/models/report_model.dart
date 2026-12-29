@@ -28,6 +28,15 @@ class ReportModel {
   /// the voice note is about, the name the link is filed under. It travels
   /// with the report so the caption is there wherever the file is.
   final Map<String, String> captions;
+
+  /// How long each recorded note runs, in seconds, by field id. The row that
+  /// plays it says how long it is, and the number is the recorder's, not a
+  /// guess.
+  final Map<String, int> durations;
+
+  /// The task this report answers, by its name, so a row can say which piece
+  /// of work the note belongs to without reading the task first.
+  final String taskTitle;
   final String whatLearned;
   final List<String> tags;
   final String? blockersSolutions;
@@ -63,6 +72,8 @@ class ReportModel {
     this.fieldLabels = const {},
     this.fieldKinds = const {},
     this.captions = const {},
+    this.durations = const {},
+    this.taskTitle = '',
     required this.wordCount,
     required this.submittedAt,
   });
@@ -95,6 +106,11 @@ class ReportModel {
           for (final entry in (map['captions'] as Map? ?? const {}).entries)
             '${entry.key}': '${entry.value}',
         },
+        durations: {
+          for (final entry in (map['durations'] as Map? ?? const {}).entries)
+            '${entry.key}': int.tryParse('${entry.value}') ?? 0,
+        },
+        taskTitle: '${map['taskTitle'] ?? ''}',
         whatLearned: map['whatLearned'] ?? '',
         tags: List<String>.from(map['tags'] ?? const []),
         blockersSolutions: map['blockersSolutions'],
@@ -118,6 +134,8 @@ class ReportModel {
     if (fieldLabels.isNotEmpty) 'fieldLabels': fieldLabels,
     if (fieldKinds.isNotEmpty) 'fieldKinds': fieldKinds,
     if (captions.isNotEmpty) 'captions': captions,
+    if (durations.isNotEmpty) 'durations': durations,
+    if (taskTitle.isNotEmpty) 'taskTitle': taskTitle,
     'taskId': taskId,
     'userId': userId,
     'userName': userName,

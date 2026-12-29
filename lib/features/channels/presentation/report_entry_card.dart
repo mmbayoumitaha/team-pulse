@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,10 +17,41 @@ import '../../../core/ui/meta_row.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../reports/cubit/report_cubit.dart';
 import '../../reports/data/models/report_model.dart';
+import '../../tasks/data/models/task_model.dart';
+import '../../tasks/presentation/task_detail_screen.dart';
 import '../../settings/cubit/app_config_cubit.dart';
 import '../../tasks/presentation/report_detail_card.dart' show openLink;
 import '../cubit/channel_feed_cubit.dart';
 import 'reject_report_dialog.dart';
+
+/// Opens the task a report answers, by its id: the row knows the task's name
+/// and the id, and the task screen needs the document.
+Future<void> openTaskById(
+  BuildContext context,
+  String taskId,
+  UserModel user,
+) async {
+  if (taskId.isEmpty) return;
+  final navigator = Navigator.of(context);
+  try {
+    final doc = await FirebaseFirestore.instance
+        .collection('tasks')
+        .doc(taskId)
+        .get();
+    final data = doc.data();
+    if (!doc.exists || data == null) return;
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => TaskDetailScreen(
+          task: TaskModel.fromMap(doc.id, data),
+          user: user,
+        ),
+      ),
+    );
+  } catch (_) {
+    // A missing document or a rules refusal: the app stays where it is.
+  }
+}
 
 class ReportEntryCard extends StatelessWidget {
   const ReportEntryCard({
@@ -27,11 +59,16 @@ class ReportEntryCard extends StatelessWidget {
     required this.report,
     required this.user,
     required this.leads,
+    this.voiceLayout = false,
   });
 
   final ReportModel report;
   final UserModel user;
   final Map<String, String?> leads;
+
+  /// In the Voice tab a report is read as a note: caption first, then who and
+  /// when, then the task it belongs to.
+  final bool voiceLayout;
 
   Future<void> _review(BuildContext context, {required bool approve}) async {
     final cubit = context.read<ReportCubit>();
@@ -107,6 +144,10 @@ class ReportEntryCard extends StatelessWidget {
           channelLeadsById: leads,
           reportAuthor: report.userId,
         );
+    if (voiceLayout) {
+      final voice = _voiceAnswer();
+      if (voice != null) return _voiceCard(context, voice);
+    }
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,12 +206,10 @@ class ReportEntryCard extends StatelessWidget {
                           ),
                     ],
                   )
-                else
-                  LabeledText(
-                    label: report.fieldLabels[entry.key] ?? '',
-                    text: entry.value,
-                    style: TypeScale.body,
-                  ),
+                else ...[
+                  _eyebrow(context, report.fieldLabels[entry.key] ?? ''),
+                  Text(entry.value, style: TypeScale.body),
+                ],
               ],
           if (report.answers.isEmpty)
             BidiText(report.whatDone, style: TypeScale.body),
@@ -234,4 +273,79 @@ class ReportEntryCard extends StatelessWidget {
       ),
     );
   }
+
+  /// The field id and the file of the first voice answer, when there is one.
+  (String, String)? _voiceAnswer() {
+    for (final entry in report.answers.entries) {
+      if (report.fieldKinds[entry.key] == 'voice' &&
+          entry.value.trim().isNotEmpty) {
+        return (entry.key, entry.value);
+      }
+    }
+    return null;
+  }
+
+  /// One note, as the Voice tab reads it: a play button, the caption as the
+  /// title, who filed it and when as one quiet line, and the task it belongs
+  /// to as the only way back.
+  Widget _voiceCard(BuildContext context, (String, String) voice) {
+    final s = context.strings;
+    final id = voice.$1;
+    final caption = (report.captions[id] ?? '').trim();
+    final seconds = report.durations[id] ?? 0;
+    final length = seconds <= 0
+        ? ''
+        : ' · ${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+    return AppCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AttachmentAudio(
+            url: voice.$2,
+            caption: null,
+            compact: true,
+          ),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  caption.isEmpty ? s.voiceAttached : caption,
+                  style: TypeScale.title,
+                ),
+                const SizedBox(height: Space.xxs),
+                Text(
+                  '${report.userName}$length',
+                  style: TypeScale.bodySmall.copyWith(
+                    color: context.colors.textMuted,
+                  ),
+                ),
+                if (report.taskTitle.isNotEmpty) ...[
+                  const SizedBox(height: Space.xs),
+                  MetaRow(
+                    icon: Icons.chevron_right,
+                    label: '${s.onTask} ${report.taskTitle}',
+                    onTap: () => openTaskById(context, report.taskId, user),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          StatusChip(status: report.status.name),
+        ],
+      ),
+    );
+  }
+
+  Widget _eyebrow(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.xxs),
+    child: Text(
+      text.toUpperCase(),
+      style: TypeScale.label.copyWith(
+        color: context.colors.textFaint,
+        letterSpacing: 0.4,
+      ),
+    ),
+  );
 }

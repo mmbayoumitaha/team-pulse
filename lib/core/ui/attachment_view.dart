@@ -119,10 +119,19 @@ class _ImageViewer extends StatelessWidget {
 /// A voice note answered in a report: it plays where it sits, so the person
 /// hears it without leaving the task they are reading.
 class AttachmentAudio extends StatefulWidget {
-  const AttachmentAudio({super.key, required this.url, this.caption});
+  const AttachmentAudio({
+    super.key,
+    required this.url,
+    this.caption,
+    this.compact = false,
+  });
 
   final String url;
   final String? caption;
+
+  /// A row that only holds the button: the caption and the details sit beside
+  /// it, the way the Voice tab lays a note out.
+  final bool compact;
 
   @override
   State<AttachmentAudio> createState() => _AttachmentAudioState();
@@ -170,6 +179,7 @@ class _AttachmentAudioState extends State<AttachmentAudio> {
   Widget build(BuildContext context) {
     final s = context.strings;
     final label = (widget.caption ?? '').trim();
+    if (widget.compact) return _button(context, s);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -199,6 +209,33 @@ class _AttachmentAudioState extends State<AttachmentAudio> {
           ],
         ),
       ],
+    );
+  }
+
+  /// The round button the Voice tab uses on its own.
+  Widget _button(BuildContext context, AppStrings s) {
+    return Tooltip(
+      message: _playing ? s.stopPlaying : s.playRecording,
+      child: InkWell(
+        onTap: _toggle,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: Sizes.avatar,
+          height: Sizes.avatar,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: _playing
+                ? context.colors.accent
+                : context.colors.surfaceRaised,
+            border: Border.all(color: context.colors.borderStrong),
+          ),
+          child: Icon(
+            _playing ? Icons.stop : Icons.play_arrow,
+            size: Sizes.iconSm,
+            color: _playing ? context.colors.onAccent : context.colors.accent,
+          ),
+        ),
+      ),
     );
   }
 }

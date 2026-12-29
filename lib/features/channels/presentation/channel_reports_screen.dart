@@ -484,6 +484,7 @@ class ChannelReportsScreen extends StatelessWidget {
                                   entries: voice,
                                   user: user,
                                   leads: leads,
+                                  voiceLayout: true,
                                 ),
                                 ReportEntryList(
                                   entries: knowledge,

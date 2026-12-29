@@ -62,6 +62,7 @@ class ReportCubit extends Cubit<ReportState> {
     int? voiceDurationSec,
     Map<String, String> answers = const {},
     Map<String, String> captions = const {},
+    Map<String, int> durations = const {},
   }) async {
     try {
       if (!task.canSubmitReport) {
@@ -139,6 +140,8 @@ class ReportCubit extends Cubit<ReportState> {
           for (final entry in captions.entries)
             if (entry.value.trim().isNotEmpty) entry.key: entry.value.trim(),
         },
+        durations: durations,
+        taskTitle: task.title,
         wordCount: wordCount,
         submittedAt: DateTime.now(),
       );

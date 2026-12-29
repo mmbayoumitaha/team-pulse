@@ -193,6 +193,9 @@ abstract class AppStrings {
   String updateAvailable(String version);
   String get updateOpenPage;
   String get micRefused;
+  String get noVoiceNotesTitle;
+  String get noVoiceNotesMessage;
+  String get onTask;
   String get fileCouldNotOpen;
   String uploadFailedFor(String label, String reason);
   String get playing;
@@ -714,6 +717,13 @@ class StringsEn extends AppStrings {
   String updateAvailable(String version) => 'Update available · $version';
   @override
   String get updateOpenPage => 'Get the new build';
+  @override
+  String get noVoiceNotesTitle => 'No voice notes in this channel yet';
+  @override
+  String get noVoiceNotesMessage =>
+      "A note recorded in a task's voice field lands here, with the caption its recorder wrote.";
+  @override
+  String get onTask => 'On';
   @override
   String get fileCouldNotOpen => 'This file could not be opened.';
   @override
@@ -1562,6 +1572,13 @@ class StringsAr extends AppStrings {
   String updateAvailable(String version) => 'تحديث متاح · $version';
   @override
   String get updateOpenPage => 'نزّل الإصدار الجديد';
+  @override
+  String get noVoiceNotesTitle => 'مفيش رسايل صوتية في القناة دي لسه';
+  @override
+  String get noVoiceNotesMessage =>
+      'أي رسالة تتسجل في حقل صوتي في مهمة بتوصل هنا، ومعاها العنوان اللي كاتبه اللي سجلها.';
+  @override
+  String get onTask => 'في مهمة';
   @override
   String get fileCouldNotOpen => 'الملف ده مش عارف يفتح.';
   @override

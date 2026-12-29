@@ -26,6 +26,7 @@ class ReportFieldsForm extends StatefulWidget {
     required this.answers,
     required this.captions,
     required this.onCaption,
+    required this.onDuration,
     required this.onAnswer,
     required this.onChanged,
   });
@@ -37,6 +38,7 @@ class ReportFieldsForm extends StatefulWidget {
   /// What the person wrote above an attachment, by field id.
   final Map<String, String> captions;
   final void Function(String fieldId, String value) onCaption;
+  final void Function(String fieldId, int seconds) onDuration;
   final void Function(String fieldId, String value) onAnswer;
   final VoidCallback onChanged;
 
@@ -56,6 +58,7 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
   String? _errorField;
   String? _errorText;
   Timer? _cap;
+  final _clock = Stopwatch();
 
   /// A voice note is a note, not a podcast: two minutes is the cap, and the
   /// recording stops itself rather than growing without end.
@@ -108,6 +111,9 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
     final messenger = ScaffoldMessenger.of(context);
     if (_recordingField == field.id) {
       _cap?.cancel();
+      _clock.stop();
+      final seconds = _clock.elapsed.inSeconds;
+      _clock.reset();
       final path = await _recorder.stop();
       setState(() => _recordingField = null);
       if (path == null) return;
@@ -131,6 +137,7 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
         _errorField = null;
         _errorText = null;
       });
+      widget.onDuration(field.id, seconds);
       widget.onAnswer(field.id, result.url!);
       widget.onChanged();
       return;
@@ -150,6 +157,9 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
     );
     if (!mounted) return;
     setState(() => _recordingField = field.id);
+    _clock
+      ..reset()
+      ..start();
     _cap?.cancel();
     _cap = Timer(_maxVoice, () {
       if (mounted && _recordingField == field.id) {
