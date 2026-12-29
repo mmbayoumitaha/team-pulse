@@ -6,14 +6,17 @@
  * and their role from Firestore, works out who should hear about the event
  * and what the notification says, then sends it with FCM HTTP v1.
  *
- * The scheduled handler runs every hour and sends each member their daily
- * reminder in their own local hour, plus the overdue sweep once a day. It also
- * catches anything the app missed: the app's notify call is fire and forget,
- * so a failed call is repaired by the next sweep.
+ * The scheduled handler runs every hour. It sends each member their daily
+ * reminder in their own local hour, and catches any task that has just crossed
+ * its due date - once, when it crosses, not again every hour. It also catches
+ * anything the app missed: the app's notify call is fire and forget, so a
+ * failed call is repaired by the next sweep.
  *
  * Secrets: FIREBASE_SERVICE_ACCOUNT_JSON (Worker secret). Project id: the
  * FIREBASE_PROJECT_ID var in wrangler.toml.
  */
+
+import { isNewlyOverdue, dayOf } from './overdue.js';
 
 const SCOPES = [
   'https://www.googleapis.com/auth/firebase.messaging',
@@ -524,11 +527,7 @@ async function dailyRun(env) {
   // once - the status moves to overdue, and the marker keeps it quiet even if
   // someone reopens the task later.
   for (const task of tasks) {
-    if (task.type !== 'core') continue;
-    if (['pendingReview', 'approved', 'overdue'].includes(task.status)) continue;
-    if (task.overdueNotifiedAt) continue;
-    const due = dayOf(task.dueDate);
-    if (!due || due >= today) continue;
+    if (!isNewlyOverdue(task, today)) continue;
     await patchDoc(env, token, `tasks/${task.id}`, {
       status: 'overdue',
       overdueNotifiedAt: new Date().toISOString(),
@@ -585,15 +584,6 @@ async function dailyRun(env) {
       }
     }
   }
-}
-
-function dayOf(value) {
-  if (!value) return '';
-  if (typeof value === 'string') return value.slice(0, 10);
-  if (value && typeof value === 'object' && value.seconds) {
-    return new Date(value.seconds * 1000).toISOString().slice(0, 10);
-  }
-  return '';
 }
 
 /**

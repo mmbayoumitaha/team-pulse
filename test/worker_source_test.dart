@@ -49,10 +49,13 @@ void main() {
   });
 
   test('an overdue task is announced once, not every hour', () {
-    expect(source, contains('if (task.overdueNotifiedAt) continue;'));
+    // The decision lives in overdue.js so it can be tested on its own; the
+    // sweep asks it before it writes anything.
+    expect(source, contains('if (!isNewlyOverdue(task, today)) continue;'));
     expect(source, contains('overdueNotifiedAt: new Date().toISOString()'));
-    // The status alone would not be enough: a reopened task crosses again.
-    expect(source, contains("['pendingReview', 'approved', 'overdue']"));
+    final decision = File('workers/notify/src/overdue.js').readAsStringSync();
+    expect(decision, contains('if (task.overdueNotifiedAt) return false;'));
+    expect(decision, contains("['pendingReview', 'approved', 'overdue']"));
   });
 
   test('the account endpoints exist and check the caller is a leader', () {
