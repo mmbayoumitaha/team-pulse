@@ -26,11 +26,15 @@ void main() {
 
   group('every write starts from membership', () {
     test('no allow statement writes without a member check', () {
+      // may() and mayOnTeam() both begin with isMember(), so a rule that
+      // asks for a permission still starts from membership.
       const membership = [
         'isMember()',
         'isLeader()',
         'isSubLead()',
         'isManager()',
+        'may(',
+        'mayOnTeam(',
       ];
       final offenders = <String>[];
       for (final statement in statements()) {
@@ -66,7 +70,7 @@ void main() {
     });
 
     test('the change-PIN flag belongs to the Worker alone', () {
-      expect(source, contains("!changedFields().has('mustChangePin')"));
+      expect(source, contains("!changedFields().hasAny(['mustChangePin'])"));
     });
 
     test('a blocker is signed by the member raising it', () {
@@ -78,31 +82,40 @@ void main() {
     });
 
     test('a blocker can be raised without moving the task forward', () {
-      expect(source, contains("!changedFields().has('status')"));
+      expect(source, contains("!changedFields().hasAny(['status'])"));
     });
   });
 
   group('who reviews and who hands out channels', () {
-    test('reviewing a report is a leader action only for now', () {
+    test('the assigner reviews, and never the author', () {
       final update = statements().firstWhere(
         (s) => s.startsWith('allow update') && s.contains('reviewedBy'),
       );
-      expect(update, contains('isLeader()'));
-      expect(update, isNot(contains('isManager()')));
+      // The decision is the task's: who set it, or - for a task you set for
+      // yourself - any leader or sub-lead. The author is refused first.
+      expect(update, contains('mayApprove(resource.data.taskId)'));
+      expect(update, contains('resource.data.userId != email()'));
+      final helper = source.substring(
+        source.indexOf('function mayApprove'),
+        source.indexOf('function isKnownAuditAction'),
+      );
+      expect(helper, contains("task.get('createdBy', '')"));
+      expect(helper, contains('assigner == assignee && isManager()'));
     });
 
     test('a sub-lead may add a sub-section, only a leader reshapes one', () {
       final create = statements().firstWhere(
-        (s) => s.startsWith('allow create') && s.contains('isManager()'),
+        (s) => s.startsWith('allow create') && s.contains("may('channel.manage'"),
       );
       // A sub-lead may create one, but the create may not name a lead: a
       // channel that already names its lead is one its creator could review
       // their own work through.
       expect(create, contains("get('leadUserId', null) == null"));
       final reshape = statements().firstWhere(
-        (s) => s.startsWith('allow update, delete') && s.contains('isLeader()'),
+        (s) => s.startsWith('allow update, delete'),
       );
-      expect(reshape, isNot(contains('isManager()')));
+      // Reshaping needs a scope wider than the sub-lead's own channel.
+      expect(reshape, contains("scopeOf('channel.manage') != 'ownChannel'"));
     });
   });
 
@@ -168,12 +181,14 @@ void main() {
         ),
         isTrue,
       );
-      // The database repeats it: the setting gates the channel-lead branch.
-      final review = statements().firstWhere(
-        (s) => s.startsWith('allow update') && s.contains('pendingReview'),
+      // The database repeats it: the channel-lead route lives in the helper
+      // the report rule asks, and the setting still gates it.
+      final helper = source.substring(
+        source.indexOf('function mayApprove'),
+        source.indexOf('function isKnownAuditAction'),
       );
-      expect(review, contains('channelLeadReviewOn()'));
-      expect(review, contains('nearestLeadIsMe('));
+      expect(helper, contains('channelLeadReviewOn()'));
+      expect(helper, contains('nearestLeadIsMe(task.channelPath)'));
     });
   });
 }

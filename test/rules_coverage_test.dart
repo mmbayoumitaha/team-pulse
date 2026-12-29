@@ -43,11 +43,12 @@ void main() {
       rules.indexOf('match /channels/'),
       rules.indexOf('match /tasks/'),
     );
-    expect(channels, contains('allow create: if isManager()'));
+    expect(channels, contains("may('channel.manage'"));
     // A sub-lead's channel may not name a lead, or they could review their
     // own reports through the channel they just made.
     expect(channels, contains("get('leadUserId', null) == null"));
-    expect(channels, contains('allow update, delete: if isLeader();'));
+    // Reshaping a channel is not the own-channel scope's to do.
+    expect(channels, contains("scopeOf('channel.manage') != 'ownChannel'"));
   });
 
   test('a channel lead in the path may review, under the team setting', () {
@@ -55,14 +56,16 @@ void main() {
       rules.indexOf('match /reports/'),
       rules.indexOf('match /alerts/'),
     );
-    expect(reports, contains('channelLeadReviewOn()'));
+    expect(reports, contains('mayApprove(resource.data.taskId)'));
     // The review path comes from the task, not from the report: the reporter
     // writes the report document, so its own channelPath cannot pick the
     // reviewer.
-    expect(
-      reports,
-      contains(r'tasks/$(resource.data.taskId)).data.channelPath'),
+    final helper = rules.substring(
+      rules.indexOf('function mayApprove'),
+      rules.indexOf('function isKnownAuditAction'),
     );
+    expect(helper, contains('channelLeadReviewOn()'));
+    expect(helper, contains('nearestLeadIsMe(task.channelPath)'));
     // Nobody reviews their own work.
     expect(reports, contains('resource.data.userId != email()'));
     // The reviewer still signs as themselves at the server's time.

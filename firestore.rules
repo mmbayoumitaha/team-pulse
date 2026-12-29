@@ -30,7 +30,7 @@ service cloud.firestore {
     }
 
     function role() {
-      return isMember() ? get(profilePath()).data.role : '';
+      return isMember() ? get(profilePath()).data.get('role', 'member') : '';
     }
 
     function isLeader() {
@@ -41,8 +41,61 @@ service cloud.firestore {
       return isMember() && role() == 'subLead';
     }
 
+    // Kept only where the scope is inherent - the member list itself. Every
+    // other check asks for a permission and a scope instead.
     function isManager() {
       return isLeader() || isSubLead();
+    }
+
+    // The scope a role gives a flag when the person has no override. A leader
+    // covers the whole team; a sub-lead covers their own channel and nothing
+    // else. Nobody but a leader hands out permissions, and the self-grant
+    // block below is what stops a leader handing them to themselves.
+    // A person's own override wins over the role default. One read of the
+    // profile per question: rules count every get() against a small budget.
+    function scopeOf(flag) {
+      let me = get(profilePath()).data;
+      let myRole = me.get('role', 'member');
+      let overrides = me.get('permissions', {'none': 'none'});
+      return overrides.get(flag,
+        myRole == 'leader' ? 'team'
+        : (myRole == 'subLead'
+          ? (flag in ['task.delete', 'member.manage', 'member.permissions']
+            ? 'none' : 'ownChannel')
+          : 'none'));
+    }
+
+    function mySubTeam() {
+      return isMember() ? get(profilePath()).data.get('subTeam', '') : '';
+    }
+
+    function subTeamOfChannel(id) {
+      return exists(channelDoc(id))
+        ? get(channelDoc(id)).data.get('subTeam', '') : '';
+    }
+
+    // The first three levels of the path, the deepest the app builds.
+    function pathInMySubTeam(path) {
+      let team = mySubTeam();
+      return (path.size() > 0 && subTeamOfChannel(path[0]) == team)
+        || (path.size() > 1 && subTeamOfChannel(path[1]) == team)
+        || (path.size() > 2 && subTeamOfChannel(path[2]) == team);
+    }
+
+    function inScope(scope, path) {
+      return scope == 'team'
+        || (scope == 'subTeam' && pathInMySubTeam(path))
+        || (scope == 'ownChannel' && nearestLeadIsMe(path));
+    }
+
+    // May this person use a permission on something filed at this path?
+    function may(flag, path) {
+      return isMember() && inScope(scopeOf(flag), path);
+    }
+
+    // Permissions that only mean anything for the whole team.
+    function mayOnTeam(flag) {
+      return isMember() && scopeOf(flag) == 'team';
     }
 
     function changedFields() {
@@ -79,6 +132,22 @@ service cloud.firestore {
         : (l1 != '' ? l1 == email() : (l0 != '' ? l0 == email() : false));
     }
 
+    // Who approves a submitted report.
+    //
+    // The person who set the task approves the work. A task you set for
+    // yourself has no such person, so any leader or sub-lead but you approves
+    // it - and the rule above has already refused the author.
+    function mayApprove(taskId) {
+      let task = get(/databases/$(database)/documents/tasks/$(taskId)).data;
+      let assigner = task.get('createdBy', '');
+      let assignee = task.get('assignedTo', '');
+      return assigner == email()
+        || (assigner == assignee && isManager())
+        // The team setting that lets a channel lead review their own channel
+        // stays: it is a second route to the same decision.
+        || (channelLeadReviewOn() && nearestLeadIsMe(task.channelPath));
+    }
+
     function isKnownAuditAction(action) {
       return action in [
         'createChannel',
@@ -93,15 +162,26 @@ service cloud.firestore {
     // Members and their profile fields.
     match /users/{userId} {
       allow read: if isMember();
-      allow create, delete: if isLeader();
+      allow create, delete: if mayOnTeam('member.manage');
       // A member owns their notification preferences and nothing else: the
       // streak and the reject rate are written by the server, never by the
       // member they describe.
       // The change-PIN flag is not writable here at all: only the Worker, with
       // the Admin SDK, raises or clears it.
-      allow update: if (isLeader()
-          || (userId == email() && changedFields().hasOnly(['notificationPrefs'])))
-        && !changedFields().has('mustChangePin');
+      // A role is chosen when the person is added and never changes; a person
+      // never edits their own flags, and the change-PIN flag stays with the
+      // Worker.
+      allow update: if isMember()
+        && !changedFields().hasAny(['mustChangePin'])
+        && !changedFields().hasAny(['role'])
+        && (
+          (userId == email() && changedFields().hasOnly(['notificationPrefs']))
+          || (userId != email() && changedFields().hasOnly(['permissions'])
+            && mayOnTeam('member.permissions'))
+          || (userId != email()
+            && changedFields().hasOnly(['name', 'subTeam', 'notificationPrefs'])
+            && mayOnTeam('member.manage'))
+        );
 
       // The push token lives away from the readable member document, so the
       // roster does not hand every member everyone else's device token. Only
@@ -120,9 +200,13 @@ service cloud.firestore {
       // brief gives them. Renaming and deleting stay with the leader. The lead
       // field stays empty on a sub-lead's create: a channel that already names
       // its lead is a channel its creator could then review through.
-      allow create: if isManager()
-          && (isLeader() || request.resource.data.get('leadUserId', null) == null);
-      allow update, delete: if isLeader();
+      allow create: if may('channel.manage', request.resource.data.path)
+          // A channel that names its lead is a channel its creator could
+          // review their own work through, so a sub-lead's create names none.
+          && (scopeOf('channel.manage') != 'ownChannel'
+            || request.resource.data.get('leadUserId', null) == null);
+      allow update, delete: if may('channel.manage', resource.data.path)
+          && scopeOf('channel.manage') != 'ownChannel';
     }
 
     // Tasks. Managers own the shape of a task. A member may move their own
@@ -133,19 +217,41 @@ service cloud.firestore {
       allow read: if isMember();
       // A manager shapes work for the team. A member's side task is their
       // own: it starts assigned to them, not to somebody else.
+      // The shape of a new task is fixed: it starts as todo, unblocked and
+      // unreviewed, by its own author, at the server's time. Without this a
+      // task could be created already approved.
       allow create: if isMember()
-        && (isManager()
-          || (request.resource.data.type == 'side'
-            && request.resource.data.assignedTo == email()));
-      allow update: if isManager()
-        || (isMember()
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'type', 'status', 'assignedTo', 'channelPath',
+          'milestone', 'dueDate', 'createdBy', 'createdAt', 'hasBlocker',
+          'blockerNote', 'blockerBy'
+        ])
+        && request.resource.data.status == 'todo'
+        && request.resource.data.get('hasBlocker', false) == false
+        && request.resource.data.get('blockerBy', null) == null
+        && !request.resource.data.keys().hasAny(['reviewedBy', 'reviewedAt'])
+        && request.resource.data.createdBy == email()
+        && request.resource.data.createdAt == request.time
+        && (
+          // A member's own side task, assigned to them and nobody else.
+          (request.resource.data.type == 'side'
+            && request.resource.data.assignedTo == email())
+          // Or work handed out by someone who may shape that channel; giving
+          // it to another person needs the reassign flag.
+          || (may('task.edit', request.resource.data.channelPath)
+            && (request.resource.data.assignedTo == email()
+              || may('task.reassign', request.resource.data.channelPath)))
+        );
+      allow update: if isMember()
+        && !changedFields().hasAny(['createdBy'])
+        && (
+        // The assignee moves their own task, and signs or clears its blocker.
+        (changedFields().hasOnly(
+            ['status', 'hasBlocker', 'blockerNote', 'blockerBy'])
           && resource.data.assignedTo == email()
-          && changedFields().hasOnly(
-            ['status', 'hasBlocker', 'blockerNote', 'blockerBy']
-          )
           // Moving forward is allowed; a blocker on its own leaves the status.
           && (
-            !changedFields().has('status')
+            !changedFields().hasAny(['status'])
             || request.resource.data.status in ['inProgress', 'pendingReview']
           )
           && request.resource.data.status != 'approved'
@@ -161,8 +267,25 @@ service cloud.firestore {
           && (
             request.resource.data.hasBlocker == true
             || request.resource.data.get('blockerBy', null) == null
-          ));
-      allow delete: if isLeader();
+          ))
+        // Reassigning is its own flag.
+        || (changedFields().hasOnly(['assignedTo'])
+          && !(resource.data.status in ['pendingReview', 'approved'])
+          && may('task.reassign', resource.data.channelPath))
+        // The reviewer closes the task, but never their own.
+        || (changedFields().hasOnly(['status'])
+          && resource.data.status == 'pendingReview'
+          && resource.data.assignedTo != email()
+          && request.resource.data.status in ['approved', 'inProgress']
+          && may('task.approve', resource.data.channelPath))
+        // Somebody who may shape that channel edits its fields, but never the
+        // review state, and never after the work has been submitted.
+        || (!changedFields().hasAny(
+            ['status', 'reviewedBy', 'reviewedAt', 'blockerBy', 'assignedTo'])
+          && !(resource.data.status in ['pendingReview', 'approved'])
+          && may('task.edit', resource.data.channelPath))
+        );
+      allow delete: if may('task.delete', resource.data.channelPath);
     }
 
     // Reports. A member writes their own report, for review only. Reviewing is
@@ -179,16 +302,10 @@ service cloud.firestore {
         && request.resource.data.status == 'pendingReview'
         // A new report is unreviewed; the review fields arrive later.
         && !request.resource.data.keys().hasAny(['reviewedBy', 'reviewedAt']);
-      allow update: if (isLeader()
-          || (channelLeadReviewOn()
-            // The review path comes from the task, not the report: the
-            // reporter writes the report document, so its own channelPath
-            // cannot decide who reviews it.
-            && nearestLeadIsMe(
-              get(/databases/$(database)/documents/tasks/$(resource.data.taskId)).data.channelPath
-            )
-            // Nobody reviews their own work.
-            && resource.data.userId != email()))
+      allow update: if isMember()
+        // Nobody reviews their own work, whatever their role.
+        && resource.data.userId != email()
+        && mayApprove(resource.data.taskId)
         && resource.data.status == 'pendingReview'
         && changedFields().hasOnly(
           ['status', 'rejectReason', 'reviewedBy', 'reviewedAt']
@@ -196,7 +313,8 @@ service cloud.firestore {
         // The reviewer can only sign as themselves, at the server's time.
         && request.resource.data.reviewedBy == email()
         && request.resource.data.reviewedAt == request.time;
-      allow delete: if isLeader();
+      allow delete: if may('task.delete',
+        get(/databases/$(database)/documents/tasks/$(resource.data.taskId)).data.channelPath);
     }
 
     // Alerts. Any member can raise a blocker alert, and it has to name them.
@@ -208,7 +326,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(
           ['type', 'taskId', 'audience', 'channelPath', 'message', 'createdAt']
         );
-      allow update, delete: if isLeader();
+      allow update: if isLeader();
+      // Clearing a blocker takes its alert with it, so a member may remove the
+      // alert they raised on a task that is theirs.
+      allow delete: if isMember()
+        && (isLeader()
+          || get(/databases/$(database)/documents/tasks/$(resource.data.taskId)).data.assignedTo == email());
     }
 
     // Audit log: append-only, and an entry can only claim a known action, by
