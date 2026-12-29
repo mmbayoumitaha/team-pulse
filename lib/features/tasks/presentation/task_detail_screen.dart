@@ -188,7 +188,9 @@ class _TaskDetailView extends StatelessWidget {
                         isMine: _isMine,
                         onSetBlocker: (blocked) =>
                             _setBlocker(context, blocked),
-                        onDelete: () => _deleteTask(context),
+                        onDelete: task.hasReports
+                            ? null
+                            : () => _deleteTask(context),
                       ),
                       if (_hasOwnSettings(task)) ...[
                         const SizedBox(height: Space.xl),
@@ -222,7 +224,8 @@ class _TaskSummaryCard extends StatelessWidget {
   final UserModel user;
   final bool isMine;
   final ValueChanged<bool> onSetBlocker;
-  final VoidCallback onDelete;
+  /// Null once the task carries a report: submitted work is not erasable.
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -378,7 +381,8 @@ class _TaskSummaryCard extends StatelessWidget {
                     PermissionFlag.taskDelete,
                     channelPath: task.channelPath,
                   ))
-                AppButtons.danger(context, s.deleteTask, onDelete),
+                if (onDelete != null)
+                  AppButtons.danger(context, s.deleteTask, onDelete),
             ],
           ),
         ],

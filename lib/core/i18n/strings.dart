@@ -147,6 +147,8 @@ abstract class AppStrings {
   String get proofRequired;
   String get voiceRequired;
   String get nothingRequired;
+  String get reportNeedsLink;
+  String get reportNeedsProof;
   String get lastLeaderBlocked;
   String get deleteTask;
   String deleteTaskTitle(String title);
@@ -553,6 +555,10 @@ class StringsEn extends AppStrings {
   String get voiceRequired => 'Voice note (required on this task)';
   @override
   String get nothingRequired => 'Nothing is required on this task.';
+  @override
+  String get reportNeedsLink => 'This task needs a link with the report.';
+  @override
+  String get reportNeedsProof => 'This task needs a voice note with the report.';
   @override
   String get notifyChannelsTitle => 'Channels that reach me';
   @override
@@ -1259,6 +1265,10 @@ class StringsAr extends AppStrings {
   String get voiceRequired => 'رسالة صوتية (مطلوبة في المهمة دي)';
   @override
   String get nothingRequired => 'المهمة دي مش مطلوب فيها حاجة.';
+  @override
+  String get reportNeedsLink => 'المهمة دي محتاجة لينك مع التقرير.';
+  @override
+  String get reportNeedsProof => 'المهمة دي محتاجة رسالة صوتية مع التقرير.';
   @override
   String get notifyChannelsTitle => 'القنوات اللي توصلني';
   @override

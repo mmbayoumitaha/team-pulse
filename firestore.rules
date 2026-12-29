@@ -229,6 +229,7 @@ service cloud.firestore {
             && request.resource.data.reminderHours >= 1))
         && request.resource.data.status == 'todo'
         && request.resource.data.get('hasBlocker', false) == false
+        && request.resource.data.get('hasReports', false) == false
         && request.resource.data.get('blockerBy', null) == null
         && !request.resource.data.keys().hasAny(['reviewedBy', 'reviewedAt'])
         && request.resource.data.createdBy == email()
@@ -243,8 +244,15 @@ service cloud.firestore {
             && (request.resource.data.assignedTo == email()
               || may('task.reassign', request.resource.data.channelPath)))
         );
+      // hasReports is the flag that locks a task once work has been handed
+      // in. Any member may set it on a task that has a report; nobody may take
+      // it off again, so it cannot be cleared to make a task deletable.
       allow update: if isMember()
-        && !changedFields().hasAny(['createdBy'])
+        && changedFields().hasOnly(['hasReports'])
+        && request.resource.data.hasReports == true
+        && resource.data.get('hasReports', false) == false;
+      allow update: if isMember()
+        && !changedFields().hasAny(['createdBy', 'hasReports'])
         && (
         // The assignee moves their own task, and signs or clears its blocker.
         (changedFields().hasOnly(
@@ -289,8 +297,15 @@ service cloud.firestore {
       // Deleting your own task is the escape hatch the approval rule closes:
       // a person does not remove the work assigned to them, whatever their
       // role. Someone else's task is the leader's, with task.delete in scope.
+      //
+      // Work that has been handed in cannot be erased at all: once a report
+      // exists the task carries hasReports, and a task carrying it can never
+      // be deleted by anybody, whatever their role. That closes the route
+      // around the assignee check - reassign the task, then delete it - with
+      // a guarantee about the work rather than a rule about who moves what.
       allow delete: if may('task.delete', resource.data.channelPath)
-        && resource.data.assignedTo != email();
+        && resource.data.assignedTo != email()
+        && resource.data.get('hasReports', false) == false;
     }
 
     // Reports. A member writes their own report, for review only. Reviewing is

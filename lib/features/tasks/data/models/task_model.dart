@@ -38,6 +38,10 @@ class TaskModel {
   final List<String> channelPath;
   final DateTime dueDate;
   final bool hasBlocker;
+
+  /// Set once a report has been handed in. The rules refuse to delete a task
+  /// carrying it, whoever asks, so submitted work cannot be erased.
+  final bool hasReports;
   final String? blockerNote;
 
   /// Who raised the current blocker, and when the task was created.
@@ -70,6 +74,7 @@ class TaskModel {
     required this.channelPath,
     required this.dueDate,
     this.hasBlocker = false,
+    this.hasReports = false,
     this.blockerNote,
     this.blockerBy,
     this.createdAt,
@@ -103,6 +108,7 @@ class TaskModel {
     channelPath: List<String>.from(map['channelPath'] ?? const []),
     dueDate: (map['dueDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
     hasBlocker: map['hasBlocker'] ?? false,
+    hasReports: map['hasReports'] ?? false,
     blockerNote: map['blockerNote'],
     blockerBy: map['blockerBy'],
     createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
@@ -138,6 +144,7 @@ class TaskModel {
     'channelPath': channelPath,
     'dueDate': Timestamp.fromDate(dueDate),
     'hasBlocker': hasBlocker,
+    if (hasReports) 'hasReports': hasReports,
     'blockerNote': blockerNote,
     if (blockerBy != null) 'blockerBy': blockerBy,
     if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),

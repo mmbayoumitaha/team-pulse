@@ -66,12 +66,20 @@ class ReportCubit extends Cubit<ReportState> {
       }
 
       final wordCount = countMeaningfulWords(whatDone, whatLearned);
-      if (wordCount < config.minReportWords) {
-        emit(
-          ReportError(
-            (s) => s.reportTooShort(config.minReportWords, wordCount),
-          ),
-        );
+      // The task decides: its own word count, and whether it wants written
+      // text, links or proof at all.
+      final needsText = task.requireText ?? true;
+      final minWords = task.minWords ?? config.minReportWords;
+      if (needsText && wordCount < minWords) {
+        emit(ReportError((s) => s.reportTooShort(minWords, wordCount)));
+        return;
+      }
+      if ((task.requireLinks ?? false) && (proofUrl ?? '').trim().isEmpty) {
+        emit(ReportError((s) => s.reportNeedsLink));
+        return;
+      }
+      if ((task.requireProof ?? false) && (voiceUrl ?? '').trim().isEmpty) {
+        emit(ReportError((s) => s.reportNeedsProof));
         return;
       }
 
@@ -96,6 +104,11 @@ class ReportCubit extends Cubit<ReportState> {
       await _firestore.collection('reports').add(report.toMap());
       await _firestore.collection('tasks').doc(task.id).update({
         'status': TaskStatus.pendingReview.name,
+      });
+      // Work has been handed in, so the task is locked: the rules refuse to
+      // delete a task carrying this flag, whoever asks.
+      await _firestore.collection('tasks').doc(task.id).update({
+        'hasReports': true,
       });
       emit(ReportSuccess((s) => s.reportSubmitted));
     } catch (e) {
