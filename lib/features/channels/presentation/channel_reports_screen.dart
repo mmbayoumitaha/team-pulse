@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/i18n/strings.dart';
+import '../../../core/policies/policy_engine.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../auth/data/models/user_model.dart';
@@ -98,7 +99,8 @@ class ChannelReportsScreen extends StatelessWidget {
       context: context,
       members: members.state,
       parent: parent,
-      canSetLead: user.isLeader,
+      canSetLead:
+          user.scopeOf(PermissionFlag.channelManage) != PermissionScope.ownChannel,
     );
     if (draft == null) return;
     final saved = await cubit.saveChannel(
@@ -130,7 +132,8 @@ class ChannelReportsScreen extends StatelessWidget {
             s.newSubChannel,
             () => Navigator.of(context).pop('sub'),
           ),
-          if (user.isLeader) ...[
+          if (user.scopeOf(PermissionFlag.channelManage) !=
+              PermissionScope.ownChannel) ...[
             AppButtons.text(
               context,
               s.editChannel,
@@ -299,7 +302,7 @@ class ChannelReportsScreen extends StatelessWidget {
                 subtitle: s.subTeam(channel.subTeam),
                 showBack: true,
                 actions: [
-                  if (user.canManageTasks)
+                  if (user.can(PermissionFlag.channelManage, channelPath: channel.path))
                     BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
                       builder: (context, state) => state is ChannelFeedLoaded
                           ? IconButton(

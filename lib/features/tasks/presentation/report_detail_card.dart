@@ -89,6 +89,7 @@ class ReportDetailCard extends StatelessWidget {
           config: config,
           channelPath: report.channelPath,
           channelLeadsById: _leads(feed),
+          reportAuthor: report.userId,
         );
     final reviewer = report.reviewedBy == null
         ? null

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config_model.dart';
 import '../../../core/i18n/strings.dart';
+import '../../../core/policies/policy_engine.dart';
 import '../../../core/services/notify_client.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
@@ -126,7 +127,13 @@ class _TaskDetailView extends StatelessWidget {
       confirmLabel: s.deleteTaskConfirm,
     );
     if (!confirmed) return;
-    await cubit.deleteTask(task, isLeader: user.isLeader);
+    await cubit.deleteTask(
+      task,
+      isLeader: user.can(
+        PermissionFlag.taskDelete,
+        channelPath: task.channelPath,
+      ),
+    );
     messenger.showSnackBar(SnackBar(content: Text(s.taskDeleted(task.title))));
     navigator.pop();
   }
@@ -360,7 +367,7 @@ class _TaskSummaryCard extends StatelessWidget {
                 task.hasBlocker ? s.blocked : s.blocker,
                 () => onSetBlocker(!task.hasBlocker),
               ),
-              if (user.isLeader)
+              if (user.can(PermissionFlag.taskDelete, channelPath: task.channelPath))
                 AppButtons.danger(context, s.deleteTask, onDelete),
             ],
           ),

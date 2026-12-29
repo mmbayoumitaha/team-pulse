@@ -102,6 +102,7 @@ class ReportEntryCard extends StatelessWidget {
           config: context.watch<AppConfigCubit>().state,
           channelPath: report.channelPath,
           channelLeadsById: leads,
+          reportAuthor: report.userId,
         );
     return AppCard(
       child: Column(

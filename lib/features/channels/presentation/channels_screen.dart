@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/i18n/strings.dart';
+import '../../../core/policies/policy_engine.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../../core/ui/meta_row.dart';
@@ -84,7 +85,7 @@ class ChannelsView extends StatelessWidget {
             icon: Icons.account_tree_outlined,
             title: s.noChannelsTitle,
             message: s.noChannelsMessage,
-            action: user.canManageTasks
+            action: user.can(PermissionFlag.channelManage)
                 ? AppButtons.tonal(
                     context,
                     s.newChannel,
@@ -108,7 +109,7 @@ class ChannelsView extends StatelessWidget {
           children: [
             SectionHeader(
               title: s.channelsSection,
-              trailing: user.canManageTasks
+              trailing: user.can(PermissionFlag.channelManage)
                   ? AppButtons.text(
                       context,
                       s.newChannel,

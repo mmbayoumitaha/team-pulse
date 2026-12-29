@@ -80,7 +80,12 @@ class PolicyEngine {
     required AppConfigModel config,
     required List<String> channelPath,
     required Map<String, String?> channelLeadsById,
-  }) => channelLeadMayReview(
+    /// Who wrote the report. Nobody reviews their own work, whatever their
+    /// role or their channel - the database refuses it too.
+    String? reportAuthor,
+  }) =>
+      (reportAuthor == null || reportAuthor != userId) &&
+      channelLeadMayReview(
     userId: userId,
     isLeader: isLeader,
     config: config,
@@ -116,4 +121,25 @@ class PolicyEngine {
     required bool isLeader,
     required bool isSubLead,
   }) => isLeader || isSubLead;
+}
+
+/// The screens ask the same question the rules ask: may this person use this
+/// permission here? Kept as an extension so a call site reads
+/// `user.can(PermissionFlag.taskDelete, channelPath: task.channelPath)`.
+extension UserPermissions on UserModel {
+  PermissionScope scopeOf(PermissionFlag flag) =>
+      PolicyEngine.scopeFor(this, flag);
+
+  bool can(
+    PermissionFlag flag, {
+    List<String> channelPath = const [],
+    Map<String, String?> channelLeads = const {},
+    Map<String, String> channelSubTeams = const {},
+  }) => PolicyEngine.can(
+    user: this,
+    flag: flag,
+    channelPath: channelPath,
+    channelLeads: channelLeads,
+    channelSubTeams: channelSubTeams,
+  );
 }

@@ -14,7 +14,10 @@ void main() {
   ).readAsStringSync();
 
   test('a manager can open the channel menu and add a sub-channel', () {
-    expect(screen, contains('if (user.canManageTasks)'));
+    expect(
+      screen,
+      contains('user.can(PermissionFlag.channelManage, channelPath: channel.path)'),
+    );
     expect(screen, contains('s.newSubChannel'));
     expect(screen, contains('Future<void> _createSubChannel('));
     // The branch is created under the channel being looked at.
@@ -29,6 +32,9 @@ void main() {
   test('a sub-lead cannot name a lead on the channel they create', () {
     expect(form, contains('canSetLead'));
     expect(form, contains('leadUserId: widget.canSetLead ? _leadUserId : null'));
-    expect(screen, contains('canSetLead: user.isLeader'));
+    expect(
+      screen,
+      contains('user.scopeOf(PermissionFlag.channelManage) != PermissionScope.ownChannel'),
+    );
   });
 }

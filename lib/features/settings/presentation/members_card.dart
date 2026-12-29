@@ -82,20 +82,6 @@ class MembersCard extends StatelessWidget {
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _setRole(
-    BuildContext context,
-    UserModel member,
-    UserRole role,
-  ) async {
-    final s = context.strings;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await context.read<MembersCubit>().setRole(member.id, role);
-    } on StateError {
-      messenger.showSnackBar(SnackBar(content: Text(s.lastLeaderBlocked)));
-    }
-  }
-
   Future<void> _removeMember(BuildContext context, UserModel member) async {
     final s = context.strings;
     final cubit = context.read<MembersCubit>();
@@ -177,24 +163,6 @@ class MembersCard extends StatelessWidget {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  PopupMenuButton<UserRole>(
-                    tooltip: s.changeRole,
-                    onSelected: (role) => _setRole(context, member, role),
-                    itemBuilder: (_) => [
-                      PopupMenuItem(
-                        value: UserRole.leader,
-                        child: Text(s.role('leader')),
-                      ),
-                      PopupMenuItem(
-                        value: UserRole.subLead,
-                        child: Text(s.role('subLead')),
-                      ),
-                      PopupMenuItem(
-                        value: UserRole.member,
-                        child: Text(s.role('member')),
-                      ),
-                    ],
-                  ),
                   IconButton(
                     tooltip: s.resetPin,
                     onPressed: () => _resetPin(context, member),
