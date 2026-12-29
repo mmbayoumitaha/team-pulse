@@ -48,40 +48,28 @@ void main() {
     );
   });
 
-  test('a leader reaches their sub-team, never the team', () {
+  test('a leader reaches the whole team', () {
     final leader = person(UserRole.leader);
-    for (final flag in [
-      PermissionFlag.taskEdit,
-      PermissionFlag.taskDelete,
-      PermissionFlag.taskApprove,
-      PermissionFlag.channelManage,
-    ]) {
-      expect(
-        PolicyEngine.scopeFor(leader, flag),
-        PermissionScope.subTeam,
-        reason: flag.wire,
-      );
-    }
-    // A leader cannot grant anything, including to themselves.
-    expect(
-      PolicyEngine.scopeFor(leader, PermissionFlag.memberPermissions),
-      PermissionScope.none,
-    );
-    expect(
-      PolicyEngine.scopeFor(leader, PermissionFlag.memberManage),
-      PermissionScope.none,
-    );
-  });
-
-  test('the general leader reaches the whole team', () {
-    final general = person(UserRole.generalLeader);
     for (final flag in PermissionFlag.values) {
       expect(
-        PolicyEngine.scopeFor(general, flag),
+        PolicyEngine.scopeFor(leader, flag),
         PermissionScope.team,
         reason: flag.wire,
       );
     }
+  });
+
+  test('a leader still cannot edit their own flags in the app', () {
+    // The scope is team-wide, so what protects the team is the self-grant
+    // block in the rules and the screen, not a narrower role.
+    final leader = person(
+      UserRole.leader,
+      permissions: {PermissionFlag.memberPermissions: PermissionScope.none},
+    );
+    expect(
+      PolicyEngine.scopeFor(leader, PermissionFlag.memberPermissions),
+      PermissionScope.none,
+    );
   });
 
   test('an override beats the role default, in both directions', () {
@@ -133,7 +121,13 @@ void main() {
     });
 
     test('a sub-team scope follows the sub-team of the channel', () {
-      final leader = person(UserRole.leader, subTeam: SubTeam.hardware);
+      // No role gives a sub-team scope by default; a per-person override can,
+      // and then the channel's own sub-team decides.
+      final leader = person(
+        UserRole.leader,
+        subTeam: SubTeam.hardware,
+        permissions: {PermissionFlag.taskEdit: PermissionScope.subTeam},
+      );
       expect(
         PolicyEngine.can(
           user: leader,

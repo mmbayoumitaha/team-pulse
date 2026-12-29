@@ -1,9 +1,8 @@
 import '../../../../core/config/app_config_model.dart';
 
-/// The four tiers. A general leader is above a leader: only they hand out
-/// permissions, and their scope is the whole team. A role is chosen when the
-/// person is added and never changes afterwards.
-enum UserRole { generalLeader, leader, subLead, member }
+/// Three roles and no tier above them. A role is chosen when the person is
+/// added and never changes afterwards.
+enum UserRole { leader, subLead, member }
 
 enum SubTeam { software, hardware, mechanical }
 
@@ -63,9 +62,7 @@ class UserModel {
     this.permissions = const {},
   });
 
-  bool get isGeneralLeader => role == UserRole.generalLeader;
-  bool get isLeader =>
-      role == UserRole.leader || role == UserRole.generalLeader;
+  bool get isLeader => role == UserRole.leader;
   bool get isSubLead => role == UserRole.subLead;
   bool get canManageTasks =>
       isLeader || role == UserRole.subLead;

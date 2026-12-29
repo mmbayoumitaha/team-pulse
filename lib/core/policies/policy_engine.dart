@@ -4,40 +4,21 @@ import '../../features/auth/data/models/user_model.dart';
 class PolicyEngine {
   /// The scope a role gives a flag when the person has no override.
   ///
-  /// A leader's scope is their sub-team; only the general leader reaches the
-  /// whole team. Nobody but the general leader hands out permissions, so a
-  /// leader cannot grant themselves anything.
+  /// A leader covers the whole team: there is no tier above them, and a
+  /// sub-team-scoped leader could not set the team up. A sub-lead covers their
+  /// own channel and everything under it, and nothing else.
   static PermissionScope defaultScope(UserRole role, PermissionFlag flag) {
-    final general = role == UserRole.generalLeader;
-    final leader = role == UserRole.leader;
-    final subLead = role == UserRole.subLead;
+    if (role == UserRole.leader) return PermissionScope.team;
+    if (role != UserRole.subLead) return PermissionScope.none;
     return switch (flag) {
+      PermissionFlag.taskDelete ||
       PermissionFlag.memberManage ||
-      PermissionFlag.memberPermissions => general
-          ? PermissionScope.team
-          : PermissionScope.none,
-      PermissionFlag.notifyAll => general
-          ? PermissionScope.team
-          : leader
-          ? PermissionScope.subTeam
-          : subLead
-          ? PermissionScope.ownChannel
-          : PermissionScope.none,
-      PermissionFlag.taskDelete => general
-          ? PermissionScope.team
-          : leader
-          ? PermissionScope.subTeam
-          : PermissionScope.none,
+      PermissionFlag.memberPermissions => PermissionScope.none,
       PermissionFlag.channelManage ||
       PermissionFlag.taskEdit ||
       PermissionFlag.taskApprove ||
-      PermissionFlag.taskReassign => general
-          ? PermissionScope.team
-          : leader
-          ? PermissionScope.subTeam
-          : subLead
-          ? PermissionScope.ownChannel
-          : PermissionScope.none,
+      PermissionFlag.taskReassign ||
+      PermissionFlag.notifyAll => PermissionScope.ownChannel,
     };
   }
 
