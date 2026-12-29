@@ -50,7 +50,12 @@ jobs:
           EOF
 
       - run: flutter pub get
-      - run: flutter build apk --release
+
+      # The version code has to go up with every build, or Android refuses the
+      # new APK over the old one and the phone has to be wiped clean first.
+      # The run number only ever climbs, so it is the code, and the version
+      # name carries it too so the app can see which build it is running.
+      - run: flutter build apk --release --build-number=${{ github.run_number }}
 
       - name: Check the APK is an APK
         run: |
