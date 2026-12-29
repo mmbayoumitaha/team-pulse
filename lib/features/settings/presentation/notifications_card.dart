@@ -2,11 +2,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config_model.dart';
+import '../../../core/services/push_service.dart';
 import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../channels/cubit/channel_feed_cubit.dart';
+import '../../auth/cubit/auth_cubit.dart';
 import '../../channels/data/models/channel_model.dart';
 import '../../members/cubit/members_cubit.dart';
 
@@ -22,10 +24,46 @@ class NotificationsCard extends StatefulWidget {
 class _NotificationsCardState extends State<NotificationsCard> {
   late UserNotificationPrefs _prefs;
 
+  /// Whether this device has registered for push at all. A person whose phone
+  /// never registered gets nothing, and until now nothing said so: the screen
+  /// looked the same either way.
+  bool? _registered;
+
   @override
   void initState() {
     super.initState();
     _prefs = widget.user.notificationPrefs;
+    _readRegistration();
+  }
+
+  Future<void> _readRegistration() async {
+    try {
+      final registered = await context.read<AuthCubit>().hasPushToken();
+      if (mounted) setState(() => _registered = registered);
+    } catch (_) {
+      if (mounted) setState(() => _registered = null);
+    }
+  }
+
+  /// Asks the device for its push token and writes it where the Worker reads
+  /// it. A phone that never did this is the commonest reason for silence.
+  Future<void> _registerDevice() async {
+    final s = context.strings;
+    final messenger = ScaffoldMessenger.of(context);
+    final auth = context.read<AuthCubit>();
+    final token = await PushService.token();
+    if (token == null || token.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(s.deviceRegisterFailed)));
+      return;
+    }
+    try {
+      // One writer for the private document: the auth cubit owns it.
+      await auth.updateFcmToken(token);
+      messenger.showSnackBar(SnackBar(content: Text(s.deviceRegisteredNow)));
+      await _readRegistration();
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.deviceRegisterFailed)));
+    }
   }
 
   Future<void> _save() async {
@@ -125,6 +163,33 @@ class _NotificationsCardState extends State<NotificationsCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(title: s.notifications),
+          const SizedBox(height: Space.xs),
+          Row(
+            children: [
+              Icon(
+                _registered == true
+                    ? Icons.phone_android
+                    : Icons.phonelink_erase_outlined,
+                size: Sizes.iconXs,
+                color: _registered == true
+                    ? context.colors.accent
+                    : context.colors.rejected,
+              ),
+              const SizedBox(width: Space.xs),
+              Expanded(
+                child: Text(
+                  _registered == true
+                      ? s.deviceRegistered
+                      : s.deviceNotRegistered,
+                  style: TypeScale.bodySmall.copyWith(
+                    color: context.colors.textMuted,
+                  ),
+                ),
+              ),
+              if (_registered != true)
+                AppButtons.text(context, s.registerDevice, _registerDevice),
+            ],
+          ),
           _row(
             s.eventBlockers,
             _prefs.blocker,

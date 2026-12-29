@@ -163,6 +163,24 @@ class AuthCubit extends Cubit<AuthState> {
         }, SetOptions(merge: true));
   }
 
+  /// Whether this account has a device registered for push. The token itself
+  /// never leaves the private document; this only answers yes or no.
+  Future<bool> hasPushToken() async {
+    final current = state;
+    if (current is! AuthAuthenticated) return false;
+    try {
+      final doc = await _firestore
+          .collection('users')
+          .doc(current.user.id)
+          .collection('private')
+          .doc('push')
+          .get();
+      return (doc.data()?['fcmToken'] ?? '').toString().isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Re-reads the member document, so a cleared change-PIN flag takes effect
   /// without signing out.
   Future<void> reloadMember() async {

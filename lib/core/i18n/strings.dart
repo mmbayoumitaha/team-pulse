@@ -149,6 +149,11 @@ abstract class AppStrings {
   String get nothingRequired;
   String get reportNeedsLink;
   String get reportNeedsProof;
+  String get deviceRegistered;
+  String get deviceNotRegistered;
+  String get registerDevice;
+  String get deviceRegisteredNow;
+  String get deviceRegisterFailed;
   String get lastLeaderBlocked;
   String get deleteTask;
   String deleteTaskTitle(String title);
@@ -559,6 +564,18 @@ class StringsEn extends AppStrings {
   String get reportNeedsLink => 'This task needs a link with the report.';
   @override
   String get reportNeedsProof => 'This task needs a voice note with the report.';
+  @override
+  String get deviceRegistered => 'This device is registered for alerts.';
+  @override
+  String get deviceNotRegistered =>
+      'This device has not registered for alerts, so nothing will arrive here.';
+  @override
+  String get registerDevice => 'Register';
+  @override
+  String get deviceRegisteredNow => 'This device is registered now.';
+  @override
+  String get deviceRegisterFailed =>
+      'Could not register this device for alerts.';
   @override
   String get notifyChannelsTitle => 'Channels that reach me';
   @override
@@ -1269,6 +1286,17 @@ class StringsAr extends AppStrings {
   String get reportNeedsLink => 'المهمة دي محتاجة لينك مع التقرير.';
   @override
   String get reportNeedsProof => 'المهمة دي محتاجة رسالة صوتية مع التقرير.';
+  @override
+  String get deviceRegistered => 'الجهاز ده متسجل للتنبيهات.';
+  @override
+  String get deviceNotRegistered =>
+      'الجهاز ده مش متسجل للتنبيهات، فمش هيوصل عليه حاجة.';
+  @override
+  String get registerDevice => 'سجّل';
+  @override
+  String get deviceRegisteredNow => 'الجهاز اتسجل دلوقتي.';
+  @override
+  String get deviceRegisterFailed => 'مقدرتش أسجل الجهاز للتنبيهات.';
   @override
   String get notifyChannelsTitle => 'القنوات اللي توصلني';
   @override

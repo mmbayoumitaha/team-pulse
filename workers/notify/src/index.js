@@ -324,7 +324,7 @@ async function handleNotify({ env, caller, body }) {
     for (const person of recipients) {
       if (!passesFilters(person, message.context)) continue;
       if (!wantsPush(person, message.pref)) continue;
-      const ok = await sendPush(
+      const result = await sendPush(
         env,
         token,
         person.token,
@@ -335,7 +335,11 @@ async function handleNotify({ env, caller, body }) {
         // muted without touching the rest.
         wantsSound(person.prefs, message.pref),
       );
-      if (ok) sent += 1;
+      if (result.ok) {
+        sent += 1;
+      } else {
+        await recordPushFailure(env, token, targetId, kind, result);
+      }
     }
   }
   return json({ sent });
@@ -985,7 +989,7 @@ function encodeValue(value) {
 /* ----------------------------------------------------------------------- FCM */
 
 async function sendPush(env, token, deviceToken, title, body, data, sound = true) {
-  if (!deviceToken) return false;
+  if (!deviceToken) return { ok: false, status: 0, detail: 'no device token' };
   const response = await fetch(
     `https://fcm.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/messages:send`,
     {
@@ -1009,8 +1013,32 @@ async function sendPush(env, token, deviceToken, title, body, data, sound = true
       }),
     },
   );
-  if (!response.ok) return false;
-  return true;
+  if (!response.ok) {
+    // The body says why: a wrong project, a missing permission, an expired
+    // token. It goes back to the caller so the failure can be recorded.
+    const detail = (await response.text().catch(() => '')).slice(0, 300);
+    return { ok: false, status: response.status, detail };
+  }
+  return { ok: true, status: response.status, detail: '' };
+}
+
+/**
+ * A push that FCM refused is a fact, not a log line: it lands in the alerts
+ * collection, tied to the task, where a person can read why nothing arrived.
+ */
+async function recordPushFailure(env, token, taskId, kind, result) {
+  if (!taskId) return;
+  try {
+    await createDoc(env, token, 'alerts', {
+      type: 'pushFailed',
+      taskId,
+      channelPath: [],
+      message: `A ${kind} push could not be delivered: FCM ${result.status} ${result.detail}`.trim(),
+      createdAt: new Date().toISOString(),
+    });
+  } catch (_) {
+    // Nothing else to do; the send already failed and the caller counts it.
+  }
 }
 
 /* ------------------------------------------------------------------- helpers */
