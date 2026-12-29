@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config_model.dart';
+import '../../../core/services/notify_client.dart';
 import '../../../core/services/push_service.dart';
 import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
@@ -29,6 +30,9 @@ class _NotificationsCardState extends State<NotificationsCard> {
   /// looked the same either way.
   bool? _registered;
 
+  /// What the Worker answered the last time this device was tested.
+  String? _testResult;
+
   @override
   void initState() {
     super.initState();
@@ -43,6 +47,23 @@ class _NotificationsCardState extends State<NotificationsCard> {
     } catch (_) {
       if (mounted) setState(() => _registered = null);
     }
+  }
+
+  /// Sends one alert to this device and shows what the Worker said, so a
+  /// person can check their own phone without disturbing the team.
+  Future<void> _sendTest() async {
+    final s = context.strings;
+    setState(() => _testResult = null);
+    final result = await defaultNotifyClient().sendAndExplain(
+      kind: 'test',
+      targetId: widget.user.id,
+    );
+    if (!mounted) return;
+    setState(() {
+      _testResult = result.ok
+          ? s.testAlertSent(result.sent)
+          : s.testAlertFailed(result.detail);
+    });
   }
 
   /// Asks the device for its push token and writes it where the Worker reads
@@ -188,6 +209,23 @@ class _NotificationsCardState extends State<NotificationsCard> {
               ),
               if (_registered != true)
                 AppButtons.text(context, s.registerDevice, _registerDevice),
+            ],
+          ),
+          const SizedBox(height: Space.xs),
+          Row(
+            children: [
+              AppButtons.text(context, s.sendTestAlert, _sendTest),
+              if (_testResult != null) ...[
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Text(
+                    _testResult!,
+                    style: TypeScale.bodySmall.copyWith(
+                      color: context.colors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
           _row(

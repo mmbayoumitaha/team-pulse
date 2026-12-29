@@ -166,6 +166,9 @@ abstract class AppStrings {
   String get ungrouped;
   String get deleteLink;
   String get linkAddFailed;
+  String get sendTestAlert;
+  String testAlertSent(int count);
+  String testAlertFailed(String why);
   String get lastLeaderBlocked;
   String get deleteTask;
   String deleteTaskTitle(String title);
@@ -612,6 +615,14 @@ class StringsEn extends AppStrings {
   String get deleteLink => 'Delete link';
   @override
   String get linkAddFailed => 'The link was not saved.';
+  @override
+  String get sendTestAlert => 'Send me a test alert';
+  @override
+  String testAlertSent(int count) => count == 1
+      ? 'The Worker sent it to 1 device.'
+      : 'The Worker sent it to $count devices.';
+  @override
+  String testAlertFailed(String why) => 'The Worker refused it: $why';
   @override
   String get notifyChannelsTitle => 'Channels that reach me';
   @override
@@ -1357,6 +1368,14 @@ class StringsAr extends AppStrings {
   String get deleteLink => 'امسح اللينك';
   @override
   String get linkAddFailed => 'اللينك ما اتسجلش.';
+  @override
+  String get sendTestAlert => 'ابعتلي تنبيه تجربة';
+  @override
+  String testAlertSent(int count) => count == 1
+      ? 'الوركر بعته لجهاز واحد.'
+      : 'الوركر بعته لـ $count أجهزة.';
+  @override
+  String testAlertFailed(String why) => 'الوركر رفضه: $why';
   @override
   String get notifyChannelsTitle => 'القنوات اللي توصلني';
   @override

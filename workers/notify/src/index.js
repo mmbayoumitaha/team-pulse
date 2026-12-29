@@ -27,7 +27,7 @@ const SCOPES = [
 // The one name-to-email rule, shared with the app through the case table.
 import { emailForName } from './name_to_email.js';
 
-const ALLOWED_KINDS = new Set(['report', 'blocker', 'review']);
+const ALLOWED_KINDS = new Set(['report', 'blocker', 'review', 'test']);
 const ANDROID_CHANNEL = 'teampulse_default';
 // The app creates both channels; Android 8+ takes the sound from the channel,
 // so muting one event means sending it down the silent channel.
@@ -318,8 +318,10 @@ async function handleNotify({ env, caller, body }) {
 
   let sent = 0;
   for (const message of plan.messages) {
+    // Nobody is told about their own action - except a test, which is aimed
+    // at the person who asked for it.
     const recipients = message.recipients.filter(
-      (r) => r.token && r.token !== callerToken,
+      (r) => r.token && (kind === 'test' || r.token !== callerToken),
     );
     for (const person of recipients) {
       if (!passesFilters(person, message.context)) continue;
@@ -353,6 +355,27 @@ async function handleNotify({ env, caller, body }) {
  */
 async function planNotification(env, token, kind, targetId, caller) {
   const token_ = token;
+  if (kind === 'test') {
+    // A test goes to the person who asked for it and nobody else: it is how a
+    // member checks their own device without disturbing the team.
+    const person = await getDoc(env, token_, `users/${caller.email}`);
+    return {
+      messages: [
+        {
+          pref: 'blocker',
+          recipients: [
+            {
+              email: caller.email,
+              token: await pushToken(env, token_, caller.email),
+              prefs: person ? person.notificationPrefs : undefined,
+            },
+          ],
+          title: 'TeamPulse test alert',
+          body: 'If you can read this, alerts reach this device.',
+        },
+      ],
+    };
+  }
   if (kind === 'report') {
     const task = await getDoc(env, token_, `tasks/${targetId}`);
     if (!task) return null;

@@ -102,6 +102,44 @@ class NotifyClient {
     }
   }
 
+  /// The same send, but it hands back what the Worker said: how many devices
+  /// it reached, or why it refused. A person checking their own device needs
+  /// the reason on screen, not only in Firestore.
+  Future<({bool ok, int sent, String detail})> sendAndExplain({
+    required String kind,
+    required String targetId,
+  }) async {
+    final url = endpoint;
+    if (url == null || url.isEmpty) {
+      return (ok: false, sent: 0, detail: 'no endpoint');
+    }
+    try {
+      final token = await _token();
+      if (token == null || token.isEmpty) {
+        return (ok: false, sent: 0, detail: 'not signed in');
+      }
+      final response = await http
+          .post(
+            Uri.parse(url),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({'kind': kind, 'targetId': targetId}),
+          )
+          .timeout(const Duration(seconds: 20));
+      final body = jsonDecode(response.body.isEmpty ? '{}' : response.body);
+      if (response.statusCode != 200) {
+        final error = body is Map ? (body['error'] ?? 'failed') : 'failed';
+        return (ok: false, sent: 0, detail: '$error (${response.statusCode})');
+      }
+      final sent = body is Map && body['sent'] is int ? body['sent'] as int : 0;
+      return (ok: true, sent: sent, detail: 'sent');
+    } catch (e) {
+      return (ok: false, sent: 0, detail: '$e');
+    }
+  }
+
   /// package:http, because dart:io's HttpClient does not exist in a browser
   /// and every notification sent from the web build died on construction.
   static Future<void> _httpPost(
