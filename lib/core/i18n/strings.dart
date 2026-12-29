@@ -125,6 +125,8 @@ abstract class AppStrings {
   String get scopeOwnChannel;
   String get scopeTeam;
   String permissionFlag(String wire);
+  String get notifyChannelsTitle;
+  String get notifyPeopleTitle;
   String get lastLeaderBlocked;
   String get deleteTask;
   String deleteTaskTitle(String title);
@@ -491,6 +493,10 @@ class StringsEn extends AppStrings {
   String get scopeOwnChannel => 'Own channel';
   @override
   String get scopeTeam => 'Whole team';
+  @override
+  String get notifyChannelsTitle => 'Channels that reach me';
+  @override
+  String get notifyPeopleTitle => 'People whose new tasks reach me';
   @override
   String permissionFlag(String wire) => switch (wire) {
     'task.edit' => 'Edit a task',
@@ -1153,6 +1159,10 @@ class StringsAr extends AppStrings {
   String get scopeOwnChannel => 'قناته';
   @override
   String get scopeTeam => 'الفريق كله';
+  @override
+  String get notifyChannelsTitle => 'القنوات اللي توصلني';
+  @override
+  String get notifyPeopleTitle => 'الناس اللي مهامهم الجديدة توصلني';
   @override
   String permissionFlag(String wire) => switch (wire) {
     'task.edit' => 'تعديل مهمة',

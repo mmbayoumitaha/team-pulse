@@ -145,12 +145,29 @@ class UserNotificationPrefs {
   final NotificationChannelPref reportSubmitted;
   final NotificationChannelPref reportRejected;
 
+  /// Which channels may reach this person at all, by channel id. A channel
+  /// that is not in the map is on: a person who never opened this screen hears
+  /// everything, and a new channel does not arrive muted.
+  final Map<String, bool> channels;
+
+  /// Which people's new tasks reach this person, by their id. Absent is on,
+  /// for the same reason.
+  final Map<String, bool> people;
+
   const UserNotificationPrefs({
     this.blocker = const NotificationChannelPref(),
     this.overdue = const NotificationChannelPref(),
     this.reportSubmitted = const NotificationChannelPref(push: false),
     this.reportRejected = const NotificationChannelPref(),
+    this.channels = const {},
+    this.people = const {},
   });
+
+  /// Whether activity in [channelId] may reach this person.
+  bool wantsChannel(String channelId) => channels[channelId] ?? true;
+
+  /// Whether a new task for [personId] may reach this person.
+  bool wantsPerson(String personId) => people[personId] ?? true;
 
   factory UserNotificationPrefs.fromMap(Map<String, dynamic> map) =>
       UserNotificationPrefs(
@@ -160,12 +177,40 @@ class UserNotificationPrefs {
           map['reportSubmitted'],
         ),
         reportRejected: NotificationChannelPref.fromMap(map['reportRejected']),
+        channels: _boolMap(map['channels']),
+        people: _boolMap(map['people']),
       );
+
+  static Map<String, bool> _boolMap(Object? raw) {
+    if (raw is! Map) return const {};
+    return {
+      for (final entry in raw.entries)
+        if (entry.value is bool) '${entry.key}': entry.value as bool,
+    };
+  }
 
   Map<String, dynamic> toMap() => {
     'blocker': blocker.toMap(),
     'overdue': overdue.toMap(),
     'reportSubmitted': reportSubmitted.toMap(),
     'reportRejected': reportRejected.toMap(),
+    if (channels.isNotEmpty) 'channels': channels,
+    if (people.isNotEmpty) 'people': people,
   };
+
+  UserNotificationPrefs copyWith({
+    NotificationChannelPref? blocker,
+    NotificationChannelPref? overdue,
+    NotificationChannelPref? reportSubmitted,
+    NotificationChannelPref? reportRejected,
+    Map<String, bool>? channels,
+    Map<String, bool>? people,
+  }) => UserNotificationPrefs(
+    blocker: blocker ?? this.blocker,
+    overdue: overdue ?? this.overdue,
+    reportSubmitted: reportSubmitted ?? this.reportSubmitted,
+    reportRejected: reportRejected ?? this.reportRejected,
+    channels: channels ?? this.channels,
+    people: people ?? this.people,
+  );
 }
