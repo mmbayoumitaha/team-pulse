@@ -9,6 +9,10 @@ compatibility_date = "2026-01-01"
 
 [vars]
 FIREBASE_PROJECT_ID = "teampulse-bde39"
+# Uploads: the cloud and an unsigned preset. No secret is involved, and the
+# Worker still checks the member's ID token before it forwards a single byte.
+CLOUDINARY_CLOUD_NAME = "nyotvdxk"
+CLOUDINARY_UPLOAD_PRESET = "teampulse_unsigned"
 
 # The daily reminder runs every hour and only sends to a member whose local
 # hour matches the team's daily alert hour, so every timezone lands on its own
