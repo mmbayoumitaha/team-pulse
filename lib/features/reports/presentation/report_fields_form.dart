@@ -24,6 +24,8 @@ class ReportFieldsForm extends StatefulWidget {
     required this.fields,
     required this.controllers,
     required this.answers,
+    required this.captions,
+    required this.onCaption,
     required this.onAnswer,
     required this.onChanged,
   });
@@ -31,6 +33,10 @@ class ReportFieldsForm extends StatefulWidget {
   final List<TaskField> fields;
   final Map<String, TextEditingController> controllers;
   final Map<String, String> answers;
+
+  /// What the person wrote above an attachment, by field id.
+  final Map<String, String> captions;
+  final void Function(String fieldId, String value) onCaption;
   final void Function(String fieldId, String value) onAnswer;
   final VoidCallback onChanged;
 
@@ -41,6 +47,7 @@ class ReportFieldsForm extends StatefulWidget {
 class _ReportFieldsFormState extends State<ReportFieldsForm> {
   final _recorder = AudioRecorder();
   final _player = AudioPlayer();
+  final Map<String, TextEditingController> _captionControllers = {};
   String? _busyField;
   String? _recordingField;
   bool _playing = false;
@@ -52,6 +59,9 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
 
   @override
   void dispose() {
+    for (final controller in _captionControllers.values) {
+      controller.dispose();
+    }
     _cap?.cancel();
     _recorder.dispose();
     _player.dispose();
@@ -217,6 +227,8 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
             TaskFieldType.image => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _caption(context, s, field),
+                const SizedBox(height: Space.xs),
                 if ((answers[field.id] ?? '').isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: Space.sm),
@@ -239,6 +251,8 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
             TaskFieldType.voice => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _caption(context, s, field),
+                const SizedBox(height: Space.xs),
                 if ((answers[field.id] ?? '').isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: Space.sm),
@@ -257,23 +271,55 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
                 ),
               ],
             ),
-            TaskFieldType.links => TextField(
-              controller: controllers[field.id],
-              onChanged: (value) {
-                onAnswer(field.id, value);
-                onChanged();
-              },
-              decoration: InputDecoration(
-                border: appFieldBorder(context),
-                hintText: field.targetPath.isEmpty
-                    ? s.linkUrl
-                    : s.filesIntoBranch,
-              ),
+            TaskFieldType.links => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _caption(context, s, field),
+                const SizedBox(height: Space.xs),
+                TextField(
+                  controller: controllers[field.id],
+                  onChanged: (value) {
+                    onAnswer(field.id, value);
+                    onChanged();
+                  },
+                  decoration: InputDecoration(
+                    border: appFieldBorder(context),
+                    hintText: field.targetPath.isEmpty
+                        ? s.linkUrl
+                        : s.filesIntoBranch,
+                  ),
+                ),
+              ],
             ),
           },
           const SizedBox(height: Space.lg),
         ],
       ],
+    );
+  }
+
+  /// The caption the uploader writes above the file: what the picture shows,
+  /// what the note is about, the name the link is filed under.
+  Widget _caption(BuildContext context, AppStrings s, TaskField field) {
+    final key = '${field.id}:caption';
+    _captionControllers.putIfAbsent(
+      key,
+      () => TextEditingController(text: widget.captions[field.id] ?? ''),
+    );
+    return TextField(
+      controller: _captionControllers[key],
+      onChanged: (value) => widget.onCaption(field.id, value),
+      decoration: InputDecoration(
+        border: appFieldBorder(context),
+        labelText: field.type == TaskFieldType.links
+            ? s.linkNameInLinks
+            : s.captionLabel,
+        hintText: field.type == TaskFieldType.image
+            ? s.captionImageHint
+            : (field.type == TaskFieldType.voice
+                ? s.captionVoiceHint
+                : s.captionLinkHint),
+      ),
     );
   }
 

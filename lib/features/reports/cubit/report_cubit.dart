@@ -61,6 +61,7 @@ class ReportCubit extends Cubit<ReportState> {
     String? voiceUrl,
     int? voiceDurationSec,
     Map<String, String> answers = const {},
+    Map<String, String> captions = const {},
   }) async {
     try {
       if (!task.canSubmitReport) {
@@ -134,6 +135,10 @@ class ReportCubit extends Cubit<ReportState> {
         fieldKinds: {
           for (final field in task.fields) field.id: field.type.name,
         },
+        captions: {
+          for (final entry in captions.entries)
+            if (entry.value.trim().isNotEmpty) entry.key: entry.value.trim(),
+        },
         wordCount: wordCount,
         submittedAt: DateTime.now(),
       );
@@ -141,7 +146,12 @@ class ReportCubit extends Cubit<ReportState> {
       // A link answered in a task's links field is filed where the field says
       // it belongs, so it lives in the channel's Links list instead of being
       // buried in one report that nobody opens again.
-      await _fileLinks(task: task, answers: answers, userId: userId);
+      await _fileLinks(
+        task: task,
+        answers: answers,
+        captions: captions,
+        userId: userId,
+      );
       await _firestore.collection('tasks').doc(task.id).update({
         'status': TaskStatus.pendingReview.name,
       });
@@ -163,6 +173,7 @@ class ReportCubit extends Cubit<ReportState> {
   Future<void> _fileLinks({
     required TaskModel task,
     required Map<String, String> answers,
+    required Map<String, String> captions,
     required String userId,
   }) async {
     for (final field in task.fields) {
@@ -170,7 +181,13 @@ class ReportCubit extends Cubit<ReportState> {
       final value = (answers[field.id] ?? '').trim();
       if (value.isEmpty) continue;
       final path = field.targetPath.isEmpty ? task.channelPath : field.targetPath;
-      for (final entry in LinkFiling.linksIn(value, field.label)) {
+      // The caption the uploader wrote is the name the link is filed under.
+      final caption = (captions[field.id] ?? '').trim();
+      for (final entry in LinkFiling.linksIn(
+        value,
+        field.label,
+        name: caption.isEmpty ? null : caption,
+      )) {
         try {
           await _firestore.collection('links').add({
             ...entry,

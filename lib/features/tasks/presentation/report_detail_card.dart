@@ -125,6 +125,15 @@ class ReportDetailCard extends StatelessWidget {
             for (final field in task.fields)
               if ((report.answers[field.id] ?? '').isNotEmpty) ...[
                 const SizedBox(height: Space.sm),
+                if (report.captions[field.id] != null) ...[
+                  Text(
+                    report.captions[field.id]!,
+                    style: TypeScale.label.copyWith(
+                      color: context.colors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: Space.xxs),
+                ],
                 if (field.type == TaskFieldType.image)
                   ClipRRect(
                     borderRadius: BorderRadius.circular(Radii.md),

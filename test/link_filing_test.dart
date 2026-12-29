@@ -37,4 +37,14 @@ void main() {
     expect(LinkFiling.linksIn('   ', 'Docs'), isEmpty);
     expect(LinkFiling.linksIn('just words', 'Docs'), isEmpty);
   });
+
+  test('the caption the uploader wrote is the name the link files under', () {
+    final links = LinkFiling.linksIn(
+      'https://example.com/a',
+      'Research',
+      name: 'The circuit we will work on',
+    );
+    expect(links.single['name'], 'The circuit we will work on');
+    expect(links.single['url'], 'https://example.com/a');
+  });
 }

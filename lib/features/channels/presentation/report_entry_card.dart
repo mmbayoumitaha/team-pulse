@@ -127,14 +127,18 @@ class ReportEntryCard extends StatelessWidget {
                 if (report.fieldKinds[entry.key] == 'image')
                   _AttachmentLine(
                     icon: Icons.image_outlined,
-                    label: report.fieldLabels[entry.key] ?? s.imageAttached,
+                    label: (report.captions[entry.key] ?? '').isNotEmpty
+                        ? report.captions[entry.key]!
+                        : (report.fieldLabels[entry.key] ?? ''),
                     note: s.imageAttached,
                     url: entry.value,
                   )
                 else if (report.fieldKinds[entry.key] == 'voice')
                   _AttachmentLine(
                     icon: Icons.mic_none,
-                    label: report.fieldLabels[entry.key] ?? s.voiceAttached,
+                    label: (report.captions[entry.key] ?? '').isNotEmpty
+                        ? report.captions[entry.key]!
+                        : (report.fieldLabels[entry.key] ?? ''),
                     note: s.voiceAttached,
                     url: entry.value,
                   )

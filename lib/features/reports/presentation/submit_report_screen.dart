@@ -47,6 +47,9 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
   /// given so far, by field id.
   final Map<String, TextEditingController> _fieldControllers = {};
   final Map<String, String> _answers = {};
+
+  /// What the person wrote above each attachment, by field id.
+  final Map<String, String> _captions = {};
   final _doneController = TextEditingController();
   final _learnedController = TextEditingController();
   final _blockersController = TextEditingController();
@@ -98,6 +101,7 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
       for (final entry in _fieldControllers.entries)
         entry.key: entry.value.text.trim(),
     };
+    final captions = {..._captions};
     final textAnswers = [
       for (final field in widget.task.fields)
         if (field.type == TaskFieldType.text) (answers[field.id] ?? ''),
@@ -114,6 +118,7 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
           ? _learnedController.text.trim()
           : (textAnswers.length > 1 ? textAnswers[1] : ''),
       answers: answers,
+      captions: captions,
       tags: tags,
       blockersSolutions: blockers.isEmpty ? null : blockers,
       proofUrl: proof.isEmpty ? null : proof,
@@ -185,6 +190,8 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
                 fields: widget.task.fields,
                 controllers: _fieldControllers,
                 answers: _answers,
+                captions: _captions,
+                onCaption: (id, value) => _captions[id] = value,
                 onAnswer: (id, value) => _answers[id] = value,
                 onChanged: () => setState(() {}),
               )

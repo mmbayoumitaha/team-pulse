@@ -23,6 +23,11 @@ class ReportModel {
   /// an image without reading the task.
   final Map<String, String> fieldLabels;
   final Map<String, String> fieldKinds;
+
+  /// What the person wrote above each attachment: what the picture shows, what
+  /// the voice note is about, the name the link is filed under. It travels
+  /// with the report so the caption is there wherever the file is.
+  final Map<String, String> captions;
   final String whatLearned;
   final List<String> tags;
   final String? blockersSolutions;
@@ -57,6 +62,7 @@ class ReportModel {
     this.answers = const {},
     this.fieldLabels = const {},
     this.fieldKinds = const {},
+    this.captions = const {},
     required this.wordCount,
     required this.submittedAt,
   });
@@ -85,6 +91,10 @@ class ReportModel {
           for (final entry in (map['fieldKinds'] as Map? ?? const {}).entries)
             '${entry.key}': '${entry.value}',
         },
+        captions: {
+          for (final entry in (map['captions'] as Map? ?? const {}).entries)
+            '${entry.key}': '${entry.value}',
+        },
         whatLearned: map['whatLearned'] ?? '',
         tags: List<String>.from(map['tags'] ?? const []),
         blockersSolutions: map['blockersSolutions'],
@@ -107,6 +117,7 @@ class ReportModel {
     if (answers.isNotEmpty) 'answers': answers,
     if (fieldLabels.isNotEmpty) 'fieldLabels': fieldLabels,
     if (fieldKinds.isNotEmpty) 'fieldKinds': fieldKinds,
+    if (captions.isNotEmpty) 'captions': captions,
     'taskId': taskId,
     'userId': userId,
     'userName': userName,

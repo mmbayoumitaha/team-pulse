@@ -193,6 +193,11 @@ abstract class AppStrings {
   String updateAvailable(String version);
   String get updateOpenPage;
   String get micRefused;
+  String get captionLabel;
+  String get captionImageHint;
+  String get captionVoiceHint;
+  String get captionLinkHint;
+  String get linkNameInLinks;
   String get fieldTargetWords;
   String get fieldTargetWordsHelper;
   String fieldNeedsWords(int count);
@@ -705,6 +710,16 @@ class StringsEn extends AppStrings {
   String updateAvailable(String version) => 'Update available · $version';
   @override
   String get updateOpenPage => 'Get the new build';
+  @override
+  String get captionLabel => 'Caption';
+  @override
+  String get captionImageHint => 'What this picture shows';
+  @override
+  String get captionVoiceHint => 'What this note is about';
+  @override
+  String get captionLinkHint => 'What this link is';
+  @override
+  String get linkNameInLinks => 'Name in Links';
   @override
   String get fieldTargetWords => 'Target words for this field';
   @override
@@ -1534,6 +1549,16 @@ class StringsAr extends AppStrings {
   String updateAvailable(String version) => 'تحديث متاح · $version';
   @override
   String get updateOpenPage => 'نزّل الإصدار الجديد';
+  @override
+  String get captionLabel => 'عنوان المرفق';
+  @override
+  String get captionImageHint => 'الصورة دي بتوضح إيه';
+  @override
+  String get captionVoiceHint => 'الرسالة دي عن إيه';
+  @override
+  String get captionLinkHint => 'اللينك ده إيه';
+  @override
+  String get linkNameInLinks => 'الاسم في اللينكات';
   @override
   String get fieldTargetWords => 'عدد الكلمات المطلوب للحقل ده';
   @override

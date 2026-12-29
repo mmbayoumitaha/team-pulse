@@ -7,7 +7,11 @@
 class LinkFiling {
   const LinkFiling._();
 
-  static List<Map<String, String>> linksIn(String answer, String label) {
+  static List<Map<String, String>> linksIn(
+    String answer,
+    String label, {
+    String? name,
+  }) {
     final out = <Map<String, String>>[];
     for (final line in answer.split(RegExp(r'[\n,]'))) {
       final text = line.trim();
@@ -17,8 +21,11 @@ class LinkFiling {
       final url = match.group(0)!;
       final before =
           text.substring(0, text.indexOf(url)).replaceAll('|', '').trim();
+      final given = name?.trim();
       out.add({
-        'name': before.isEmpty ? nameFromUrl(url) : before,
+        'name': (given != null && given.isNotEmpty)
+            ? given
+            : (before.isEmpty ? nameFromUrl(url) : before),
         'description': label,
         'url': url,
       });
