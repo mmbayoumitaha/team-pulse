@@ -193,6 +193,9 @@ abstract class AppStrings {
   String updateAvailable(String version);
   String get updateOpenPage;
   String get micRefused;
+  String get fileCouldNotOpen;
+  String get playing;
+  String get close;
   String get captionLabel;
   String get captionImageHint;
   String get captionVoiceHint;
@@ -710,6 +713,12 @@ class StringsEn extends AppStrings {
   String updateAvailable(String version) => 'Update available · $version';
   @override
   String get updateOpenPage => 'Get the new build';
+  @override
+  String get fileCouldNotOpen => 'This file could not be opened.';
+  @override
+  String get playing => 'Playing…';
+  @override
+  String get close => 'Close';
   @override
   String get captionLabel => 'Caption';
   @override
@@ -1549,6 +1558,12 @@ class StringsAr extends AppStrings {
   String updateAvailable(String version) => 'تحديث متاح · $version';
   @override
   String get updateOpenPage => 'نزّل الإصدار الجديد';
+  @override
+  String get fileCouldNotOpen => 'الملف ده مش عارف يفتح.';
+  @override
+  String get playing => 'بيتشغّل…';
+  @override
+  String get close => 'اقفل';
   @override
   String get captionLabel => 'عنوان المرفق';
   @override

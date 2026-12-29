@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:image_picker/image_picker.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -9,6 +8,7 @@ import 'package:record/record.dart';
 import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
+import '../../../core/ui/attachment_view.dart';
 import '../../../core/services/upload_service.dart';
 import '../../tasks/data/models/task_model.dart';
 import '../data/report_gate.dart';
@@ -46,7 +46,6 @@ class ReportFieldsForm extends StatefulWidget {
 
 class _ReportFieldsFormState extends State<ReportFieldsForm> {
   final _recorder = AudioRecorder();
-  final _player = AudioPlayer();
   final Map<String, TextEditingController> _captionControllers = {};
   String? _busyField;
   String? _recordingField;
@@ -56,7 +55,6 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
   /// that did nothing and no idea why.
   String? _errorField;
   String? _errorText;
-  bool _playing = false;
   Timer? _cap;
 
   /// A voice note is a note, not a podcast: two minutes is the cap, and the
@@ -70,7 +68,6 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
     }
     _cap?.cancel();
     _recorder.dispose();
-    _player.dispose();
     super.dispose();
   }
 
@@ -161,18 +158,6 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
     });
   }
 
-  Future<void> _play(String url) async {
-    if (_playing) {
-      await _player.stop();
-      setState(() => _playing = false);
-      return;
-    }
-    await _player.setUrl(url);
-    setState(() => _playing = true);
-    await _player.play();
-    if (mounted) setState(() => _playing = false);
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
@@ -247,13 +232,9 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
                 if ((answers[field.id] ?? '').isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: Space.sm),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(Radii.md),
-                      child: Image.network(
-                        answers[field.id]!,
-                        height: 160,
-                        fit: BoxFit.cover,
-                      ),
+                    child: AttachmentImage(
+                      url: answers[field.id]!,
+                      caption: widget.captions[field.id],
                     ),
                   ),
                 AppButtons.tonal(
@@ -280,10 +261,9 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
                 if ((answers[field.id] ?? '').isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: Space.sm),
-                    child: AppButtons.tonal(
-                      context,
-                      _playing ? s.stopPlaying : s.playRecording,
-                      () => _play(answers[field.id]!),
+                    child: AttachmentAudio(
+                      url: answers[field.id]!,
+                      caption: widget.captions[field.id],
                     ),
                   ),
                 AppButtons.tonal(

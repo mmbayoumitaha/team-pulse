@@ -8,6 +8,7 @@ import '../../../core/policies/policy_engine.dart';
 import '../../../core/services/notify_client.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
+import '../../../core/ui/attachment_view.dart';
 import '../../../core/ui/bidi_text.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../../core/ui/labeled_text.dart';
@@ -125,22 +126,44 @@ class ReportEntryCard extends StatelessWidget {
               if (entry.value.trim().isNotEmpty) ...[
                 const SizedBox(height: Space.xs),
                 if (report.fieldKinds[entry.key] == 'image')
-                  _AttachmentLine(
-                    icon: Icons.image_outlined,
-                    label: (report.captions[entry.key] ?? '').isNotEmpty
+                  AttachmentImage(
+                    url: entry.value,
+                    caption: (report.captions[entry.key] ?? '').isNotEmpty
                         ? report.captions[entry.key]!
                         : (report.fieldLabels[entry.key] ?? ''),
-                    note: s.imageAttached,
-                    url: entry.value,
+                    height: 140,
                   )
                 else if (report.fieldKinds[entry.key] == 'voice')
-                  _AttachmentLine(
-                    icon: Icons.mic_none,
-                    label: (report.captions[entry.key] ?? '').isNotEmpty
+                  AttachmentAudio(
+                    url: entry.value,
+                    caption: (report.captions[entry.key] ?? '').isNotEmpty
                         ? report.captions[entry.key]!
                         : (report.fieldLabels[entry.key] ?? ''),
-                    note: s.voiceAttached,
-                    url: entry.value,
+                  )
+                else if (report.fieldKinds[entry.key] == 'links')
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      LabeledText(
+                        label: report.fieldLabels[entry.key] ?? '',
+                        text: '',
+                        style: TypeScale.body,
+                      ),
+                      for (final line in entry.value.split(RegExp(r'[\n,]')))
+                        if (line.trim().isNotEmpty)
+                          MetaRow(
+                            icon: Icons.link,
+                            label: line.trim(),
+                            onTap: () {
+                              final match = RegExp(
+                                r'https?://\S+',
+                              ).firstMatch(line);
+                              if (match != null) {
+                                openLink(context, match.group(0)!);
+                              }
+                            },
+                          ),
+                    ],
                   )
                 else
                   LabeledText(
@@ -209,31 +232,6 @@ class ReportEntryCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// One answer that is a file rather than text: named, and marked as attached
-/// so a reviewer knows there is something to look at.
-class _AttachmentLine extends StatelessWidget {
-  const _AttachmentLine({
-    required this.icon,
-    required this.label,
-    required this.note,
-    required this.url,
-  });
-
-  final IconData icon;
-  final String label;
-  final String note;
-  final String url;
-
-  @override
-  Widget build(BuildContext context) {
-    return MetaRow(
-      icon: icon,
-      label: '$label · $note',
-      onTap: () => openLink(context, url),
     );
   }
 }

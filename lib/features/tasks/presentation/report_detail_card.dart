@@ -6,6 +6,7 @@ import '../../../core/i18n/strings.dart';
 import '../../../core/policies/policy_engine.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
+import '../../../core/ui/attachment_view.dart';
 import '../../../core/ui/bidi_text.dart';
 import '../../../core/ui/labeled_text.dart';
 import '../../../core/ui/word_count_text.dart';
@@ -125,34 +126,44 @@ class ReportDetailCard extends StatelessWidget {
             for (final field in task.fields)
               if ((report.answers[field.id] ?? '').isNotEmpty) ...[
                 const SizedBox(height: Space.sm),
-                if (report.captions[field.id] != null) ...[
-                  Text(
-                    report.captions[field.id]!,
-                    style: TypeScale.label.copyWith(
-                      color: context.colors.textMuted,
-                    ),
-                  ),
-                  const SizedBox(height: Space.xxs),
-                ],
                 if (field.type == TaskFieldType.image)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(Radii.md),
-                    child: Image.network(
-                      report.answers[field.id]!,
-                      height: 180,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => MetaRow(
-                        icon: Icons.image_outlined,
-                        label: report.answers[field.id]!,
-                        onTap: () => openLink(context, report.answers[field.id]!),
-                      ),
-                    ),
+                  AttachmentImage(
+                    url: report.answers[field.id]!,
+                    caption: report.captions[field.id],
+                    height: 180,
                   )
                 else if (field.type == TaskFieldType.voice)
-                  MetaRow(
-                    icon: Icons.mic_none,
-                    label: field.label,
-                    onTap: () => openLink(context, report.answers[field.id]!),
+                  AttachmentAudio(
+                    url: report.answers[field.id]!,
+                    caption: report.captions[field.id] ?? field.label,
+                  )
+                else if (field.type == TaskFieldType.links)
+                  // A link is a door: every address in the answer opens.
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      LabeledText(
+                        label: field.label,
+                        text: '',
+                        style: TypeScale.body,
+                      ),
+                      for (final line in report.answers[field.id]!.split(
+                        RegExp(r'[\n,]'),
+                      ))
+                        if (line.trim().isNotEmpty)
+                          MetaRow(
+                            icon: Icons.link,
+                            label: line.trim(),
+                            onTap: () {
+                              final match = RegExp(
+                                r'https?://\S+',
+                              ).firstMatch(line);
+                              if (match != null) {
+                                openLink(context, match.group(0)!);
+                              }
+                            },
+                          ),
+                    ],
                   )
                 else
                   LabeledText(
