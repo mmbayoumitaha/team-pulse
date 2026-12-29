@@ -117,8 +117,11 @@ service cloud.firestore {
     match /channels/{channelId} {
       allow read: if isMember();
       // A sub-lead may add a sub-section, which is the one structural act the
-      // brief gives them. Renaming and deleting stay with the leader.
-      allow create: if isManager();
+      // brief gives them. Renaming and deleting stay with the leader. The lead
+      // field stays empty on a sub-lead's create: a channel that already names
+      // its lead is a channel its creator could then review through.
+      allow create: if isManager()
+          && (isLeader() || request.resource.data.get('leadUserId', null) == null);
       allow update, delete: if isLeader();
     }
 
@@ -177,7 +180,15 @@ service cloud.firestore {
         // A new report is unreviewed; the review fields arrive later.
         && !request.resource.data.keys().hasAny(['reviewedBy', 'reviewedAt']);
       allow update: if (isLeader()
-          || (channelLeadReviewOn() && nearestLeadIsMe(resource.data.channelPath)))
+          || (channelLeadReviewOn()
+            // The review path comes from the task, not the report: the
+            // reporter writes the report document, so its own channelPath
+            // cannot decide who reviews it.
+            && nearestLeadIsMe(
+              get(/databases/$(database)/documents/tasks/$(resource.data.taskId)).data.channelPath
+            )
+            // Nobody reviews their own work.
+            && resource.data.userId != email()))
         && resource.data.status == 'pendingReview'
         && changedFields().hasOnly(
           ['status', 'rejectReason', 'reviewedBy', 'reviewedAt']
