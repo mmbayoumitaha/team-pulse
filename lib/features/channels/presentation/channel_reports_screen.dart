@@ -409,19 +409,34 @@ class ChannelReportsScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      TabBar(
-                        indicatorColor: context.colors.accent,
-                        indicatorSize: TabBarIndicatorSize.label,
-                        dividerColor: context.colors.border,
-                        labelColor: context.colors.text,
-                        unselectedLabelColor: context.colors.textFaint,
-                        labelStyle: TypeScale.label,
-                        unselectedLabelStyle: TypeScale.label,
-                        tabs: [
-                          Tab(text: s.tabAll),
-                          Tab(text: s.tabVoice),
-                          Tab(text: s.tabKnowledge),
-                        ],
+                      BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
+                        builder: (context, feedState) {
+                          final entries = feedState is ChannelFeedLoaded
+                              ? feedState.entries
+                              : const <Map<String, dynamic>>[];
+                          // The counts make the three tabs tell themselves
+                          // apart before anything is opened.
+                          return TabBar(
+                            indicatorColor: context.colors.accent,
+                            indicatorSize: TabBarIndicatorSize.label,
+                            dividerColor: context.colors.border,
+                            labelColor: context.colors.text,
+                            unselectedLabelColor: context.colors.textFaint,
+                            labelStyle: TypeScale.label,
+                            unselectedLabelStyle: TypeScale.label,
+                            tabs: [
+                              Tab(text: '${s.tabAll} · ${entries.length}'),
+                              Tab(
+                                text:
+                                    '${s.tabVoice} · ${entries.where(hasVoiceNote).length}',
+                              ),
+                              Tab(
+                                text:
+                                    '${s.tabKnowledge} · ${entries.where((e) => !hasVoiceNote(e) && (e['entryType'] == 'report' || e['entryType'] == 'message')).length}',
+                              ),
+                            ],
+                          );
+                        },
                       ),
                       Expanded(
                         child: BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
@@ -447,11 +462,15 @@ class ChannelReportsScreen extends StatelessWidget {
                             final voice = all
                                 .where(hasVoiceNote)
                                 .toList();
+                            // Knowledge is the written record: everything that
+                            // is not a voice note. All holds everything, Voice
+                            // is the listening side.
                             final knowledge = all
                                 .where(
                                   (e) =>
-                                      e['entryType'] == 'report' ||
-                                      e['entryType'] == 'message',
+                                      (e['entryType'] == 'report' ||
+                                          e['entryType'] == 'message') &&
+                                      !hasVoiceNote(e),
                                 )
                                 .toList();
                             return TabBarView(

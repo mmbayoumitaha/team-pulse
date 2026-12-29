@@ -27,4 +27,19 @@ void main() {
   test('the old free-form voice entry still counts', () {
     expect(hasVoiceNote({'entryType': 'voice'}), isTrue);
   });
+
+  test('Knowledge is the written record: a voice entry stays out of it', () {
+    bool written(Map<String, dynamic> e) =>
+        !hasVoiceNote(e) &&
+        (e['entryType'] == 'report' || e['entryType'] == 'message');
+    expect(written({'entryType': 'report'}), isTrue);
+    expect(written({'entryType': 'message'}), isTrue);
+    expect(
+      written({
+        'entryType': 'report',
+        'fieldKinds': {'f2': 'voice'},
+      }),
+      isFalse,
+    );
+  });
 }

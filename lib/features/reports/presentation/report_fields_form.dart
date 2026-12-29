@@ -91,7 +91,7 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
     if (result.url == null) {
       setState(() {
         _errorField = field.id;
-        _errorText = '${s.uploadFailed} ${result.error ?? ''}';
+        _errorText = s.uploadFailedFor(field.label, result.error ?? '');
       });
       return;
     }
@@ -123,7 +123,7 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
       if (result.url == null) {
         setState(() {
           _errorField = field.id;
-          _errorText = '${s.uploadFailed} ${result.error ?? ''}';
+          _errorText = s.uploadFailedFor(field.label, result.error ?? '');
         });
         return;
       }

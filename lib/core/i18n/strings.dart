@@ -194,6 +194,7 @@ abstract class AppStrings {
   String get updateOpenPage;
   String get micRefused;
   String get fileCouldNotOpen;
+  String uploadFailedFor(String label, String reason);
   String get playing;
   String get close;
   String get captionLabel;
@@ -715,6 +716,9 @@ class StringsEn extends AppStrings {
   String get updateOpenPage => 'Get the new build';
   @override
   String get fileCouldNotOpen => 'This file could not be opened.';
+  @override
+  String uploadFailedFor(String label, String reason) =>
+      '"$label" did not upload ($reason). Try again.';
   @override
   String get playing => 'Playing…';
   @override
@@ -1560,6 +1564,9 @@ class StringsAr extends AppStrings {
   String get updateOpenPage => 'نزّل الإصدار الجديد';
   @override
   String get fileCouldNotOpen => 'الملف ده مش عارف يفتح.';
+  @override
+  String uploadFailedFor(String label, String reason) =>
+      '"$label" مرفعش ($reason). جرّب تاني.';
   @override
   String get playing => 'بيتشغّل…';
   @override
