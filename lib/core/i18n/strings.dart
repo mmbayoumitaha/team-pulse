@@ -173,6 +173,19 @@ abstract class AppStrings {
   String get filesIntoBranch;
   String get fieldUntitled;
   String reportMissingField(String label);
+  String get taskFields;
+  String get fieldLabel;
+  String get fieldOptions;
+  String get fieldOptionsHelper;
+  String get fieldBranch;
+  String get fieldBranchAny;
+  String get addField;
+  String get fieldTypeText;
+  String get fieldTypeChoice;
+  String get fieldTypeLinks;
+  String get required;
+  String get moveUp;
+  String get moveDown;
   String get lastLeaderBlocked;
   String get deleteTask;
   String deleteTaskTitle(String title);
@@ -280,7 +293,6 @@ abstract class AppStrings {
   String get proofOptional;
   String get voiceOptional;
   String get submitForReview;
-  String get required;
 
   // Profile
   String get history;
@@ -636,6 +648,27 @@ class StringsEn extends AppStrings {
   @override
   String reportMissingField(String label) => 'This report needs "$label".';
   @override
+  String get taskFields => 'What this task asks for';
+  @override
+  String get fieldLabel => 'Field label';
+  @override
+  String get fieldOptions => 'Options';
+  @override
+  String get fieldOptionsHelper => 'Separated by commas';
+  @override
+  String get fieldBranch => 'Files into';
+  @override
+  String get fieldBranchAny => 'No particular branch';
+  @override
+  String get addField => 'Add field';
+  @override
+  String get fieldTypeText => 'Written';
+  @override
+  String get fieldTypeChoice => 'Choice';
+  @override
+  String get fieldTypeLinks => 'Links';
+  @override
+  @override
   String get notifyChannelsTitle => 'Channels that reach me';
   @override
   String get notifyPeopleTitle => 'People whose new tasks reach me';
@@ -865,6 +898,10 @@ class StringsEn extends AppStrings {
   String get submitForReview => 'Submit for review';
   @override
   String get required => 'Required.';
+  @override
+  String get moveUp => 'Move up';
+  @override
+  String get moveDown => 'Move down';
 
   @override
   String get history => 'HISTORY';
@@ -1397,6 +1434,27 @@ class StringsAr extends AppStrings {
   @override
   String reportMissingField(String label) => 'التقرير محتاج "$label".';
   @override
+  String get taskFields => 'المهمة دي عايزة إيه';
+  @override
+  String get fieldLabel => 'عنوان الخانة';
+  @override
+  String get fieldOptions => 'الاختيارات';
+  @override
+  String get fieldOptionsHelper => 'بينهم فاصلة';
+  @override
+  String get fieldBranch => 'بتتحفظ في';
+  @override
+  String get fieldBranchAny => 'مش فرع معين';
+  @override
+  String get addField => 'ضيف خانة';
+  @override
+  String get fieldTypeText => 'كتابة';
+  @override
+  String get fieldTypeChoice => 'اختيار';
+  @override
+  String get fieldTypeLinks => 'لينكات';
+  @override
+  @override
   String get notifyChannelsTitle => 'القنوات اللي توصلني';
   @override
   String get notifyPeopleTitle => 'الناس اللي مهامهم الجديدة توصلني';
@@ -1627,6 +1685,10 @@ class StringsAr extends AppStrings {
   String get submitForReview => 'ابعت للمراجعة';
   @override
   String get required => 'مطلوب.';
+  @override
+  String get moveUp => 'طلّع';
+  @override
+  String get moveDown => 'نزّل';
 
   @override
   String get history => 'السجل';

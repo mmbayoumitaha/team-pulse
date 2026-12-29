@@ -119,16 +119,30 @@ class ReportDetailCard extends StatelessWidget {
               StatusChip(status: report.status.name),
             ],
           ),
+          // A report on a task with its own fields shows the answers under the
+          // labels the creator wrote, in their order.
+          if (report.answers.isNotEmpty)
+            for (final field in task.fields)
+              if ((report.answers[field.id] ?? '').isNotEmpty) ...[
+                const SizedBox(height: Space.sm),
+                LabeledText(
+                  label: field.label,
+                  text: report.answers[field.id]!,
+                  style: TypeScale.body,
+                ),
+              ],
           const SizedBox(height: Space.sm),
-          BidiText(report.whatDone, style: TypeScale.body),
+          if (report.answers.isEmpty)
+            BidiText(report.whatDone, style: TypeScale.body),
           const SizedBox(height: Space.sm),
-          LabeledText(
-            label: s.learnedLabel,
-            text: report.whatLearned,
-            style: TypeScale.bodySmall.copyWith(
-              color: context.colors.textMuted,
+          if (report.answers.isEmpty)
+            LabeledText(
+              label: s.learnedLabel,
+              text: report.whatLearned,
+              style: TypeScale.bodySmall.copyWith(
+                color: context.colors.textMuted,
+              ),
             ),
-          ),
           if (report.blockersSolutions != null) ...[
             const SizedBox(height: Space.sm),
             BidiText(

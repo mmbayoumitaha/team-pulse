@@ -40,6 +40,12 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
   bool _requireLinks = false;
   bool _requireProof = false;
   final List<TaskLinkGroup> _groups = [];
+  final List<TaskField> _fields = [];
+  final _fieldLabel = TextEditingController();
+  final _fieldOptions = TextEditingController();
+  TaskFieldType _fieldType = TaskFieldType.text;
+  bool _fieldRequired = false;
+  String? _fieldBranchId;
   late TaskType _type;
   String? _assigneeId;
   String? _channelId;
@@ -72,6 +78,8 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
     _minWordsController.dispose();
     _groupNameController.dispose();
     _groupLinksController.dispose();
+    _fieldLabel.dispose();
+    _fieldOptions.dispose();
     super.dispose();
   }
 
@@ -117,9 +125,16 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
         minWords: int.tryParse(_minWordsController.text.trim()),
         audience: _audience,
         linkGroups: List.unmodifiable(_groups),
+        fields: List.unmodifiable(_fields),
       ),
     );
   }
+
+  String _fieldTypeName(AppStrings s, TaskFieldType type) => switch (type) {
+    TaskFieldType.text => s.fieldTypeText,
+    TaskFieldType.choice => s.fieldTypeChoice,
+    TaskFieldType.links => s.fieldTypeLinks,
+  };
 
   String _audienceName(AppStrings s, TaskAudience audience) =>
       switch (audience) {
@@ -277,6 +292,145 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
             // A section heading needs its own air: without it the heading sat
             // on the bottom of the Proof row and read as covering it.
             const SizedBox(height: Space.lg),
+            Text(s.taskFields, style: TypeScale.title),
+            const SizedBox(height: Space.xs),
+            for (final field in _fields)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${field.label} · ${_fieldTypeName(s, field.type)}'
+                      '${field.required ? ' · ${s.required}' : ''}',
+                      style: TypeScale.bodySmall,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: s.moveUp,
+                    onPressed: () => setState(() {
+                      final at = _fields.indexOf(field);
+                      if (at > 0) {
+                        _fields.insert(at - 1, _fields.removeAt(at));
+                      }
+                    }),
+                    icon: const Icon(Icons.arrow_upward, size: 16),
+                  ),
+                  IconButton(
+                    tooltip: s.moveDown,
+                    onPressed: () => setState(() {
+                      final at = _fields.indexOf(field);
+                      if (at < _fields.length - 1) {
+                        _fields.insert(at + 1, _fields.removeAt(at));
+                      }
+                    }),
+                    icon: const Icon(Icons.arrow_downward, size: 16),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _fields.remove(field)),
+                    child: Text(s.remove),
+                  ),
+                ],
+              ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _fieldLabel,
+                    decoration: InputDecoration(
+                      labelText: s.fieldLabel,
+                      border: appFieldBorder(context),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Space.sm),
+                DropdownButton<TaskFieldType>(
+                  value: _fieldType,
+                  onChanged: (value) =>
+                      setState(() => _fieldType = value ?? TaskFieldType.text),
+                  items: [
+                    for (final type in TaskFieldType.values)
+                      DropdownMenuItem(
+                        value: type,
+                        child: Text(_fieldTypeName(s, type)),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            if (_fieldType == TaskFieldType.choice)
+              TextField(
+                controller: _fieldOptions,
+                decoration: InputDecoration(
+                  labelText: s.fieldOptions,
+                  helperText: s.fieldOptionsHelper,
+                  border: appFieldBorder(context),
+                ),
+              ),
+            if (_fieldType == TaskFieldType.links)
+              DropdownButtonFormField<String>(
+                initialValue: _fieldBranchId,
+                decoration: InputDecoration(
+                  labelText: s.fieldBranch,
+                  border: appFieldBorder(context),
+                ),
+                items: [
+                  DropdownMenuItem<String>(
+                    value: null,
+                    child: Text(s.fieldBranchAny),
+                  ),
+                  for (final channel in widget.channels)
+                    DropdownMenuItem<String>(
+                      value: channel.id,
+                      child: Text(channel.name),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _fieldBranchId = value),
+              ),
+            Row(
+              children: [
+                Checkbox(
+                  value: _fieldRequired,
+                  onChanged: (value) =>
+                      setState(() => _fieldRequired = value ?? false),
+                ),
+                Text(s.required, style: TypeScale.bodySmall),
+                const Spacer(),
+                TextButton(
+                  onPressed: () {
+                    final label = _fieldLabel.text.trim();
+                    if (label.isEmpty) return;
+                    final branch = widget.channels
+                        .where((c) => c.id == _fieldBranchId)
+                        .cast<ChannelModel?>()
+                        .firstWhere((c) => true, orElse: () => null);
+                    setState(() {
+                      _fields.add(
+                        TaskField(
+                          id: 'f${DateTime.now().microsecondsSinceEpoch}',
+                          type: _fieldType,
+                          label: label,
+                          required: _fieldRequired,
+                          options: _fieldType == TaskFieldType.choice
+                              ? _fieldOptions.text
+                                  .split(',')
+                                  .map((o) => o.trim())
+                                  .where((o) => o.isNotEmpty)
+                                  .toList()
+                              : const [],
+                          targetPath: _fieldType == TaskFieldType.links
+                              ? (branch?.path ?? const [])
+                              : const [],
+                        ),
+                      );
+                      _fieldLabel.clear();
+                      _fieldOptions.clear();
+                      _fieldRequired = false;
+                    });
+                  },
+                  child: Text(s.addField),
+                ),
+              ],
+            ),
+            const SizedBox(height: Space.md),
             Text(s.taskLinkGroups, style: TypeScale.title),
             const SizedBox(height: Space.xs),
             for (final group in _groups)
