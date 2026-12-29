@@ -8,8 +8,19 @@ import '../../../core/services/worker_api.dart';
 import '../../../core/ui/confirm_dialog.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/data/models/user_model.dart';
+import '../../channels/cubit/channel_feed_cubit.dart';
+import '../../channels/data/models/channel_model.dart';
 import '../../members/cubit/members_cubit.dart';
 import 'add_member_dialog.dart';
+
+/// What a member's row says under their name: their role, and then the
+/// channels they actually lead.
+///
+/// It used to print the stored sub-team, which read as "Leader · Software"
+/// even when no Software channel existed - a label claiming an affiliation
+/// nothing in the team backed up.
+String memberLabel(String role, List<String> ledChannelNames) =>
+    ledChannelNames.isEmpty ? role : '$role · ${ledChannelNames.join(', ')}';
 
 class MembersCard extends StatelessWidget {
   const MembersCard({super.key, required this.user});
@@ -125,6 +136,14 @@ class MembersCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.strings;
     final members = context.watch<MembersCubit>();
+    // The shell provides the channel feed so the label can name what a person
+    // leads. Without one - a preview or a test - the role stands alone rather
+    // than claiming a sub-team nothing backs up.
+    final feed = context.watch<ChannelFeedCubit?>();
+    final channels = switch (feed?.state) {
+      ChannelFeedLoaded(:final channels) => channels,
+      _ => const <ChannelModel>[],
+    };
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -147,10 +166,10 @@ class MembersCard extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               title: Text(member.name, style: TypeScale.body),
               subtitle: Text(
-                s.topBarSubtitle(
-                  s.role(member.role.name),
-                  s.subTeam(member.subTeam.name),
-                ),
+                memberLabel(s.role(member.role.name), [
+                  for (final channel in channels)
+                    if (channel.leadUserId == member.id) channel.name,
+                ]),
                 style: TypeScale.label.copyWith(
                   color: context.colors.textFaint,
                 ),
