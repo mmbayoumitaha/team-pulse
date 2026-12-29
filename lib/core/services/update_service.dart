@@ -53,21 +53,45 @@ class UpdateService {
         if (name == 'version.json') versionJson = url;
         if (name.endsWith('.apk')) apk = url;
       }
-      if (versionJson == null || apk == null) return null;
-      final meta = await client.get(Uri.parse(versionJson));
-      if (meta.statusCode != 200) return null;
-      final data = jsonDecode(meta.body);
-      if (data is! Map<String, dynamic>) return null;
-      final version = data['version'];
-      final build = data['build'];
-      final buildNumber = build is int ? build : int.tryParse('$build');
-      if (version is! String || buildNumber == null) return null;
-      return UpdateInfo(version: version, buildNumber: buildNumber, apkUrl: apk);
+      if (apk == null) return null;
+      // The release body carries the build number too: a browser refuses to
+      // read the version.json asset across origins, and the release JSON does
+      // not have that problem anywhere the app runs.
+      final fromBody = _buildFromBody(body['body']);
+      if (versionJson != null) {
+        try {
+          final meta = await client.get(Uri.parse(versionJson));
+          if (meta.statusCode == 200) {
+            final data = jsonDecode(meta.body);
+            if (data is Map<String, dynamic>) {
+              final build = data['build'];
+              final buildNumber = build is int ? build : int.tryParse('$build');
+              if (buildNumber != null) {
+                return UpdateInfo(
+                  version: '${data['version'] ?? ''}',
+                  buildNumber: buildNumber,
+                  apkUrl: apk,
+                );
+              }
+            }
+          }
+        } catch (_) {
+          // Fall through to the body.
+        }
+      }
+      if (fromBody == null) return null;
+      return UpdateInfo(version: '', buildNumber: fromBody, apkUrl: apk);
     } catch (_) {
       return null;
     } finally {
       if (_client == null) client.close();
     }
+  }
+
+  static int? _buildFromBody(Object? body) {
+    if (body is! String) return null;
+    final match = RegExp(r'build:\s*(\d+)').firstMatch(body);
+    return match == null ? null : int.tryParse(match.group(1)!);
   }
 
   /// Whether [latest] is newer than the build running now. A build number is

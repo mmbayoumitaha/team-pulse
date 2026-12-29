@@ -50,6 +50,12 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
   final Map<String, TextEditingController> _captionControllers = {};
   String? _busyField;
   String? _recordingField;
+
+  /// Why the last upload on a field failed. It stays under the field until the
+  /// next attempt: a snackbar that disappears leaves the person with a form
+  /// that did nothing and no idea why.
+  String? _errorField;
+  String? _errorText;
   bool _playing = false;
   Timer? _cap;
 
@@ -70,7 +76,6 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
 
   Future<void> _pickImage(TaskField field) async {
     final s = context.strings;
-    final messenger = ScaffoldMessenger.of(context);
     final picked = await ImagePicker().pickImage(
       source: ImageSource.gallery,
       maxWidth: 1600,
@@ -87,11 +92,16 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
     if (!mounted) return;
     setState(() => _busyField = null);
     if (result.url == null) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('${s.uploadFailed} ${result.error ?? ''}')),
-      );
+      setState(() {
+        _errorField = field.id;
+        _errorText = '${s.uploadFailed} ${result.error ?? ''}';
+      });
       return;
     }
+    setState(() {
+      _errorField = null;
+      _errorText = null;
+    });
     widget.onAnswer(field.id, result.url!);
     widget.onChanged();
   }
@@ -114,11 +124,16 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
       if (!mounted) return;
       setState(() => _busyField = null);
       if (result.url == null) {
-        messenger.showSnackBar(
-          SnackBar(content: Text('${s.uploadFailed} ${result.error ?? ''}')),
-        );
+        setState(() {
+          _errorField = field.id;
+          _errorText = '${s.uploadFailed} ${result.error ?? ''}';
+        });
         return;
       }
+      setState(() {
+        _errorField = null;
+        _errorText = null;
+      });
       widget.onAnswer(field.id, result.url!);
       widget.onChanged();
       return;
@@ -246,6 +261,15 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
                   _busyField == field.id ? s.uploading : s.chooseImage,
                   _busyField == null ? () => _pickImage(field) : null,
                 ),
+                if (_errorField == field.id && _errorText != null) ...[
+                  const SizedBox(height: Space.xxs),
+                  Text(
+                    _errorText!,
+                    style: TypeScale.bodySmall.copyWith(
+                      color: context.colors.rejected,
+                    ),
+                  ),
+                ],
               ],
             ),
             TaskFieldType.voice => Column(
@@ -269,6 +293,15 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
                       : (_busyField == field.id ? s.uploading : s.recordVoice),
                   _busyField == null ? () => _toggleRecording(field) : null,
                 ),
+                if (_errorField == field.id && _errorText != null) ...[
+                  const SizedBox(height: Space.xxs),
+                  Text(
+                    _errorText!,
+                    style: TypeScale.bodySmall.copyWith(
+                      color: context.colors.rejected,
+                    ),
+                  ),
+                ],
               ],
             ),
             TaskFieldType.links => Column(

@@ -81,6 +81,8 @@ jobs:
           body: |
             The newest TeamPulse build, rebuilt from main on every push.
 
+            build: ${{ github.run_number }}
+
             Download `app-release.apk` below and open it on the phone. Android
             will ask to allow installing from this source the first time.
           files: |
