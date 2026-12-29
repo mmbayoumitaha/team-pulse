@@ -114,6 +114,7 @@ abstract class AppStrings {
   String leadChanged(String channel, String name);
   String ledBy(String name);
   String branchCount(int count);
+  String get channelsAddHint;
   String get lastLeaderBlocked;
   String get deleteTask;
   String deleteTaskTitle(String title);
@@ -457,6 +458,9 @@ class StringsEn extends AppStrings {
   String ledBy(String name) => 'Led by $name';
   @override
   String branchCount(int count) => count == 1 ? '1 branch' : '$count branches';
+  @override
+  String get channelsAddHint =>
+      'Open the channel list to add, rename or delete a channel';
   @override
   String get lastLeaderBlocked =>
       'The team needs one leader. Make someone else a leader first.';
@@ -1084,6 +1088,9 @@ class StringsAr extends AppStrings {
   String ledBy(String name) => 'قائدها $name';
   @override
   String branchCount(int count) => count == 1 ? 'فرع واحد' : '$count فروع';
+  @override
+  String get channelsAddHint =>
+      'افتح قايمة القنوات عشان تضيف أو تعدّل أو تحذف قناة';
   @override
   String get lastLeaderBlocked =>
       'الفريق محتاج قائد واحد على الأقل. خلّي حد تاني قائد الأول.';

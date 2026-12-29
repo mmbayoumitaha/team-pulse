@@ -6,9 +6,13 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../members/cubit/members_cubit.dart';
+import '../../settings/presentation/audit_log_screen.dart';
+import '../../settings/presentation/members_card.dart';
+import '../../settings/presentation/team_settings_card.dart';
 import '../cubit/channel_feed_cubit.dart';
 import '../data/channel_path.dart';
 import '../data/models/channel_model.dart';
+import 'channels_screen.dart';
 
 /// The whole team structure in one place: every channel, what it sits under,
 /// who leads it and how many branches hang off it.
@@ -216,6 +220,66 @@ class _ControlBody extends StatelessWidget {
                         ),
                       ),
                     ),
+                  if (tree.isNotEmpty) ...[
+                    const SizedBox(height: Space.lg),
+                    AppCard(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ChannelsScreen(user: user),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SectionHeader(title: s.channels),
+                                const SizedBox(height: Space.xs),
+                                Text(
+                                  s.channelsAddHint,
+                                  style: TypeScale.bodySmall.copyWith(
+                                    color: context.colors.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right,
+                            color: context.colors.textFaint,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: Space.lg),
+                  // Everything that belongs to running the team lives here,
+                  // under the tree that shows what is being run.
+                  MembersCard(user: user),
+                  const SizedBox(height: Space.lg),
+                  const TeamSettingsCard(),
+                  const SizedBox(height: Space.lg),
+                  AppCard(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AuditLogScreen(),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SectionHeader(title: s.auditLog),
+                        const SizedBox(height: Space.xs),
+                        Text(
+                          s.auditLogHint,
+                          style: TypeScale.bodySmall.copyWith(
+                            color: context.colors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
