@@ -79,6 +79,14 @@ class _TaskDetailView extends StatelessWidget {
   Future<void> _setBlocker(BuildContext context, bool blocked) =>
       setBlockerFrom(context, task: task, user: user, blocked: blocked);
 
+  /// The channel tree's leads, which is what answers "their own channel".
+  Map<String, String?> _leadsOf(BuildContext context) {
+    final feed = context.read<ChannelFeedCubit>().state;
+    return feed is ChannelFeedLoaded
+        ? {for (final c in feed.channels) c.id: c.leadUserId}
+        : const {};
+  }
+
   Future<void> _deleteTask(BuildContext context) async {
     final s = context.strings;
     final reports = context.read<TaskReportsCubit>().state;
@@ -86,6 +94,7 @@ class _TaskDetailView extends StatelessWidget {
     final cubit = context.read<TaskCubit>();
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final leads = _leadsOf(context);
     final confirmed = await showConfirm(
       context: context,
       title: s.deleteTaskTitle(task.title),
@@ -98,10 +107,12 @@ class _TaskDetailView extends StatelessWidget {
       allowed: user.can(
             PermissionFlag.channelManage,
             channelPath: task.channelPath,
+            channelLeads: leads,
           ) ||
           user.can(
             PermissionFlag.taskDelete,
             channelPath: task.channelPath,
+            channelLeads: leads,
           ),
     );
     messenger.showSnackBar(SnackBar(content: Text(s.taskDeleted(task.title))));
@@ -147,14 +158,25 @@ class _TaskDetailView extends StatelessWidget {
                   // A channel manager deletes any task on their path: their
                   // own work, and work that already carries a report. Anyone
                   // else keeps the old limits, which the rules enforce too.
+                  // A sub-lead leads their channel, so the leads have to be
+                  // in hand: without them "own channel" resolves to nobody
+                  // and the manager door would look shut to them.
+                  final feed = context.watch<ChannelFeedCubit>().state;
+                  final leads = feed is ChannelFeedLoaded
+                      ? {
+                          for (final c in feed.channels) c.id: c.leadUserId,
+                        }
+                      : const <String, String?>{};
                   final canManage = user.can(
                     PermissionFlag.channelManage,
                     channelPath: task.channelPath,
+                    channelLeads: leads,
                   );
                   final canDelete = canManage ||
                       (user.can(
                             PermissionFlag.taskDelete,
                             channelPath: task.channelPath,
+                            channelLeads: leads,
                           ) &&
                           !_isMine &&
                           !task.hasReports);
