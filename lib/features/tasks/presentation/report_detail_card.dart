@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/i18n/strings.dart';
 import '../../../core/policies/policy_engine.dart';
@@ -21,6 +22,20 @@ import '../data/models/task_model.dart';
 
 /// The report that came back for a task, in full, with the review controls
 /// when the person reading it is allowed to review.
+/// Opens a link in whatever handles it: the browser on the web, the default
+/// app on a phone. A failure is shown rather than swallowed, because a link
+/// that does nothing is the bug this replaced.
+Future<void> openLink(BuildContext context, String url) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final failed = context.strings.linkCouldNotOpen;
+  final uri = Uri.tryParse(url);
+  final opened = uri != null &&
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!opened) {
+    messenger.showSnackBar(SnackBar(content: Text(failed)));
+  }
+}
+
 class ReportDetailCard extends StatelessWidget {
   const ReportDetailCard({
     super.key,
@@ -137,7 +152,11 @@ class ReportDetailCard extends StatelessWidget {
           if (report.proofUrl != null || report.voiceUrl != null) ...[
             const SizedBox(height: Space.md),
             if (report.proofUrl != null)
-              MetaRow(icon: Icons.link, label: report.proofUrl!),
+              MetaRow(
+                icon: Icons.link,
+                label: report.proofUrl!,
+                onTap: () => openLink(context, report.proofUrl!),
+              ),
             if (report.voiceUrl != null)
               MetaRow(icon: Icons.mic_none, label: report.voiceUrl!),
           ],

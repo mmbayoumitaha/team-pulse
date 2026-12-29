@@ -147,7 +147,12 @@ def main():
     check("a member cannot edit someone else's task", 403,
           patch("/tasks/t-open", {"title": {"stringValue": "v"}}, "other@teampulse.app", mask=["title"]))
     check("a sub-lead cannot delete a task", 403, call(DOCS + "/tasks/t-open", "DELETE", {}, "sublead@teampulse.app"))
-    check("a leader deletes a task", 200, call(DOCS + "/tasks/t-open", "DELETE", {}, "leader@teampulse.app"))
+    check("a leader deletes someone else's task", 200,
+          call(DOCS + "/tasks/t-open", "DELETE", {}, "leader@teampulse.app"))
+    check("a leader cannot delete a task assigned to himself", 403,
+          call(DOCS + "/tasks/t-self-leader", "DELETE", {}, "leader@teampulse.app"))
+    check("a sub-lead cannot delete a task either way", 403,
+          call(DOCS + "/tasks/t-sublead", "DELETE", {}, "sublead@teampulse.app"))
     check("nobody edits a submitted task", 403,
           patch("/tasks/t-member", {"title": {"stringValue": "frozen"}}, "leader@teampulse.app", mask=["title"]))
 

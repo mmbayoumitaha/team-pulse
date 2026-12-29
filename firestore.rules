@@ -285,7 +285,11 @@ service cloud.firestore {
           && !(resource.data.status in ['pendingReview', 'approved'])
           && may('task.edit', resource.data.channelPath))
         );
-      allow delete: if may('task.delete', resource.data.channelPath);
+      // Deleting your own task is the escape hatch the approval rule closes:
+      // a person does not remove the work assigned to them, whatever their
+      // role. Someone else's task is the leader's, with task.delete in scope.
+      allow delete: if may('task.delete', resource.data.channelPath)
+        && resource.data.assignedTo != email();
     }
 
     // Reports. A member writes their own report, for review only. Reviewing is

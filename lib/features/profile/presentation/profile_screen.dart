@@ -125,10 +125,12 @@ class ProfileView extends StatelessWidget {
                               Text(user.name, style: TypeScale.title),
                               const SizedBox(height: Space.xxs),
                               Text(
-                                s.topBarSubtitle(
-                                  s.role(user.role.name),
-                                  s.subTeam(user.subTeam.name),
-                                ),
+                                // The role alone. The sub-team used to be
+                                // printed here, which read as "Leader ·
+                                // Software" with no Software channel in the
+                                // team - the same claim the members card no
+                                // longer makes.
+                                s.role(user.role.name),
                                 style: TypeScale.label.copyWith(
                                   color: context.colors.textFaint,
                                 ),

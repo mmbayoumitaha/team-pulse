@@ -278,6 +278,7 @@ abstract class AppStrings {
   String get noReportMessage;
   String get tagsLabel;
   String get proofLabel;
+  String get linkCouldNotOpen;
   String get voiceLabel;
   String reviewedBy(String name, String date);
   String get changeRole;
@@ -372,6 +373,8 @@ class StringsEn extends AppStrings {
   String get noLead => 'No lead';
   @override
   String get saved => 'Saved';
+  @override
+  String get linkCouldNotOpen => 'That link would not open';
   @override
   String get save => 'Save';
   @override
@@ -968,6 +971,8 @@ class StringsAr extends AppStrings {
   String get noLead => 'بدون مسؤول';
   @override
   String get saved => 'تم الحفظ';
+  @override
+  String get linkCouldNotOpen => 'الرابط ده مش بيفتح';
   @override
   String get save => 'حفظ';
   @override

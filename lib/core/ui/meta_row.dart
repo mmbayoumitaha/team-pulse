@@ -5,14 +5,18 @@ import 'bidi_text.dart';
 
 /// A small icon and label pair used under card titles.
 class MetaRow extends StatelessWidget {
-  const MetaRow({super.key, required this.icon, required this.label});
+  const MetaRow({super.key, required this.icon, required this.label, this.onTap});
 
   final IconData icon;
   final String label;
 
+  /// Set when the row is a link. A row that carries a file or a URL looked
+  /// tappable and did nothing, which is worse than not looking tappable.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final row = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: Sizes.iconXs, color: context.colors.textFaint),
@@ -24,6 +28,12 @@ class MetaRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+    if (onTap == null) return row;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Radii.sm),
+      child: row,
     );
   }
 }

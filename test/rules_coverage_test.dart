@@ -51,6 +51,18 @@ void main() {
     expect(channels, contains("scopeOf('channel.manage') != 'ownChannel'"));
   });
 
+  test('a task assigned to you cannot be deleted by you', () {
+    // The same escape the approval rule closes: a leader who deletes the task
+    // assigned to himself has removed the work instead of approving it.
+    final tasks = rules.substring(
+      rules.indexOf('match /tasks/'),
+      rules.indexOf('match /reports/'),
+    );
+    final del = tasks.substring(tasks.indexOf('allow delete:'));
+    expect(del, contains("may('task.delete'"));
+    expect(del, contains('resource.data.assignedTo != email()'));
+  });
+
   test('a channel lead in the path may review, under the team setting', () {
     final reports = rules.substring(
       rules.indexOf('match /reports/'),
