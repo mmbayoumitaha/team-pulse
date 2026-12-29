@@ -12,6 +12,11 @@ class ReportModel {
   final List<String> channelPath;
   final EntryType entryType;
   final String whatDone;
+
+  /// What was written into each of the task's own fields, by field id. A task
+  /// that asks for a choice or a link keeps the answer here, so the report is
+  /// the shape the creator designed rather than two fixed boxes.
+  final Map<String, String> answers;
   final String whatLearned;
   final List<String> tags;
   final String? blockersSolutions;
@@ -43,6 +48,7 @@ class ReportModel {
     this.rejectReason,
     this.reviewedBy,
     this.reviewedAt,
+    this.answers = const {},
     required this.wordCount,
     required this.submittedAt,
   });
@@ -59,6 +65,10 @@ class ReportModel {
           orElse: () => EntryType.report,
         ),
         whatDone: map['whatDone'] ?? '',
+        answers: {
+          for (final entry in (map['answers'] as Map? ?? const {}).entries)
+            '${entry.key}': '${entry.value}',
+        },
         whatLearned: map['whatLearned'] ?? '',
         tags: List<String>.from(map['tags'] ?? const []),
         blockersSolutions: map['blockersSolutions'],
@@ -78,6 +88,7 @@ class ReportModel {
       );
 
   Map<String, dynamic> toMap() => {
+    if (answers.isNotEmpty) 'answers': answers,
     'taskId': taskId,
     'userId': userId,
     'userName': userName,

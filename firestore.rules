@@ -238,7 +238,11 @@ service cloud.firestore {
           'blockerNote', 'blockerBy',
           // The task's own settings, all set by whoever creates it.
           'minWords', 'reminderHours', 'audience', 'requireText', 'requireLinks',
-          'requireProof', 'linkGroups'
+          'requireProof', 'linkGroups',
+          // The fields the creator designed: each with a type, a label, whether
+          // it is required, its options, and the branch a links field files
+          // into.
+          'fields'
         ])
         && (!request.resource.data.keys().hasAny(['audience'])
           || request.resource.data.audience in

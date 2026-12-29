@@ -10,6 +10,90 @@ enum TaskStatus { todo, inProgress, pendingReview, approved, rejected, overdue }
 /// narrow the list, never override somebody's no.
 enum TaskAudience { assignee, team, channel, branch }
 
+/// One field the task asks for. The creator decides the list; the report form
+/// renders it, so a task can ask for a choice, a written answer, or a link
+/// that files itself into a branch.
+enum TaskFieldType { text, choice, links }
+
+class TaskField {
+  /// Stable across edits, so an answer already written keeps pointing at the
+  /// field it was written for.
+  final String id;
+  final TaskFieldType type;
+  final String label;
+  final bool required;
+
+  /// For a choice field: the options, in the order the creator put them.
+  final List<String> options;
+
+  /// For a links field: the branch the links file into, as a channel path.
+  final List<String> targetPath;
+
+  /// For a text field: the word minimum, when the creator set one.
+  final int? minWords;
+
+  const TaskField({
+    required this.id,
+    required this.type,
+    required this.label,
+    this.required = false,
+    this.options = const [],
+    this.targetPath = const [],
+    this.minWords,
+  });
+
+  factory TaskField.fromMap(Map<String, dynamic> map) => TaskField(
+    id: '${map['id'] ?? ''}',
+    type: TaskFieldType.values.firstWhere(
+      (t) => t.name == map['type'],
+      orElse: () => TaskFieldType.text,
+    ),
+    label: '${map['label'] ?? ''}',
+    required: map['required'] == true,
+    options: List<String>.from(map['options'] ?? const []),
+    targetPath: List<String>.from(map['targetPath'] ?? const []),
+    minWords: map['minWords'] is int ? map['minWords'] as int : null,
+  );
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'type': type.name,
+    'label': label,
+    'required': required,
+    if (options.isNotEmpty) 'options': options,
+    if (targetPath.isNotEmpty) 'targetPath': targetPath,
+    if (minWords != null) 'minWords': minWords,
+  };
+}
+
+/// The fields a task actually asks for. A task that has never been given a
+/// field list keeps the three switches it always had, expressed as fields -
+/// one mechanism in the report form, two ways of describing it.
+List<TaskField> effectiveFields(TaskModel task) {
+  if (task.fields.isNotEmpty) return task.fields;
+  return [
+    TaskField(
+      id: 'text',
+      type: TaskFieldType.text,
+      label: 'What you did',
+      required: task.requireText ?? true,
+      minWords: task.minWords,
+    ),
+    TaskField(
+      id: 'links',
+      type: TaskFieldType.links,
+      label: 'Proof link',
+      required: task.requireLinks ?? false,
+    ),
+    TaskField(
+      id: 'voice',
+      type: TaskFieldType.text,
+      label: 'Voice note link',
+      required: task.requireProof ?? false,
+    ),
+  ];
+}
+
 /// One named group of links on a task, so the proof for a piece of work sits
 /// together under a name the creator chose.
 class TaskLinkGroup {
@@ -62,6 +146,9 @@ class TaskModel {
   final TaskAudience? audience;
   final List<TaskLinkGroup> linkGroups;
 
+  /// What this task asks the person to hand in, in the creator's order.
+  final List<TaskField> fields;
+
   const TaskModel({
     required this.id,
     required this.title,
@@ -85,6 +172,7 @@ class TaskModel {
     this.reminderHours,
     this.audience,
     this.linkGroups = const [],
+    this.fields = const [],
   });
 
   bool get canSubmitReport =>
@@ -131,6 +219,10 @@ class TaskModel {
         if (group is Map)
           TaskLinkGroup.fromMap(Map<String, dynamic>.from(group)),
     ],
+    fields: [
+      for (final field in (map['fields'] as List? ?? const []))
+        if (field is Map) TaskField.fromMap(Map<String, dynamic>.from(field)),
+    ],
   );
 
   Map<String, dynamic> toMap() => {
@@ -156,5 +248,6 @@ class TaskModel {
     if (audience != null) 'audience': audience!.name,
     if (linkGroups.isNotEmpty)
       'linkGroups': [for (final group in linkGroups) group.toMap()],
+    if (fields.isNotEmpty) 'fields': [for (final f in fields) f.toMap()],
   };
 }

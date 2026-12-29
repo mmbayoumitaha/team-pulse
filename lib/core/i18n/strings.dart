@@ -169,6 +169,10 @@ abstract class AppStrings {
   String get sendTestAlert;
   String testAlertSent(int count);
   String testAlertFailed(String why);
+  String get optional;
+  String get filesIntoBranch;
+  String get fieldUntitled;
+  String reportMissingField(String label);
   String get lastLeaderBlocked;
   String get deleteTask;
   String deleteTaskTitle(String title);
@@ -623,6 +627,14 @@ class StringsEn extends AppStrings {
       : 'The Worker sent it to $count devices.';
   @override
   String testAlertFailed(String why) => 'The Worker refused it: $why';
+  @override
+  String get optional => 'Optional';
+  @override
+  String get filesIntoBranch => 'A link, filed into this branch';
+  @override
+  String get fieldUntitled => 'Untitled field';
+  @override
+  String reportMissingField(String label) => 'This report needs "$label".';
   @override
   String get notifyChannelsTitle => 'Channels that reach me';
   @override
@@ -1376,6 +1388,14 @@ class StringsAr extends AppStrings {
       : 'الوركر بعته لـ $count أجهزة.';
   @override
   String testAlertFailed(String why) => 'الوركر رفضه: $why';
+  @override
+  String get optional => 'اختياري';
+  @override
+  String get filesIntoBranch => 'لينك، بيتحفظ في الفرع ده';
+  @override
+  String get fieldUntitled => 'خانة من غير عنوان';
+  @override
+  String reportMissingField(String label) => 'التقرير محتاج "$label".';
   @override
   String get notifyChannelsTitle => 'القنوات اللي توصلني';
   @override

@@ -12,6 +12,7 @@ import '../../tasks/data/models/task_model.dart';
 import '../../../core/services/notification_outcome.dart';
 import '../cubit/report_cubit.dart';
 import '../data/report_gate.dart';
+import 'report_fields_form.dart';
 import '../../../core/ui/controls.dart';
 
 class SubmitReportScreen extends StatelessWidget {
@@ -41,6 +42,11 @@ class _SubmitReportView extends StatefulWidget {
 
 class _SubmitReportViewState extends State<_SubmitReportView> {
   final _formKey = GlobalKey<FormState>();
+
+  /// One controller per text or links field the task asks for, and the answers
+  /// given so far, by field id.
+  final Map<String, TextEditingController> _fieldControllers = {};
+  final Map<String, String> _answers = {};
   final _doneController = TextEditingController();
   final _learnedController = TextEditingController();
   final _blockersController = TextEditingController();
@@ -51,6 +57,10 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
   @override
   void initState() {
     super.initState();
+    for (final field in widget.task.fields) {
+      if (field.type == TaskFieldType.choice) continue;
+      _fieldControllers[field.id] = TextEditingController();
+    }
     _doneController.addListener(_refreshCount);
     _learnedController.addListener(_refreshCount);
   }
@@ -61,6 +71,9 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
   void dispose() {
     _doneController.dispose();
     _learnedController.dispose();
+    for (final controller in _fieldControllers.values) {
+      controller.dispose();
+    }
     _blockersController.dispose();
     _tagsController.dispose();
     _proofController.dispose();
@@ -80,13 +93,27 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
     final voiceUrl = _voiceController.text.trim();
     final blockers = _blockersController.text.trim();
     final proof = _proofController.text.trim();
+    final answers = {
+      ..._answers,
+      for (final entry in _fieldControllers.entries)
+        entry.key: entry.value.text.trim(),
+    };
+    final textAnswers = [
+      for (final field in widget.task.fields)
+        if (field.type == TaskFieldType.text) (answers[field.id] ?? ''),
+    ];
     await cubit.submitReport(
       task: widget.task,
       userId: widget.user.id,
       userName: widget.user.name,
       config: config,
-      whatDone: _doneController.text.trim(),
-      whatLearned: _learnedController.text.trim(),
+      whatDone: widget.task.fields.isEmpty
+          ? _doneController.text.trim()
+          : (textAnswers.isNotEmpty ? textAnswers[0] : ''),
+      whatLearned: widget.task.fields.isEmpty
+          ? _learnedController.text.trim()
+          : (textAnswers.length > 1 ? textAnswers[1] : ''),
+      answers: answers,
       tags: tags,
       blockersSolutions: blockers.isEmpty ? null : blockers,
       proofUrl: proof.isEmpty ? null : proof,
@@ -129,7 +156,19 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
     final needsProof = gate.needsProof;
     final minWords = gate.minWords;
     final enough = gate.enoughWords;
-    final complete = gate.complete;
+    // A task with its own fields is complete when every required field has
+    // something in it; a task without them keeps the old gate.
+    final answersNow = {
+      ..._answers,
+      for (final entry in _fieldControllers.entries)
+        entry.key: entry.value.text.trim(),
+    };
+    final fieldsComplete = widget.task.fields.every(
+      (f) => !f.required || (answersNow[f.id] ?? '').trim().isNotEmpty,
+    );
+    final complete = widget.task.fields.isEmpty
+        ? gate.complete
+        : gate.complete && fieldsComplete;
     return Scaffold(
       appBar: AppBar(title: Text(s.reportFor(widget.task.title))),
       body: Form(
@@ -142,83 +181,93 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
             Space.huge * 2,
           ),
           children: [
-            TextFormField(
-              controller: _doneController,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: s.whatYouDid,
-                border: appFieldBorder(context),
-                alignLabelWithHint: true,
+            if (widget.task.fields.isNotEmpty)
+              ReportFieldsForm(
+                fields: widget.task.fields,
+                controllers: _fieldControllers,
+                answers: _answers,
+                onAnswer: (id, value) => _answers[id] = value,
+                onChanged: () => setState(() {}),
+              )
+            else ...[
+              TextFormField(
+                controller: _doneController,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  labelText: s.whatYouDid,
+                  border: appFieldBorder(context),
+                  alignLabelWithHint: true,
+                ),
+                validator: needsText
+                    ? (value) => (value ?? '').trim().isEmpty ? s.required : null
+                    : null,
               ),
-              validator: needsText
-                  ? (value) => (value ?? '').trim().isEmpty ? s.required : null
-                  : null,
-            ),
-            const SizedBox(height: Space.lg),
-            TextFormField(
-              controller: _learnedController,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: s.whatYouLearned,
-                border: appFieldBorder(context),
-                alignLabelWithHint: true,
+              const SizedBox(height: Space.lg),
+              TextFormField(
+                controller: _learnedController,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  labelText: s.whatYouLearned,
+                  border: appFieldBorder(context),
+                  alignLabelWithHint: true,
+                ),
+                validator: needsText
+                    ? (value) => (value ?? '').trim().isEmpty ? s.required : null
+                    : null,
               ),
-              validator: needsText
-                  ? (value) => (value ?? '').trim().isEmpty ? s.required : null
-                  : null,
-            ),
-            if (needsText) ...[
-              const SizedBox(height: Space.sm),
-              Text(
-                s.wordsOf(words, minWords),
-                style: TypeScale.bodySmall.copyWith(
-                  color: enough
-                      ? context.colors.accent
-                      : context.colors.rejected,
+              if (needsText) ...[
+                const SizedBox(height: Space.sm),
+                Text(
+                  s.wordsOf(words, minWords),
+                  style: TypeScale.bodySmall.copyWith(
+                    color: enough
+                        ? context.colors.accent
+                        : context.colors.rejected,
+                  ),
+                ),
+              ],
+              const SizedBox(height: Space.lg),
+              TextFormField(
+                controller: _blockersController,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: s.blockersOptional,
+                  border: appFieldBorder(context),
                 ),
               ),
+              const SizedBox(height: Space.lg),
+              TextFormField(
+                controller: _tagsController,
+                decoration: InputDecoration(
+                  labelText: s.tagsOptional,
+                  border: appFieldBorder(context),
+                ),
+              ),
+              const SizedBox(height: Space.lg),
+              TextFormField(
+                controller: _proofController,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: needsLinks ? s.proofRequired : s.proofOptional,
+                  border: appFieldBorder(context),
+                ),
+                validator: needsLinks
+                    ? (value) => (value ?? '').trim().isEmpty ? s.required : null
+                    : null,
+              ),
+              const SizedBox(height: Space.lg),
+              TextFormField(
+                controller: _voiceController,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: needsProof ? s.voiceRequired : s.voiceOptional,
+                  border: appFieldBorder(context),
+                ),
+                validator: needsProof
+                    ? (value) => (value ?? '').trim().isEmpty ? s.required : null
+                    : null,
+              ),
             ],
-            const SizedBox(height: Space.lg),
-            TextFormField(
-              controller: _blockersController,
-              maxLines: 2,
-              decoration: InputDecoration(
-                labelText: s.blockersOptional,
-                border: appFieldBorder(context),
-              ),
-            ),
-            const SizedBox(height: Space.lg),
-            TextFormField(
-              controller: _tagsController,
-              decoration: InputDecoration(
-                labelText: s.tagsOptional,
-                border: appFieldBorder(context),
-              ),
-            ),
-            const SizedBox(height: Space.lg),
-            TextFormField(
-              controller: _proofController,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: needsLinks ? s.proofRequired : s.proofOptional,
-                border: appFieldBorder(context),
-              ),
-              validator: needsLinks
-                  ? (value) => (value ?? '').trim().isEmpty ? s.required : null
-                  : null,
-            ),
-            const SizedBox(height: Space.lg),
-            TextFormField(
-              controller: _voiceController,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: needsProof ? s.voiceRequired : s.voiceOptional,
-                border: appFieldBorder(context),
-              ),
-              validator: needsProof
-                  ? (value) => (value ?? '').trim().isEmpty ? s.required : null
-                  : null,
-            ),
             const SizedBox(height: Space.xl),
             BlocBuilder<ReportCubit, ReportState>(
               builder: (context, state) {

@@ -58,6 +58,7 @@ class ReportCubit extends Cubit<ReportState> {
     String? proofUrl,
     String? voiceUrl,
     int? voiceDurationSec,
+    Map<String, String> answers = const {},
   }) async {
     try {
       if (!task.canSubmitReport) {
@@ -73,6 +74,15 @@ class ReportCubit extends Cubit<ReportState> {
       if (needsText && wordCount < minWords) {
         emit(ReportError((s) => s.reportTooShort(minWords, wordCount)));
         return;
+      }
+      if (task.fields.isNotEmpty) {
+        final missing = task.fields.where(
+          (f) => f.required && (answers[f.id] ?? '').trim().isEmpty,
+        );
+        if (missing.isNotEmpty) {
+          emit(ReportError((s) => s.reportMissingField(missing.first.label)));
+          return;
+        }
       }
       if ((task.requireLinks ?? false) && (proofUrl ?? '').trim().isEmpty) {
         emit(ReportError((s) => s.reportNeedsLink));
@@ -98,6 +108,7 @@ class ReportCubit extends Cubit<ReportState> {
         proofUrl: proofUrl,
         voiceUrl: voiceUrl,
         voiceDurationSec: voiceDurationSec,
+        answers: answers,
         wordCount: wordCount,
         submittedAt: DateTime.now(),
       );
