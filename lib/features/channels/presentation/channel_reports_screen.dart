@@ -87,6 +87,31 @@ class ChannelReportsScreen extends StatelessWidget {
     navigator.pop();
   }
 
+  /// A sub-lead's one structural act: add a branch under the channel they are
+  /// looking at. The rules allow the create and refuse it if it names a lead.
+  Future<void> _createSubChannel(BuildContext context, ChannelModel parent) async {
+    final s = context.strings;
+    final members = context.read<MembersCubit>();
+    final cubit = context.read<ChannelFeedCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final draft = await showChannelForm(
+      context: context,
+      members: members.state,
+      parent: parent,
+      canSetLead: user.isLeader,
+    );
+    if (draft == null) return;
+    final saved = await cubit.saveChannel(
+      channel: draft,
+      actorId: user.id,
+      actorName: user.name,
+      isLeader: user.isLeader,
+      isSubLead: user.isSubLead,
+    );
+    if (saved == null) return;
+    messenger.showSnackBar(SnackBar(content: Text(s.channelSaved(draft.name))));
+  }
+
   Future<void> _manage(BuildContext context, ChannelFeedLoaded loaded) async {
     final s = context.strings;
     final members = context.read<MembersCubit>();
@@ -102,23 +127,34 @@ class ChannelReportsScreen extends StatelessWidget {
           const SizedBox(height: Space.md),
           AppButtons.text(
             context,
-            s.editChannel,
-            () => Navigator.of(context).pop('edit'),
+            s.newSubChannel,
+            () => Navigator.of(context).pop('sub'),
           ),
-          AppButtons.text(
-            context,
-            s.channelLeadLabel,
-            () => Navigator.of(context).pop('lead'),
-          ),
-          AppButtons.text(
-            context,
-            s.deleteChannel,
-            () => Navigator.of(context).pop('delete'),
-          ),
+          if (user.isLeader) ...[
+            AppButtons.text(
+              context,
+              s.editChannel,
+              () => Navigator.of(context).pop('edit'),
+            ),
+            AppButtons.text(
+              context,
+              s.channelLeadLabel,
+              () => Navigator.of(context).pop('lead'),
+            ),
+            AppButtons.text(
+              context,
+              s.deleteChannel,
+              () => Navigator.of(context).pop('delete'),
+            ),
+          ],
         ],
       ),
     );
     if (!context.mounted || choice == null) return;
+    if (choice == 'sub') {
+      await _createSubChannel(context, channel);
+      return;
+    }
     if (choice == 'edit') {
       await _edit(context, channel);
       return;
@@ -263,7 +299,7 @@ class ChannelReportsScreen extends StatelessWidget {
                 subtitle: s.subTeam(channel.subTeam),
                 showBack: true,
                 actions: [
-                  if (user.isLeader)
+                  if (user.canManageTasks)
                     BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
                       builder: (context, state) => state is ChannelFeedLoaded
                           ? IconButton(
@@ -290,6 +326,18 @@ class ChannelReportsScreen extends StatelessWidget {
                 child: ContentWidth(
                   child: Column(
                     children: [
+                      BlocBuilder<ChannelFeedCubit, ChannelFeedState>(
+                        builder: (context, state) {
+                          if (state is! ChannelFeedLoaded) {
+                            return const SizedBox.shrink();
+                          }
+                          final branches = state.channels
+                              .where((c) => c.parentId == channel.id)
+                              .toList();
+                          if (branches.isEmpty) return const SizedBox.shrink();
+                          return _BranchRow(branches: branches, user: user);
+                        },
+                      ),
                       TabBar(
                         indicatorColor: context.colors.accent,
                         indicatorSize: TabBarIndicatorSize.label,
@@ -359,6 +407,58 @@ class ChannelReportsScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+/// The branches under a channel, as a row of tappable names.
+///
+/// Without it a branch existed in the database and in the counters but had no
+/// way in from the channel it belongs to.
+class _BranchRow extends StatelessWidget {
+  const _BranchRow({required this.branches, required this.user});
+
+  final List<ChannelModel> branches;
+  final UserModel user;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.lg,
+        Space.sm,
+        Space.lg,
+        Space.xs,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            s.subChannels,
+            style: TypeScale.label.copyWith(color: context.colors.textMuted),
+          ),
+          const SizedBox(height: Space.xs),
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.xs,
+            children: [
+              for (final branch in branches)
+                AppButtons.text(
+                  context,
+                  branch.name,
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          ChannelReportsScreen(channel: branch, user: user),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

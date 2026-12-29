@@ -79,6 +79,8 @@ abstract class AppStrings {
   String get noChannelsToPick;
   String get manage;
   String get newChannel;
+  String get newSubChannel;
+  String get subChannels;
   String get editChannel;
   String get deleteChannel;
   String get channelNameLabel;
@@ -350,6 +352,10 @@ class StringsEn extends AppStrings {
   String get manage => 'Manage';
   @override
   String get newChannel => 'New channel';
+  @override
+  String get newSubChannel => 'New sub-channel';
+  @override
+  String get subChannels => 'Sub-channels';
   @override
   String get editChannel => 'Edit channel';
   @override
@@ -942,6 +948,10 @@ class StringsAr extends AppStrings {
   String get manage => 'إدارة';
   @override
   String get newChannel => 'قناة جديدة';
+  @override
+  String get newSubChannel => 'قناة فرعية جديدة';
+  @override
+  String get subChannels => 'القنوات الفرعية';
   @override
   String get editChannel => 'تعديل القناة';
   @override

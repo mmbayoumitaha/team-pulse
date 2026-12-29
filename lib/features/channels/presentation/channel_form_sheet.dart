@@ -16,11 +16,19 @@ Future<ChannelModel?> showChannelForm({
   required List<UserModel> members,
   ChannelModel? channel,
   ChannelModel? parent,
+  // A sub-lead may add a sub-channel but may not name its lead: the rules
+  // refuse it, because a channel that names its lead is one its creator could
+  // review their own work through.
+  bool canSetLead = true,
 }) {
   return showAppSheet<ChannelModel>(
     context: context,
-    builder: (_) =>
-        ChannelFormSheet(members: members, channel: channel, parent: parent),
+    builder: (_) => ChannelFormSheet(
+      members: members,
+      channel: channel,
+      parent: parent,
+      canSetLead: canSetLead,
+    ),
   );
 }
 
@@ -30,11 +38,13 @@ class ChannelFormSheet extends StatefulWidget {
     required this.members,
     this.channel,
     this.parent,
+    this.canSetLead = true,
   });
 
   final List<UserModel> members;
   final ChannelModel? channel;
   final ChannelModel? parent;
+  final bool canSetLead;
 
   @override
   State<ChannelFormSheet> createState() => _ChannelFormSheetState();
@@ -74,7 +84,7 @@ class _ChannelFormSheetState extends State<ChannelFormSheet> {
             ? [...parentPath, name]
             : [...parentPath.take(parentPath.length - 1), name],
         subTeam: _subTeam,
-        leadUserId: _leadUserId,
+        leadUserId: widget.canSetLead ? _leadUserId : null,
       ),
     );
   }
@@ -119,19 +129,21 @@ class _ChannelFormSheetState extends State<ChannelFormSheet> {
             setState(() => _subTeam = value);
           },
         ),
-        const SizedBox(height: Space.md),
-        AppSelect<String>(
-          label: s.channelLeadLabel,
-          value: _leadUserId ?? '',
-          items: [
-            DropdownMenuItem(value: '', child: Text(s.noLead)),
-            for (final member in widget.members)
-              DropdownMenuItem(value: member.id, child: Text(member.name)),
-          ],
-          onChanged: (value) => setState(
-            () => _leadUserId = (value ?? '').isEmpty ? null : value,
+        if (widget.canSetLead) ...[
+          const SizedBox(height: Space.md),
+          AppSelect<String>(
+            label: s.channelLeadLabel,
+            value: _leadUserId ?? '',
+            items: [
+              DropdownMenuItem(value: '', child: Text(s.noLead)),
+              for (final member in widget.members)
+                DropdownMenuItem(value: member.id, child: Text(member.name)),
+            ],
+            onChanged: (value) => setState(
+              () => _leadUserId = (value ?? '').isEmpty ? null : value,
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: Space.lg),
         Row(
           children: [
