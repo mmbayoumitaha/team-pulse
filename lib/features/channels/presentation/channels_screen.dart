@@ -8,6 +8,7 @@ import '../../../core/ui/meta_row.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../members/cubit/members_cubit.dart';
 import '../cubit/channel_feed_cubit.dart';
+import '../data/channel_tree.dart';
 import 'channel_form_sheet.dart';
 import 'channel_reports_screen.dart';
 import 'channel_tile.dart';
@@ -77,9 +78,7 @@ class ChannelsView extends StatelessWidget {
           );
         }
         final loaded = state as ChannelFeedLoaded;
-        final roots = loaded.channels
-            .where((c) => c.parentId == null || c.parentId!.isEmpty)
-            .toList();
+        final roots = rootChannels(loaded.channels);
         if (roots.isEmpty) {
           return EmptyState(
             icon: Icons.account_tree_outlined,
@@ -167,7 +166,7 @@ class ChannelsView extends StatelessWidget {
   }
 
   int _branchCount(ChannelFeedLoaded loaded, String id) =>
-      loaded.channels.where((c) => c.parentId == id).length;
+      branchCountOf(loaded.channels, id);
 
   String _leadLabel(String? leadId, MembersCubit members, AppStrings s) {
     if (leadId == null || leadId.isEmpty) return s.unassigned;

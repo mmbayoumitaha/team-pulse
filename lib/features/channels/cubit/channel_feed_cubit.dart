@@ -8,6 +8,7 @@ import '../../../core/i18n/strings.dart';
 import '../../../core/policies/policy_engine.dart';
 import '../../../core/services/audit_service.dart';
 import '../data/channel_path.dart';
+import '../data/channel_tree.dart';
 import '../data/models/channel_model.dart';
 
 abstract class ChannelFeedState {}
@@ -245,18 +246,9 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
       return false;
     }
     try {
-      final doomed = <String>[channel.id];
-      var growing = true;
-      while (growing) {
-        growing = false;
-        for (final c in all) {
-          final parent = c.parentId;
-          if (parent == null || !doomed.contains(parent)) continue;
-          if (doomed.contains(c.id)) continue;
-          doomed.add(c.id);
-          growing = true;
-        }
-      }
+      // Parent links and paths both count, so a branch left behind by an
+      // earlier delete goes with the channel instead of becoming a ghost.
+      final doomed = channelsUnder(all, channel.id);
       final batch = _firestore.batch();
       for (final id in doomed) {
         // Everything filed under the channel goes with it: reports, the tasks
