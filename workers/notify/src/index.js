@@ -352,7 +352,7 @@ async function planNotification(env, token, kind, targetId, caller) {
   if (kind === 'report') {
     const task = await getDoc(env, token_, `tasks/${targetId}`);
     if (!task) return null;
-    const audience = await leadersAndChannelLeads(env, token_, task.channelPath);
+    const audience = await recipientsFor(env, token_, task);
     return {
       messages: [
         {
@@ -369,7 +369,7 @@ async function planNotification(env, token, kind, targetId, caller) {
   if (kind === 'blocker') {
     const task = await getDoc(env, token_, `tasks/${targetId}`);
     if (!task) return null;
-    const audience = await leadersAndChannelLeads(env, token_, task.channelPath);
+    const audience = await recipientsFor(env, token_, task);
     const note = (task.blockerNote || '').trim();
     return {
       messages: [
@@ -412,6 +412,61 @@ async function planNotification(env, token, kind, targetId, caller) {
       },
     ],
   };
+}
+
+/**
+ * Who hears about a task, by the choice its creator made.
+ *
+ * The task decides; the team's settings only decide for a task that says
+ * nothing. The per-person filters run after this, so a person who muted the
+ * channel or the person still hears nothing whatever the task says.
+ */
+async function recipientsFor(env, token, task) {
+  const audience = task.audience || 'channel';
+  if (audience === 'assignee') {
+    if (!task.assignedTo) return [];
+    const person = await getDoc(env, token, `users/${task.assignedTo}`);
+    if (!person) return [];
+    return [
+      {
+        email: task.assignedTo,
+        token: await pushToken(env, token, task.assignedTo),
+        prefs: person.notificationPrefs,
+      },
+    ];
+  }
+  if (audience === 'team') {
+    const members = await listDocs(env, token, 'users');
+    return Promise.all(
+      members.map(async (member) => ({
+        email: member.id,
+        token: await pushToken(env, token, member.id),
+        prefs: member.notificationPrefs,
+      })),
+    );
+  }
+  if (audience === 'branch') {
+    const branchId = (task.channelPath || []).slice(-1)[0];
+    const branch = branchId
+      ? await getDoc(env, token, `channels/${branchId}`)
+      : null;
+    if (branch && branch.leadUserId) {
+      const lead = await getDoc(env, token, `users/${branch.leadUserId}`);
+      if (lead) {
+        return [
+          {
+            email: branch.leadUserId,
+            token: await pushToken(env, token, branch.leadUserId),
+            prefs: lead.notificationPrefs,
+          },
+        ];
+      }
+    }
+    // A branch with no lead of its own falls back to the leaders, which is
+    // where a channel with no lead already goes.
+    return leadersAndChannelLeads(env, token, []);
+  }
+  return leadersAndChannelLeads(env, token, task.channelPath);
 }
 
 /** What the per-person filters need to know about the thing being announced. */
@@ -563,6 +618,36 @@ async function dailyRun(env) {
         wantsSound(member.notificationPrefs, 'overdue'),
       );
     }
+  }
+
+  // A task with a reminder interval of its own repeats its alert every that
+  // many hours until it is done, instead of once when it crosses its due date.
+  // The team's daily hour is the default only for a task that names none.
+  for (const task of tasks) {
+    const hours = Number(task.reminderHours || 0);
+    if (!hours || task.status === 'approved') continue;
+    const due = dayOf(task.dueDate);
+    const overdue = task.status === 'overdue' || (due && due < today);
+    if (!overdue) continue;
+    const last = task.lastReminderAt ? Date.parse(task.lastReminderAt) : 0;
+    if (Date.now() - last < hours * 3600 * 1000) continue;
+    const audience = await recipientsFor(env, token, task);
+    for (const person of audience) {
+      if (!passesFilters(person, taskContext(task))) continue;
+      if (!wantsPush(person, 'overdue')) continue;
+      await sendPush(
+        env,
+        token,
+        person.token,
+        'Still open',
+        `${task.title} is still open`,
+        { kind: 'reminder', taskId: task.id },
+        wantsSound(person.prefs, 'overdue'),
+      );
+    }
+    await patchDoc(env, token, `tasks/${task.id}`, {
+      lastReminderAt: new Date().toISOString(),
+    });
   }
 
   // Overdue detection runs every hour: a task is caught at the next hour

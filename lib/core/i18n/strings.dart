@@ -518,7 +518,7 @@ class StringsEn extends AppStrings {
   @override
   String get taskMinWords => 'Minimum words';
   @override
-  String get taskMinWordsHelper => 'Leave it empty to use the team number';
+  String get taskMinWordsHelper => 'Empty means the team number';
   @override
   String get taskAudience => 'Alerts reach';
   @override
@@ -1224,7 +1224,7 @@ class StringsAr extends AppStrings {
   @override
   String get taskMinWords => 'أقل عدد كلمات';
   @override
-  String get taskMinWordsHelper => 'سيبه فاضي عشان تاخد رقم الفريق';
+  String get taskMinWordsHelper => 'فاضي يعني رقم الفريق';
   @override
   String get taskAudience => 'التنبيهات توصل لمين';
   @override

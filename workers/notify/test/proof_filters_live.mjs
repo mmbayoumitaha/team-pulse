@@ -109,6 +109,13 @@ globalThis.fetch = async (url, init = {}) => {
       })),
     );
   }
+  if (/\/documents\/users(\?|$)/.test(u)) {
+    return json({
+      documents: Object.entries(people).map(([id, p]) =>
+        doc(`users/${id}`, { ...p, notificationPrefs: p.prefs }),
+      ),
+    });
+  }
   if (u.includes('/documents/users/')) {
     const rest = u.split('/documents/')[1];
     if (rest.endsWith('/private/push')) {
@@ -168,7 +175,18 @@ async function blocker() {
 }
 
 const before = await blocker();
-console.log('nobody muted:', JSON.stringify(before));
+console.log('nobody muted, team default audience:', JSON.stringify(before));
+
+task.audience = 'assignee';
+console.log('audience: the person it is for:', JSON.stringify(await blocker()));
+
+task.audience = 'team';
+console.log('audience: the whole team:', JSON.stringify(await blocker()));
+
+task.audience = 'branch';
+console.log('audience: its branch:', JSON.stringify(await blocker()));
+
+task.audience = undefined;
 
 people['amr@teampulse.app'].prefs = { channels: { pcb: false } };
 const channelMuted = await blocker();

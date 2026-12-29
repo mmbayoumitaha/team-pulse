@@ -135,10 +135,15 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
     final members = context.watch<MembersCubit>();
     return AlertDialog(
       title: Text(s.newTask),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+      content: SizedBox(
+        // A bounded box, so the form scrolls inside the sheet instead of
+        // running under the pinned Cancel and Create row.
+        width: double.maxFinite,
+        height: MediaQuery.of(context).size.height * 0.6,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
             TextField(
               controller: _titleController,
               autofocus: true,
@@ -334,7 +339,9 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                 TextButton(onPressed: _pickDate, child: Text(s.change)),
               ],
             ),
-          ],
+              const SizedBox(height: Space.lg),
+            ],
+          ),
         ),
       ),
       actions: [
