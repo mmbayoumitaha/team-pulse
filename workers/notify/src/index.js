@@ -104,6 +104,14 @@ async function handle(request, env) {
       return json({ error: 'bad_token', detail: String(e) }, 401);
     }
 
+    // An upload carries a file, not JSON, so it is handed the request itself.
+    if (url.pathname === '/upload') {
+      try {
+        return await handler({ env, caller, request });
+      } catch (e) {
+        return json({ error: 'failed', detail: String(e) }, 500);
+      }
+    }
     const body = await request.json().catch(() => ({}));
     try {
       return await handler({ env, caller, body });
@@ -127,7 +135,71 @@ const ROUTES = {
   '/members/pin': handleResetPin,
   '/members/delete': handleDeleteMember,
   '/pin': handleChangePin,
+  '/upload': handleUpload,
 };
+
+/* ------------------------------------------------------------------ uploads */
+
+/** Ten megabytes is a phone photo or a couple of minutes of voice. */
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+async function sha1Hex(text) {
+  const digest = await crypto.subtle.digest(
+    'SHA-1',
+    new TextEncoder().encode(text),
+  );
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+/**
+ * Takes a file from a signed-in member and puts it where the app can show it.
+ *
+ * The app never holds the storage credential: it sends its Firebase ID token
+ * and the bytes, and this Worker checks the token, signs the upload with the
+ * secret, and returns the address. Swapping the provider later means changing
+ * this function and nothing in the app.
+ */
+async function handleUpload({ env, caller, request }) {
+  const token = await accessToken(env);
+  const person = await getDoc(env, token, `users/${caller.email}`);
+  if (!person) return json({ error: 'not_a_member' }, 403);
+  if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY) {
+    return json({ error: 'upload_not_configured' }, 503);
+  }
+  const form = await request.formData().catch(() => null);
+  const file = form ? form.get('file') : null;
+  if (!file || typeof file === 'string') return json({ error: 'no_file' }, 400);
+  if (file.size > MAX_UPLOAD_BYTES) return json({ error: 'too_large' }, 413);
+  const kind = String((form.get('kind') || 'file')).replace(/[^a-z0-9_-]/gi, '');
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = `teampulse/${kind || 'file'}`;
+  const signature = await sha1Hex(
+    `folder=${folder}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`,
+  );
+  const outgoing = new FormData();
+  outgoing.set('file', file, file.name || 'upload');
+  outgoing.set('api_key', env.CLOUDINARY_API_KEY);
+  outgoing.set('timestamp', String(timestamp));
+  outgoing.set('folder', folder);
+  outgoing.set('signature', signature);
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/auto/upload`,
+    { method: 'POST', body: outgoing },
+  );
+  if (!response.ok) {
+    const detail = (await response.text().catch(() => '')).slice(0, 300);
+    return json({ error: 'upload_failed', detail }, 502);
+  }
+  const data = await response.json();
+  return json({
+    url: data.secure_url,
+    bytes: data.bytes,
+    format: data.format,
+    resourceType: data.resource_type,
+  });
+}
 
 /* ---------------------------------------------------------------- accounts */
 
