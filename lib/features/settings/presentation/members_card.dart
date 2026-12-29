@@ -81,6 +81,30 @@ class MembersCard extends StatelessWidget {
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// Sets somebody else's role. A person never sets their own - the rules
+  /// refuse it - so their own row carries no role menu at all.
+  Future<void> _setRole(
+    BuildContext context,
+    UserModel member,
+    UserRole role,
+  ) async {
+    final s = context.strings;
+    final messenger = ScaffoldMessenger.of(context);
+    final cubit = context.read<MembersCubit>();
+    if (role != UserRole.leader && cubit.isLastLeader(member.id)) {
+      messenger.showSnackBar(SnackBar(content: Text(s.lastLeaderBlocked)));
+      return;
+    }
+    try {
+      await cubit.setRole(member.id, role);
+      messenger.showSnackBar(
+        SnackBar(content: Text(s.roleChanged(member.name, s.role(role.name)))),
+      );
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.roleChangeFailed)));
+    }
+  }
+
   Future<void> _removeMember(BuildContext context, UserModel member) async {
     final s = context.strings;
     final cubit = context.read<MembersCubit>();
@@ -162,6 +186,23 @@ class MembersCard extends StatelessWidget {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (member.id != user.id)
+                    PopupMenuButton<UserRole>(
+                      tooltip: s.roleLabel,
+                      icon: Icon(
+                        Icons.badge_outlined,
+                        color: context.colors.textFaint,
+                      ),
+                      onSelected: (role) => _setRole(context, member, role),
+                      itemBuilder: (_) => [
+                        for (final role in UserRole.values)
+                          PopupMenuItem(
+                            value: role,
+                            enabled: role != member.role,
+                            child: Text(s.role(role.name)),
+                          ),
+                      ],
+                    ),
                   IconButton(
                     tooltip: s.resetPin,
                     onPressed: () => _resetPin(context, member),

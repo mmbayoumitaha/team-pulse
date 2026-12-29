@@ -98,6 +98,8 @@ abstract class AppStrings {
   String removeMemberMessage(String name);
   String get removeMemberConfirm;
   String memberRemoved(String name);
+  String roleChanged(String name, String role);
+  String get roleChangeFailed;
   String get lastLeaderBlocked;
   String get deleteTask;
   String deleteTaskTitle(String title);
@@ -408,6 +410,12 @@ class StringsEn extends AppStrings {
   String get removeMemberConfirm => 'Remove member';
   @override
   String memberRemoved(String name) => '$name removed.';
+  @override
+  String roleChanged(String name, String role) => '$name is now $role.';
+  @override
+  String get roleChangeFailed =>
+      'That change did not go through. Only a leader changes a role, and '
+      'nobody changes their own.';
   @override
   String get lastLeaderBlocked =>
       'The team needs one leader. Make someone else a leader first.';
@@ -1003,6 +1011,11 @@ class StringsAr extends AppStrings {
   String get removeMemberConfirm => 'إزالة العضو';
   @override
   String memberRemoved(String name) => 'تمت إزالة $name.';
+  @override
+  String roleChanged(String name, String role) => '$name بقى $role.';
+  @override
+  String get roleChangeFailed =>
+      'التغيير ما تمّش. القائد بس هو اللي بيغيّر الدور، ومحدش يغيّر دوره بنفسه.';
   @override
   String get lastLeaderBlocked =>
       'الفريق محتاج قائد واحد على الأقل. خلّي حد تاني قائد الأول.';
