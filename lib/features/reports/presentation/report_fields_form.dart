@@ -195,7 +195,7 @@ class _ReportFieldsFormState extends State<ReportFieldsForm> {
                     padding: const EdgeInsets.only(bottom: Space.sm),
                     child: AppButtons.tonal(
                       context,
-                      _playing ? s.stopRecording : s.recordVoice,
+                      _playing ? s.stopPlaying : s.playRecording,
                       () => _play(answers[field.id]!),
                     ),
                   ),

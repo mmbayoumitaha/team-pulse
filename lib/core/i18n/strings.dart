@@ -189,6 +189,8 @@ abstract class AppStrings {
   String get recordVoice;
   String get stopRecording;
   String get uploading;
+  String get playRecording;
+  String get stopPlaying;
   String get uploadFailed;
   String get required;
   String get moveUp;
@@ -686,6 +688,10 @@ class StringsEn extends AppStrings {
   String get stopRecording => 'Stop and attach';
   @override
   String get uploading => 'Uploading…';
+  @override
+  String get playRecording => 'Play the note';
+  @override
+  String get stopPlaying => 'Stop';
   @override
   String get uploadFailed => 'The file did not upload.';
   @override
@@ -1486,6 +1492,10 @@ class StringsAr extends AppStrings {
   String get stopRecording => 'اقفل وارفع';
   @override
   String get uploading => 'بيترفع…';
+  @override
+  String get playRecording => 'شغّل التسجيل';
+  @override
+  String get stopPlaying => 'اقفل';
   @override
   String get uploadFailed => 'الملف ما اترفعش.';
   @override
