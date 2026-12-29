@@ -113,7 +113,17 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
       _doneController.text,
       _learnedController.text,
     );
-    final enough = words >= config.minReportWords;
+    // What this task asks for wins over the team's defaults: the task's own
+    // word count, and which parts of the report it requires at all.
+    final needsText = widget.task.requireText ?? true;
+    final needsLinks = widget.task.requireLinks ?? false;
+    final needsProof = widget.task.requireProof ?? false;
+    final minWords = widget.task.minWords ?? config.minReportWords;
+    final enough = !needsText || words >= minWords;
+    final hasLinks = _proofController.text.trim().isNotEmpty;
+    final hasProof = _voiceController.text.trim().isNotEmpty;
+    final complete =
+        enough && (!needsLinks || hasLinks) && (!needsProof || hasProof);
     return Scaffold(
       appBar: AppBar(title: Text(s.reportFor(widget.task.title))),
       body: Form(
@@ -134,8 +144,9 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
                 border: appFieldBorder(context),
                 alignLabelWithHint: true,
               ),
-              validator: (value) =>
-                  (value ?? '').trim().isEmpty ? s.required : null,
+              validator: needsText
+                  ? (value) => (value ?? '').trim().isEmpty ? s.required : null
+                  : null,
             ),
             const SizedBox(height: Space.lg),
             TextFormField(
@@ -146,16 +157,21 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
                 border: appFieldBorder(context),
                 alignLabelWithHint: true,
               ),
-              validator: (value) =>
-                  (value ?? '').trim().isEmpty ? s.required : null,
+              validator: needsText
+                  ? (value) => (value ?? '').trim().isEmpty ? s.required : null
+                  : null,
             ),
-            const SizedBox(height: Space.sm),
-            Text(
-              s.wordsOf(words, config.minReportWords),
-              style: TypeScale.bodySmall.copyWith(
-                color: enough ? context.colors.accent : context.colors.rejected,
+            if (needsText) ...[
+              const SizedBox(height: Space.sm),
+              Text(
+                s.wordsOf(words, minWords),
+                style: TypeScale.bodySmall.copyWith(
+                  color: enough
+                      ? context.colors.accent
+                      : context.colors.rejected,
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: Space.lg),
             TextFormField(
               controller: _blockersController,
@@ -176,18 +192,26 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
             const SizedBox(height: Space.lg),
             TextFormField(
               controller: _proofController,
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                labelText: s.proofOptional,
+                labelText: needsLinks ? s.proofRequired : s.proofOptional,
                 border: appFieldBorder(context),
               ),
+              validator: needsLinks
+                  ? (value) => (value ?? '').trim().isEmpty ? s.required : null
+                  : null,
             ),
             const SizedBox(height: Space.lg),
             TextFormField(
               controller: _voiceController,
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                labelText: s.voiceOptional,
+                labelText: needsProof ? s.voiceRequired : s.voiceOptional,
                 border: appFieldBorder(context),
               ),
+              validator: needsProof
+                  ? (value) => (value ?? '').trim().isEmpty ? s.required : null
+                  : null,
             ),
             const SizedBox(height: Space.xl),
             BlocBuilder<ReportCubit, ReportState>(
@@ -197,7 +221,7 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     FilledButton(
-                      onPressed: busy || !enough ? null : _submit,
+                      onPressed: busy || !complete ? null : _submit,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: Space.md),
                         child: busy

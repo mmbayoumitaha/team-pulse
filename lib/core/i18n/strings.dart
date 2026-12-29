@@ -144,6 +144,9 @@ abstract class AppStrings {
   String get taskLinkGroupLinks;
   String get addGroup;
   String get remove;
+  String get proofRequired;
+  String get voiceRequired;
+  String get nothingRequired;
   String get lastLeaderBlocked;
   String get deleteTask;
   String deleteTaskTitle(String title);
@@ -544,6 +547,12 @@ class StringsEn extends AppStrings {
   String get addGroup => 'Add group';
   @override
   String get remove => 'Remove';
+  @override
+  String get proofRequired => 'Proof link (required on this task)';
+  @override
+  String get voiceRequired => 'Voice note (required on this task)';
+  @override
+  String get nothingRequired => 'Nothing is required on this task.';
   @override
   String get notifyChannelsTitle => 'Channels that reach me';
   @override
@@ -1244,6 +1253,12 @@ class StringsAr extends AppStrings {
   String get addGroup => 'ضيف مجموعة';
   @override
   String get remove => 'شيل';
+  @override
+  String get proofRequired => 'لينك الإثبات (مطلوب في المهمة دي)';
+  @override
+  String get voiceRequired => 'رسالة صوتية (مطلوبة في المهمة دي)';
+  @override
+  String get nothingRequired => 'المهمة دي مش مطلوب فيها حاجة.';
   @override
   String get notifyChannelsTitle => 'القنوات اللي توصلني';
   @override

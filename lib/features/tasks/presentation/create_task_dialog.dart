@@ -109,9 +109,11 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
         dueDate: _dueDate,
         // Only what the creator set; anything left alone stays null and the
         // task follows the team's settings.
-        requireText: _requireText,
-        requireLinks: _requireLinks,
-        requireProof: _requireProof,
+        // A task that follows the team's defaults writes none of these, so a
+        // plain task stays exactly what it was before these settings existed.
+        requireText: _requireText ? null : false,
+        requireLinks: _requireLinks ? true : null,
+        requireProof: _requireProof ? true : null,
         minWords: int.tryParse(_minWordsController.text.trim()),
         audience: _audience,
         linkGroups: List.unmodifiable(_groups),

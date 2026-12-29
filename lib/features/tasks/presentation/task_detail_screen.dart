@@ -190,6 +190,10 @@ class _TaskDetailView extends StatelessWidget {
                             _setBlocker(context, blocked),
                         onDelete: () => _deleteTask(context),
                       ),
+                      if (_hasOwnSettings(task)) ...[
+                        const SizedBox(height: Space.xl),
+                        _TaskSettingsCard(task: task),
+                      ],
                       const SizedBox(height: Space.xl),
                       SectionHeader(title: s.reportSection),
                       reports,
@@ -381,4 +385,75 @@ class _TaskSummaryCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Whether the task carries settings of its own. A task that follows the
+/// team's defaults shows nothing rather than repeating them.
+bool _hasOwnSettings(TaskModel task) =>
+    task.minWords != null ||
+    task.audience != null ||
+    (task.requireLinks ?? false) ||
+    (task.requireProof ?? false) ||
+    (task.requireText ?? true) == false ||
+    task.linkGroups.isNotEmpty;
+
+/// What this task asks for and who its alerts reach.
+class _TaskSettingsCard extends StatelessWidget {
+  const _TaskSettingsCard({required this.task});
+
+  final TaskModel task;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    final required = <String>[
+      if (task.requireText ?? true)
+        task.minWords == null
+            ? s.taskNeedsText
+            : '${s.taskNeedsText} · ${task.minWords}',
+      if (task.requireLinks ?? false) s.taskNeedsLinks,
+      if (task.requireProof ?? false) s.taskNeedsProof,
+    ];
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(title: s.taskSettings),
+          const SizedBox(height: Space.xs),
+          Text(
+            required.isEmpty ? s.nothingRequired : required.join(' · '),
+            style: TypeScale.body,
+          ),
+          if (task.audience != null) ...[
+            const SizedBox(height: Space.xs),
+            Text(
+              '${s.taskAudience}: ${_audienceName(s, task.audience!)}',
+              style: TypeScale.bodySmall.copyWith(
+                color: context.colors.textMuted,
+              ),
+            ),
+          ],
+          for (final group in task.linkGroups) ...[
+            const SizedBox(height: Space.sm),
+            Text(group.name, style: TypeScale.label),
+            for (final link in group.links)
+              Text(
+                link,
+                style: TypeScale.bodySmall.copyWith(
+                  color: context.colors.accent,
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _audienceName(AppStrings s, TaskAudience audience) =>
+      switch (audience) {
+        TaskAudience.assignee => s.taskAudienceAssignee,
+        TaskAudience.team => s.taskAudienceTeam,
+        TaskAudience.channel => s.taskAudienceChannel,
+        TaskAudience.branch => s.taskAudienceBranch,
+      };
 }

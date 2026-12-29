@@ -213,8 +213,20 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'title', 'description', 'type', 'status', 'assignedTo', 'channelPath',
           'milestone', 'dueDate', 'createdBy', 'createdAt', 'hasBlocker',
-          'blockerNote', 'blockerBy'
+          'blockerNote', 'blockerBy',
+          // The task's own settings, all set by whoever creates it.
+          'minWords', 'reminderHours', 'audience', 'requireText', 'requireLinks',
+          'requireProof', 'linkGroups'
         ])
+        && (!request.resource.data.keys().hasAny(['audience'])
+          || request.resource.data.audience in
+            ['assignee', 'team', 'channel', 'branch'])
+        && (!request.resource.data.keys().hasAny(['minWords'])
+          || (request.resource.data.minWords is int
+            && request.resource.data.minWords >= 0))
+        && (!request.resource.data.keys().hasAny(['reminderHours'])
+          || (request.resource.data.reminderHours is int
+            && request.resource.data.reminderHours >= 1))
         && request.resource.data.status == 'todo'
         && request.resource.data.get('hasBlocker', false) == false
         && request.resource.data.get('blockerBy', null) == null
