@@ -1,7 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/config/app_config_model.dart';
 import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
@@ -13,7 +12,7 @@ import '../../members/cubit/members_cubit.dart';
 import '../../reports/presentation/submit_report_screen.dart';
 import '../cubit/task_cubit.dart';
 import '../data/models/task_model.dart';
-import 'blocker_dialog.dart';
+import 'blocker_actions.dart';
 import 'task_detail_screen.dart';
 
 class TaskCard extends StatelessWidget {
@@ -24,29 +23,8 @@ class TaskCard extends StatelessWidget {
 
   bool get _isMine => task.assignedTo == user.id;
 
-  Future<void> _setBlocker(BuildContext context, bool blocked) async {
-    final cubit = context.read<TaskCubit>();
-    if (!blocked) {
-      await cubit.setBlocker(
-        task: task,
-        hasBlocker: false,
-        audience: BlockerAudience.channelTreeAndLeader,
-      );
-      return;
-    }
-    final result = await showDialog<(BlockerAudience, String)>(
-      context: context,
-      builder: (_) => const BlockerDialog(),
-    );
-    if (result == null) return;
-    await cubit.setBlocker(
-      task: task,
-      hasBlocker: true,
-      audience: result.$1,
-      note: result.$2,
-      raisedBy: user.id,
-    );
-  }
+  Future<void> _setBlocker(BuildContext context, bool blocked) =>
+      setBlockerFrom(context, task: task, user: user, blocked: blocked);
 
   /// The channel this task is filed under, by name. A task with no channel -
   /// one made before the picker existed - simply leaves the slot out.

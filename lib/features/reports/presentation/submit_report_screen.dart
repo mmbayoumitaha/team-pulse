@@ -9,6 +9,7 @@ import '../../../core/services/notify_client.dart';
 import '../../auth/data/models/user_model.dart';
 import '../../settings/cubit/app_config_cubit.dart';
 import '../../tasks/data/models/task_model.dart';
+import '../../../core/services/notification_outcome.dart';
 import '../cubit/report_cubit.dart';
 import '../data/report_gate.dart';
 import '../../../core/ui/controls.dart';
@@ -95,9 +96,9 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
     if (!mounted) return;
     if (cubit.state is ReportSuccess) {
       unawaited(
-        defaultNotifyClient().notify(
+        notifyOrRecord(
           kind: NotifyClient.reportSubmitted,
-          targetId: widget.task.id,
+          task: widget.task,
         ),
       );
       if (!mounted) return;

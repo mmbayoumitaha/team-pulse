@@ -4,10 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/config/app_config_model.dart';
 import '../../../core/i18n/strings.dart';
 import '../../../core/policies/policy_engine.dart';
-import '../../../core/services/notify_client.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../../core/ui/bidi_text.dart';
@@ -24,7 +22,7 @@ import '../../reports/cubit/task_reports_cubit.dart';
 import '../../reports/presentation/submit_report_screen.dart';
 import '../cubit/task_cubit.dart';
 import '../data/models/task_model.dart';
-import 'blocker_dialog.dart';
+import 'blocker_actions.dart';
 import 'report_detail_card.dart';
 
 /// One task in full: what it asks for, who holds it, and the report that came
@@ -78,40 +76,8 @@ class _TaskDetailView extends StatelessWidget {
 
   bool get _isMine => task.assignedTo == user.id;
 
-  Future<void> _setBlocker(BuildContext context, bool blocked) async {
-    final cubit = context.read<TaskCubit>();
-    if (!blocked) {
-      await cubit.setBlocker(
-        task: task,
-        hasBlocker: false,
-        audience: BlockerAudience.channelTreeAndLeader,
-      );
-      return;
-    }
-    final result = await showDialog<(BlockerAudience, String)>(
-      context: context,
-      // A real scrim, so the card behind reads as behind and not as part of
-      // the dialog - the default dim was too soft in the dark theme.
-      barrierColor: Colors.black.withValues(alpha: Scrim.scrim),
-      builder: (_) => const BlockerDialog(),
-    );
-    if (result == null) return;
-    final saved = await cubit.setBlocker(
-      task: task,
-      hasBlocker: true,
-      audience: result.$1,
-      note: result.$2,
-      raisedBy: user.id,
-    );
-    // Only tell the team about a blocker that actually landed in Firestore.
-    if (!saved) return;
-    unawaited(
-      defaultNotifyClient().notify(
-        kind: NotifyClient.blockerRaised,
-        targetId: task.id,
-      ),
-    );
-  }
+  Future<void> _setBlocker(BuildContext context, bool blocked) =>
+      setBlockerFrom(context, task: task, user: user, blocked: blocked);
 
   Future<void> _deleteTask(BuildContext context) async {
     final s = context.strings;

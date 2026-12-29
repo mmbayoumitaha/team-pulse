@@ -64,13 +64,18 @@ class NotifyClient {
     }
   }
 
-  /// Sends one event. Never throws, whatever happens on the way.
-  Future<void> notify({required String kind, required String targetId}) async {
+  /// Sends one event. Never throws, whatever happens on the way, and says
+  /// whether it got through so the caller can record a failure instead of
+  /// letting it look like nothing happened.
+  Future<bool> notify({
+    required String kind,
+    required String targetId,
+  }) async {
     final url = endpoint;
-    if (url == null || url.isEmpty) return;
+    if (url == null || url.isEmpty) return false;
     try {
       final token = await _token();
-      if (token == null || token.isEmpty) return;
+      if (token == null || token.isEmpty) return false;
       final body = jsonEncode({'kind': kind, 'targetId': targetId});
       final headers = {
         'Content-Type': 'application/json',
@@ -87,10 +92,13 @@ class NotifyClient {
         headers,
         body,
       ).timeout(const Duration(seconds: 20));
+      return true;
     } catch (e) {
-      // A notification that does not go out must never reach the caller, but
-      // it must not vanish without a trace in a debug build either.
+      // A notification that does not go out must never reach the caller. It
+      // does not vanish either: the caller records it where a person can see
+      // it, which is why this returns false rather than nothing.
       if (kDebugMode) debugPrint('notify failed: $e');
+      return false;
     }
   }
 
