@@ -4,6 +4,7 @@ import '../../../core/i18n/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../auth/data/models/user_model.dart';
+import '../../channels/presentation/control_screen.dart';
 import 'appearance_card.dart';
 import 'audit_log_screen.dart';
 import 'members_card.dart';
@@ -31,6 +32,25 @@ class SettingsScreen extends StatelessWidget {
           // The roster comes before the team's settings: the people are what a
           // leader opens this screen for, and a list below every setting takes
           // a screenful of scrolling to reach.
+          AppCard(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => ControlScreen(user: user)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionHeader(title: context.strings.controlScreen),
+                const SizedBox(height: Space.xs),
+                Text(
+                  context.strings.controlScreenHint,
+                  style: TypeScale.bodySmall.copyWith(
+                    color: context.colors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.lg),
           MembersCard(user: user),
           const SizedBox(height: Space.lg),
           const TeamSettingsCard(),

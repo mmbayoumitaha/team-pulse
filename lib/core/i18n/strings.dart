@@ -106,6 +106,14 @@ abstract class AppStrings {
   String get openWork;
   String get nothingOpen;
   String get personActions;
+  String get controlScreen;
+  String get controlScreenHint;
+  String get setLead;
+  String get clearLead;
+  String get noChannelsYet;
+  String leadChanged(String channel, String name);
+  String ledBy(String name);
+  String branchCount(int count);
   String get lastLeaderBlocked;
   String get deleteTask;
   String deleteTaskTitle(String title);
@@ -433,6 +441,22 @@ class StringsEn extends AppStrings {
   String get nothingOpen => 'Nothing open.';
   @override
   String get personActions => 'On this person';
+  @override
+  String get controlScreen => 'Control';
+  @override
+  String get controlScreenHint => 'Every channel, what it sits under and who leads it';
+  @override
+  String get setLead => 'Lead';
+  @override
+  String get clearLead => 'No lead';
+  @override
+  String get noChannelsYet => 'No channels yet.';
+  @override
+  String leadChanged(String channel, String name) => '$channel is led by $name.';
+  @override
+  String ledBy(String name) => 'Led by $name';
+  @override
+  String branchCount(int count) => count == 1 ? '1 branch' : '$count branches';
   @override
   String get lastLeaderBlocked =>
       'The team needs one leader. Make someone else a leader first.';
@@ -1044,6 +1068,22 @@ class StringsAr extends AppStrings {
   String get nothingOpen => 'مفيش حاجة مفتوحة.';
   @override
   String get personActions => 'على الشخص ده';
+  @override
+  String get controlScreen => 'التحكم';
+  @override
+  String get controlScreenHint => 'كل القنوات، تحت إيه، ومين قائدها';
+  @override
+  String get setLead => 'القائد';
+  @override
+  String get clearLead => 'من غير قائد';
+  @override
+  String get noChannelsYet => 'مفيش قنوات لسه.';
+  @override
+  String leadChanged(String channel, String name) => '$channel بقى قائدها $name.';
+  @override
+  String ledBy(String name) => 'قائدها $name';
+  @override
+  String branchCount(int count) => count == 1 ? 'فرع واحد' : '$count فروع';
   @override
   String get lastLeaderBlocked =>
       'الفريق محتاج قائد واحد على الأقل. خلّي حد تاني قائد الأول.';
