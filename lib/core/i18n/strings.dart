@@ -183,6 +183,13 @@ abstract class AppStrings {
   String get fieldTypeText;
   String get fieldTypeChoice;
   String get fieldTypeLinks;
+  String get fieldTypeImage;
+  String get fieldTypeVoice;
+  String get chooseImage;
+  String get recordVoice;
+  String get stopRecording;
+  String get uploading;
+  String get uploadFailed;
   String get required;
   String get moveUp;
   String get moveDown;
@@ -667,6 +674,20 @@ class StringsEn extends AppStrings {
   String get fieldTypeChoice => 'Choice';
   @override
   String get fieldTypeLinks => 'Links';
+  @override
+  String get fieldTypeImage => 'Image';
+  @override
+  String get fieldTypeVoice => 'Voice note';
+  @override
+  String get chooseImage => 'Choose an image';
+  @override
+  String get recordVoice => 'Record a voice note';
+  @override
+  String get stopRecording => 'Stop and attach';
+  @override
+  String get uploading => 'Uploading…';
+  @override
+  String get uploadFailed => 'The file did not upload.';
   @override
   @override
   String get notifyChannelsTitle => 'Channels that reach me';
@@ -1453,6 +1474,20 @@ class StringsAr extends AppStrings {
   String get fieldTypeChoice => 'اختيار';
   @override
   String get fieldTypeLinks => 'لينكات';
+  @override
+  String get fieldTypeImage => 'صورة';
+  @override
+  String get fieldTypeVoice => 'رسالة صوتية';
+  @override
+  String get chooseImage => 'اختار صورة';
+  @override
+  String get recordVoice => 'سجّل رسالة صوتية';
+  @override
+  String get stopRecording => 'اقفل وارفع';
+  @override
+  String get uploading => 'بيترفع…';
+  @override
+  String get uploadFailed => 'الملف ما اترفعش.';
   @override
   @override
   String get notifyChannelsTitle => 'القنوات اللي توصلني';

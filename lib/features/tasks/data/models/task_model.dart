@@ -13,7 +13,7 @@ enum TaskAudience { assignee, team, channel, branch }
 /// One field the task asks for. The creator decides the list; the report form
 /// renders it, so a task can ask for a choice, a written answer, or a link
 /// that files itself into a branch.
-enum TaskFieldType { text, choice, links }
+enum TaskFieldType { text, choice, links, image, voice }
 
 class TaskField {
   /// Stable across edits, so an answer already written keeps pointing at the

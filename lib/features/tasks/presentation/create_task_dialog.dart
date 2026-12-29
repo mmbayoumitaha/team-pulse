@@ -134,6 +134,8 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
     TaskFieldType.text => s.fieldTypeText,
     TaskFieldType.choice => s.fieldTypeChoice,
     TaskFieldType.links => s.fieldTypeLinks,
+    TaskFieldType.image => s.fieldTypeImage,
+    TaskFieldType.voice => s.fieldTypeVoice,
   };
 
   String _audienceName(AppStrings s, TaskAudience audience) =>
