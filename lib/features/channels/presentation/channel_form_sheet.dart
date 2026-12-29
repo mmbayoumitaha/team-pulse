@@ -97,7 +97,12 @@ class _ChannelFormSheetState extends State<ChannelFormSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(editing ? s.editChannel : s.newChannel, style: TypeScale.title),
+        Text(
+          editing
+              ? s.editChannel
+              : (widget.parent != null ? s.newSubChannel : s.newChannel),
+          style: TypeScale.title,
+        ),
         if (widget.parent != null && !editing) ...[
           const SizedBox(height: Space.xs),
           BidiText(
