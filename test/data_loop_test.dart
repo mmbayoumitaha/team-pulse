@@ -10,7 +10,7 @@ void main() {
       .readAsStringSync();
   final members = File('lib/features/members/cubit/members_cubit.dart')
       .readAsStringSync();
-  final card = File('lib/features/settings/presentation/members_card.dart')
+  final person = File('lib/features/members/presentation/person_screen.dart')
       .readAsStringSync();
 
   test('deleting a channel takes its tasks and their alerts with it', () {
@@ -30,6 +30,6 @@ void main() {
   });
 
   test('a successful removal runs the handback', () {
-    expect(card, contains('cubit.releaseWork(member.id)'));
+    expect(person, contains('cubit.releaseWork(member.id)'));
   });
 }

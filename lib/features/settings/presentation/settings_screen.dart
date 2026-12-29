@@ -28,9 +28,12 @@ class SettingsScreen extends StatelessWidget {
         const AppearanceCard(),
         const SizedBox(height: Space.lg),
         if (user.isLeader) ...[
-          const TeamSettingsCard(),
-          const SizedBox(height: Space.lg),
+          // The roster comes before the team's settings: the people are what a
+          // leader opens this screen for, and a list below every setting takes
+          // a screenful of scrolling to reach.
           MembersCard(user: user),
+          const SizedBox(height: Space.lg),
+          const TeamSettingsCard(),
           const SizedBox(height: Space.lg),
           AppCard(
             // The whole card opens the log: a control that only responds on a

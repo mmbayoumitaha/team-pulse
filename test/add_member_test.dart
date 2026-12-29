@@ -5,6 +5,7 @@ import 'package:team_pulse/core/i18n/strings.dart';
 import 'package:team_pulse/features/auth/data/models/user_model.dart';
 import 'package:team_pulse/features/members/cubit/members_cubit.dart';
 import 'package:team_pulse/features/settings/presentation/add_member_dialog.dart';
+import 'package:team_pulse/features/members/presentation/person_screen.dart';
 import 'package:team_pulse/features/settings/presentation/members_card.dart';
 
 const _leader = UserModel(
@@ -57,7 +58,7 @@ void main() {
     expect(find.byType(TextField), findsNWidgets(2));
   });
 
-  testWidgets('the reset control sits on its own member row', (tester) async {
+  testWidgets('every member row opens that person page', (tester) async {
     final members = MembersCubit()..emit([_leader, _member]);
     addTearDown(members.close);
 
@@ -80,15 +81,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final rows = find.byType(ListTile);
-    expect(rows, findsNWidgets(2));
-    final resetIcons = find.byTooltip(const StringsEn().resetPin);
-    expect(resetIcons, findsNWidgets(2));
+    expect(find.byType(ListTile), findsNWidgets(2));
+    // The row is a row: no icon buttons of its own any more.
+    expect(find.byTooltip(const StringsEn().resetPin), findsNothing);
 
-    // The second row's control must open a dialog that belongs to that row.
-    await tester.tap(resetIcons.at(1));
+    // Tapping a row opens that person's page, with their actions on it.
+    await tester.tap(find.byType(ListTile).at(1));
     await tester.pumpAndSettle();
+    expect(find.byType(PersonScreen), findsOneWidget);
     expect(find.text(const StringsEn().resetPin), findsOneWidget);
-    expect(find.byType(TextField), findsOneWidget);
   });
 }
