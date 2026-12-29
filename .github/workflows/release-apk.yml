@@ -1,0 +1,74 @@
+# Builds the release APK on every push to main and replaces the asset on one
+# permanent release, so the team has a single link that always points at the
+# newest build.
+name: Release APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+
+      # Two files are gitignored and the build cannot run without them: the
+      # Firebase config and the release key. Both arrive from repository
+      # secrets and are written here, never printed.
+      - name: Write the Firebase config
+        run: |
+          echo "${{ secrets.GOOGLE_SERVICES_JSON }}" | base64 -d > android/app/google-services.json
+
+      - name: Write the release key
+        run: |
+          echo "${{ secrets.RELEASE_KEYSTORE }}" | base64 -d > android/app/teampulse-release.jks
+          cat > android/key.properties <<EOF
+          storePassword=${{ secrets.RELEASE_STORE_PASSWORD }}
+          keyPassword=${{ secrets.RELEASE_KEY_PASSWORD }}
+          keyAlias=${{ secrets.RELEASE_KEY_ALIAS }}
+          storeFile=teampulse-release.jks
+          EOF
+
+      - run: flutter pub get
+      - run: flutter build apk --release
+
+      - name: Check the APK is an APK
+        run: |
+          ls -l build/app/outputs/flutter-apk/app-release.apk
+          file build/app/outputs/flutter-apk/app-release.apk
+          unzip -l build/app/outputs/flutter-apk/app-release.apk | head -5
+
+      # One permanent release, tag `latest`, asset replaced on every push: the
+      # team keeps one link instead of one per build.
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: TeamPulse latest build
+          body: |
+            The newest TeamPulse build, rebuilt from main on every push.
+
+            Download `app-release.apk` below and open it on the phone. Android
+            will ask to allow installing from this source the first time.
+          files: build/app/outputs/flutter-apk/app-release.apk
+          fail_on_unmatched_files: true
