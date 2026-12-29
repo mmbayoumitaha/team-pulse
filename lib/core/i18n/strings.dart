@@ -542,7 +542,7 @@ class StringsEn extends AppStrings {
   @override
   String get taskLinkGroupName => 'Group name';
   @override
-  String get taskLinkGroupLinks => 'Links';
+  String get taskLinkGroupLinks => 'Group links';
   @override
   String get addGroup => 'Add group';
   @override
@@ -1248,7 +1248,7 @@ class StringsAr extends AppStrings {
   @override
   String get taskLinkGroupName => 'اسم المجموعة';
   @override
-  String get taskLinkGroupLinks => 'اللينكات';
+  String get taskLinkGroupLinks => 'لينكات المجموعة';
   @override
   String get addGroup => 'ضيف مجموعة';
   @override

@@ -223,7 +223,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                     setState(() => _type = selection.first),
               ),
             ],
-            const SizedBox(height: Space.sm),
+            const SizedBox(height: Space.md),
             Text(s.taskSettings, style: TypeScale.title),
             const SizedBox(height: Space.xs),
             TextField(
@@ -274,7 +274,11 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
               value: _requireProof,
               onChanged: (value) => setState(() => _requireProof = value),
             ),
+            // A section heading needs its own air: without it the heading sat
+            // on the bottom of the Proof row and read as covering it.
+            const SizedBox(height: Space.lg),
             Text(s.taskLinkGroups, style: TypeScale.title),
+            const SizedBox(height: Space.xs),
             for (final group in _groups)
               Row(
                 children: [

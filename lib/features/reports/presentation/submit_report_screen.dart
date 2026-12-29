@@ -10,6 +10,7 @@ import '../../auth/data/models/user_model.dart';
 import '../../settings/cubit/app_config_cubit.dart';
 import '../../tasks/data/models/task_model.dart';
 import '../cubit/report_cubit.dart';
+import '../data/report_gate.dart';
 import '../../../core/ui/controls.dart';
 
 class SubmitReportScreen extends StatelessWidget {
@@ -115,15 +116,19 @@ class _SubmitReportViewState extends State<_SubmitReportView> {
     );
     // What this task asks for wins over the team's defaults: the task's own
     // word count, and which parts of the report it requires at all.
-    final needsText = widget.task.requireText ?? true;
-    final needsLinks = widget.task.requireLinks ?? false;
-    final needsProof = widget.task.requireProof ?? false;
-    final minWords = widget.task.minWords ?? config.minReportWords;
-    final enough = !needsText || words >= minWords;
-    final hasLinks = _proofController.text.trim().isNotEmpty;
-    final hasProof = _voiceController.text.trim().isNotEmpty;
-    final complete =
-        enough && (!needsLinks || hasLinks) && (!needsProof || hasProof);
+    final gate = ReportGate.of(
+      task: widget.task,
+      config: config,
+      words: words,
+      hasLinks: _proofController.text.trim().isNotEmpty,
+      hasProof: _voiceController.text.trim().isNotEmpty,
+    );
+    final needsText = gate.needsText;
+    final needsLinks = gate.needsLinks;
+    final needsProof = gate.needsProof;
+    final minWords = gate.minWords;
+    final enough = gate.enoughWords;
+    final complete = gate.complete;
     return Scaffold(
       appBar: AppBar(title: Text(s.reportFor(widget.task.title))),
       body: Form(
