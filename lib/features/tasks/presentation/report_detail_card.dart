@@ -125,11 +125,32 @@ class ReportDetailCard extends StatelessWidget {
             for (final field in task.fields)
               if ((report.answers[field.id] ?? '').isNotEmpty) ...[
                 const SizedBox(height: Space.sm),
-                LabeledText(
-                  label: field.label,
-                  text: report.answers[field.id]!,
-                  style: TypeScale.body,
-                ),
+                if (field.type == TaskFieldType.image)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(Radii.md),
+                    child: Image.network(
+                      report.answers[field.id]!,
+                      height: 180,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => MetaRow(
+                        icon: Icons.image_outlined,
+                        label: report.answers[field.id]!,
+                        onTap: () => openLink(context, report.answers[field.id]!),
+                      ),
+                    ),
+                  )
+                else if (field.type == TaskFieldType.voice)
+                  MetaRow(
+                    icon: Icons.mic_none,
+                    label: field.label,
+                    onTap: () => openLink(context, report.answers[field.id]!),
+                  )
+                else
+                  LabeledText(
+                    label: field.label,
+                    text: report.answers[field.id]!,
+                    style: TypeScale.body,
+                  ),
               ],
           const SizedBox(height: Space.sm),
           if (report.answers.isEmpty)
