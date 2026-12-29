@@ -82,7 +82,13 @@ class ChannelFeedCubit extends Cubit<ChannelFeedState> {
           (snap) {
             _entries = snap.docs
                 .map((d) => {'id': d.id, ...d.data()})
-                .where((e) => !_voicesOnly || e['entryType'] == 'voice')
+                .where(
+                  (e) =>
+                      !_voicesOnly ||
+                      e['entryType'] == 'voice' ||
+                      (e['fieldKinds'] is Map &&
+                          (e['fieldKinds'] as Map).values.contains('voice')),
+                )
                 .toList();
             emit(
               ChannelFeedLoaded(

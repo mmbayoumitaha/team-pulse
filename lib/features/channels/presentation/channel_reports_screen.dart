@@ -18,6 +18,13 @@ import '../../reports/data/models/report_model.dart';
 import '../../reports/export/report_export.dart';
 import '../../reports/export/save_file.dart';
 
+/// Whether this entry carries a voice note, wherever it was recorded.
+bool hasVoiceNote(Map<String, dynamic> entry) {
+  if (entry['entryType'] == 'voice') return true;
+  final kinds = entry['fieldKinds'];
+  return kinds is Map && kinds.values.contains('voice');
+}
+
 class ChannelReportsScreen extends StatelessWidget {
   const ChannelReportsScreen({
     super.key,
@@ -432,8 +439,13 @@ class ChannelReportsScreen extends StatelessWidget {
                                 c.id: c.leadUserId,
                             };
                             final all = state.entries;
+                            // A voice note recorded in a task's voice field is
+                            // saved as a report with a voice answer, so the tab
+                            // has to look inside the answers: filtering on the
+                            // entry type alone left Voice empty for every note
+                            // that was not the old free-form voice report.
                             final voice = all
-                                .where((e) => e['entryType'] == 'voice')
+                                .where(hasVoiceNote)
                                 .toList();
                             final knowledge = all
                                 .where(
