@@ -189,6 +189,9 @@ abstract class AppStrings {
   String get recordVoice;
   String get stopRecording;
   String get uploading;
+  String get appVersionLine;
+  String updateAvailable(String version);
+  String get updateOpenPage;
   String get playRecording;
   String get stopPlaying;
   String get uploadFailed;
@@ -688,6 +691,12 @@ class StringsEn extends AppStrings {
   String get stopRecording => 'Stop and attach';
   @override
   String get uploading => 'Uploading…';
+  @override
+  String get appVersionLine => 'This build';
+  @override
+  String updateAvailable(String version) => 'Update available · $version';
+  @override
+  String get updateOpenPage => 'Get the new build';
   @override
   String get playRecording => 'Play the note';
   @override
@@ -1492,6 +1501,12 @@ class StringsAr extends AppStrings {
   String get stopRecording => 'اقفل وارفع';
   @override
   String get uploading => 'بيترفع…';
+  @override
+  String get appVersionLine => 'الإصدار اللي عندك';
+  @override
+  String updateAvailable(String version) => 'تحديث متاح · $version';
+  @override
+  String get updateOpenPage => 'نزّل الإصدار الجديد';
   @override
   String get playRecording => 'شغّل التسجيل';
   @override

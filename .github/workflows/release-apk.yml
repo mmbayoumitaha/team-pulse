@@ -63,6 +63,14 @@ jobs:
           file build/app/outputs/flutter-apk/app-release.apk
           unzip -l build/app/outputs/flutter-apk/app-release.apk | head -5
 
+      # The app cannot read a version out of an APK it has not installed, so
+      # the workflow publishes the numbers beside it. The in-app updater reads
+      # this file to decide whether a newer build exists.
+      - name: Write the version file
+        run: |
+          printf '{"version":"0.1.0","build":%s}\n' "${{ github.run_number }}" > build/app/outputs/flutter-apk/version.json
+          cat build/app/outputs/flutter-apk/version.json
+
       # One permanent release, tag `latest`, asset replaced on every push: the
       # team keeps one link instead of one per build.
       - name: Publish the release
@@ -75,5 +83,7 @@ jobs:
 
             Download `app-release.apk` below and open it on the phone. Android
             will ask to allow installing from this source the first time.
-          files: build/app/outputs/flutter-apk/app-release.apk
+          files: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/version.json
           fail_on_unmatched_files: true

@@ -7,6 +7,7 @@ import '../../auth/data/models/user_model.dart';
 import '../../channels/presentation/control_screen.dart';
 import 'appearance_card.dart';
 import 'notifications_card.dart';
+import 'update_card.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.user});
@@ -50,6 +51,8 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: Space.lg),
         ],
         NotificationsCard(user: user),
+        const SizedBox(height: Space.lg),
+        const UpdateCard(),
       ],
     );
   }
