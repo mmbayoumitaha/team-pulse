@@ -367,7 +367,13 @@ class _TaskSummaryCard extends StatelessWidget {
                 task.hasBlocker ? s.blocked : s.blocker,
                 () => onSetBlocker(!task.hasBlocker),
               ),
-              if (user.can(PermissionFlag.taskDelete, channelPath: task.channelPath))
+              // Not on a task assigned to you: the rules refuse that delete,
+              // so the control would be a button that can only fail.
+              if (task.assignedTo != user.id &&
+                  user.can(
+                    PermissionFlag.taskDelete,
+                    channelPath: task.channelPath,
+                  ))
                 AppButtons.danger(context, s.deleteTask, onDelete),
             ],
           ),
