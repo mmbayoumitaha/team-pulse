@@ -299,7 +299,9 @@ class ChannelReportsScreen extends StatelessWidget {
             children: [
               AppTopBar(
                 title: channel.name,
-                subtitle: s.subTeam(channel.subTeam),
+                // Labelled, so it cannot read as part of the channel's name.
+                subtitle:
+                    '${s.subTeamLabel}: ${s.subTeam(channel.subTeam)}',
                 showBack: true,
                 actions: [
                   if (user.can(PermissionFlag.channelManage, channelPath: channel.path))

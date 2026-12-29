@@ -24,9 +24,6 @@ class ChannelTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
-    final subTeam = channel.subTeam.isEmpty
-        ? channel.subTeam
-        : s.subTeam(channel.subTeam);
     return AppCard(
       padding: const EdgeInsets.all(Space.md),
       onTap: onTap,
@@ -51,13 +48,10 @@ class ChannelTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(channel.name, style: TypeScale.title),
-                const SizedBox(height: Space.xs),
-                Text(
-                  s.channelSubtitle(subTeam, branches),
-                  style: TypeScale.label.copyWith(
-                    color: context.colors.textFaint,
-                  ),
-                ),
+                // The sub-team used to sit here unlabelled, and read as part
+                // of the name - "Hardware" looked like a channel that had
+                // survived a delete. The branch count and the lead below say
+                // everything the row needs.
                 const SizedBox(height: Space.sm),
                 Wrap(
                   spacing: Space.sm,
